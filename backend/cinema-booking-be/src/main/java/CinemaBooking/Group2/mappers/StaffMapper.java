@@ -13,11 +13,8 @@ import CinemaBooking.Group2.dtos.staff.StaffResponseDTO;
 import CinemaBooking.Group2.models.StaffSchedule;
 import CinemaBooking.Group2.models.User;
 import CinemaBooking.Group2.models.Enum.StaffScheduleStatus;
-import CinemaBooking.Group2.pattern.StaffSchedulePattern;
 
 public class StaffMapper implements RowMapper<StaffSchedule>{
-	@Autowired
-	private static StaffSchedulePattern schedule;
 	public static ScheduleResponseDTO toResponseDTO(StaffSchedule item) {
 		if(item==null) {
 			return null;
@@ -25,19 +22,11 @@ public class StaffMapper implements RowMapper<StaffSchedule>{
 		ScheduleResponseDTO staff = new ScheduleResponseDTO();
 		staff.setId(item.getId());
 		staff.setStatus(item.getStatus());
-		User user = schedule.findStaffById(item.getStaffId());
-		StaffResponseDTO staffDTO = new StaffResponseDTO();
-		staffDTO.setFullName(user.getFullName());
-		staffDTO.setAvatarUrl(user.getAvatarUrl());
-		staffDTO.setPhone(user.getPhone());
-		staff.setStaff(staffDTO);
-		staff.setShift(schedule.findByShiftId(item.getShiftId()));
 		staff.setWorkdate(item.getWorkDate());
 		return staff;
 	}
 	@Override
 	public StaffSchedule mapRow(ResultSet rs, int rowNum) throws SQLException {
-		// TODO Auto-generated method stub
 		StaffSchedule item =  new StaffSchedule();
 		item.setId(rs.getInt("id"));
 		item.setShiftId(rs.getInt("shift_id"));

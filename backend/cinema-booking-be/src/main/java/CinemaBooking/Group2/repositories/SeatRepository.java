@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -18,8 +17,11 @@ import CinemaBooking.Group2.models.Seat;
 @Repository
 public class SeatRepository {
 
-	@Autowired
-	private JdbcTemplate jdbc;
+	private final JdbcTemplate jdbc;
+
+	public SeatRepository(JdbcTemplate jdbc) {
+		this.jdbc = jdbc;
+	}
 
 	public List<Seat> findSeatsByShowtime(int showtimeId) {
 		String sql = """
@@ -94,7 +96,6 @@ public class SeatRepository {
 		}
 	}
 
-	// ================= INSERT SEAT =================
 	public int insertSeat(Seat seat) {
 		String sql = """
                     INSERT INTO seat (room_id, seat_code, seat_type, extra_price)

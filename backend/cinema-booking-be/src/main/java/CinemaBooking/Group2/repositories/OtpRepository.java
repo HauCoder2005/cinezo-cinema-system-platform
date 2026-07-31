@@ -2,7 +2,6 @@ package CinemaBooking.Group2.repositories;
 
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -12,8 +11,11 @@ import CinemaBooking.Group2.models.Otp;
 @Repository
 public class OtpRepository {
 
-	@Autowired
-	private JdbcTemplate jdbc;
+	private final JdbcTemplate jdbc;
+
+	public OtpRepository(JdbcTemplate jdbc) {
+		this.jdbc = jdbc;
+	}
 
 	public void save(Otp otp) {
 		String sql = """

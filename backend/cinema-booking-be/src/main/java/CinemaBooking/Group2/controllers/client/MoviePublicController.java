@@ -27,11 +27,14 @@ import CinemaBooking.Group2.service.ShowtimeService;
 @RestController
 @RequestMapping("/api/public")
 public class MoviePublicController {
-	@Autowired
-    private MovieService movieServices;
-	
-	@Autowired
-	private ShowtimeService showtimeServices;
+
+    private final MovieService movieServices;
+    private final ShowtimeService showtimeServices;
+
+    public MoviePublicController(MovieService movieServices, ShowtimeService showtimeServices) {
+        this.movieServices = movieServices;
+        this.showtimeServices = showtimeServices;
+    }
 	
 	@GetMapping("/movies")
 	public ResponseEntity<ApiResponse<List<MoviePublicDtos>>> getAllMovieStatus(
@@ -77,12 +80,20 @@ public class MoviePublicController {
         return ResponseEntity.ok(new ApiResponse<>("Success", movies));
     }
 
-    @GetMapping("/{movieId}/cinemas-showtimes")
+    @GetMapping({
+        "/{movieId}/cinemas-showtimes",
+        "/{movieId}/cinemas-with-showtimes",
+        "/movies/{movieId}/cinemas-showtimes",
+        "/movies/{movieId}/cinemas-with-showtimes",
+        "/cinemas-with-showtimes"
+    })
     public ResponseEntity<List<MovieWithShowtimesDtos>> getCinemasWithShowtimesByMovieId(
-            @PathVariable int movieId,
+            @PathVariable(required = false) Integer movieId,
+            @RequestParam(name = "movieId", required = false) Integer movieIdQuery,
             @RequestParam(required = false) Integer cinemaId
     ) {
-        List<MovieWithShowtimesDtos> data = showtimeServices.getCinemasWithShowtimesByMovieId(movieId, cinemaId);
+        int effectiveMovieId = (movieId != null) ? movieId : (movieIdQuery != null ? movieIdQuery : 0);
+        List<MovieWithShowtimesDtos> data = showtimeServices.getCinemasWithShowtimesByMovieId(effectiveMovieId, cinemaId);
         return ResponseEntity.ok(data);
     }
 

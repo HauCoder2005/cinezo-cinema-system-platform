@@ -34,7 +34,6 @@ public class MovieFilterDtos {
 	}
 	public MovieFilterDtos() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 	public MovieFilterDtos(String keyword, MovieStatus status, String genre, String language) {
 		super();

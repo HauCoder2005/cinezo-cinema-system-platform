@@ -1,15 +1,21 @@
 package CinemaBooking.Group2.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import CinemaBooking.Group2.models.User;
 import CinemaBooking.Group2.repositories.UserRepository;
 
 @Configuration
+@Profile("!test")
 public class DatabaseSeeder {
+
+    private static final Logger logger = LoggerFactory.getLogger(DatabaseSeeder.class);
 
     @Bean
     public CommandLineRunner initAdminAccount(
@@ -31,10 +37,8 @@ public class DatabaseSeeder {
             admin.setRoleId(1); 
             admin.setIsActive(1); 
             
-            
-            
             userRepository.save(admin);
-            System.out.println("✅ Đã tạo nhanh Admin (role_id=1) thành công!");
+            logger.info("Đã tạo nhanh Admin (role_id=1) thành công!");
         };
     }
 }

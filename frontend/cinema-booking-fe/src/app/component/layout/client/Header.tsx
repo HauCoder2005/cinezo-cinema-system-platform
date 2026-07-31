@@ -1,25 +1,120 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
-import React from "react";
+
+import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+
+import Avatar from "@mui/material/Avatar";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Container from "@mui/material/Container";
+import IconButton from "@mui/material/IconButton";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
+
+import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
+import CloseIcon from "@mui/icons-material/Close";
+import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
+import LogoutIcon from "@mui/icons-material/Logout";
+import MenuIcon from "@mui/icons-material/Menu";
+import PersonIcon from "@mui/icons-material/Person";
+
+import ThemeToggle from "@/components/common/ThemeToggle";
 import { useAuth } from "@/contexts/AuthContext";
-import { Menu, MenuItem, Avatar, IconButton } from "@mui/material";
-import { Person, Logout, ConfirmationNumber } from "@mui/icons-material";
 import { UserRole } from "@/types";
+import { notify } from "@/lib/notifications";
+
+interface NavigationItem {
+  label: string;
+  href: string;
+}
+
+const NAVIGATION_ITEMS: NavigationItem[] = [
+  {
+    label: "Trang chủ",
+    href: "/",
+  },
+  {
+    label: "Phim",
+    href: "/movies",
+  },
+  {
+    label: "Rạp chiếu",
+    href: "/cinemas",
+  },
+  {
+    label: "Tin tức",
+    href: "/news",
+  },
+];
+
+function resolveAvatarUrl(
+  imageBaseUrl: string,
+  avatarUrl: string | undefined,
+): string | undefined {
+  if (!avatarUrl) {
+    return undefined;
+  }
+
+  if (
+    avatarUrl.startsWith("http://") ||
+    avatarUrl.startsWith("https://")
+  ) {
+    return avatarUrl;
+  }
+
+  if (!imageBaseUrl) {
+    return avatarUrl.startsWith("/")
+      ? avatarUrl
+      : `/${avatarUrl}`;
+  }
+
+  return `${imageBaseUrl}/${avatarUrl.replace(/^\//, "")}`;
+}
 
 export default function Header() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const { user, isAuthenticated, logout } = useAuth();
+  const pathname = usePathname();
   const router = useRouter();
 
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
+  const { user, isAuthenticated, logout } = useAuth();
+
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [anchorEl, setAnchorEl] =
+    useState<HTMLElement | null>(null);
+
+  const imageBaseUrl =
+    process.env.NEXT_PUBLIC_IMAGE_URL?.replace(/\/$/, "") ?? "";
+
+  const avatarUrl = resolveAvatarUrl(
+    imageBaseUrl,
+    user?.avatar,
+  );
+
+  const isUserMenuOpen = Boolean(anchorEl && user);
+
+  const getInitials = (name?: string): string => {
+    if (!name?.trim()) {
+      return "U";
+    }
+
+    return name.trim().charAt(0).toUpperCase();
   };
 
-  const handleUserMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+  const isNavigationActive = (href: string): boolean => {
+    if (href === "/") {
+      return pathname === "/";
+    }
+
+    return pathname.startsWith(href);
+  };
+
+  const handleUserMenuOpen = (
+    event: React.MouseEvent<HTMLElement>,
+  ) => {
     setAnchorEl(event.currentTarget);
   };
 
@@ -27,341 +122,748 @@ export default function Header() {
     setAnchorEl(null);
   };
 
+  const handleCloseMobileMenu = () => {
+    setIsMobileOpen(false);
+  };
+
   const handleLogout = async () => {
     handleUserMenuClose();
+    handleCloseMobileMenu();
+
     await logout();
-    router.push("/");
+    notify.success("Đăng xuất thành công!");
+    router.push("/login");
   };
 
   const handleProfile = () => {
     handleUserMenuClose();
     router.push("/profile");
   };
-  const handleAdmin = () => {
-    handleUserMenuClose();
-    if (user?.role === UserRole.ADMIN || user?.role === UserRole.MANAGER) {
-      router.push("/admin");
-    } else if (user?.role === UserRole.STAFF) {
-      router.push("/admin/staff-schedules/my/request");
-    }
-  };
+
   const handleMyTickets = () => {
     handleUserMenuClose();
     router.push("/my-tickets");
   };
 
-  // Lấy chữ cái đầu của tên để làm avatar
-  const getInitials = (name?: string) => {
-    if (!name) return "U";
-    return name.charAt(0).toUpperCase();
+  const handleAdmin = () => {
+    handleUserMenuClose();
+
+    if (
+      user?.role === UserRole.ADMIN ||
+      user?.role === UserRole.MANAGER
+    ) {
+      router.push("/admin");
+      return;
+    }
+
+    if (user?.role === UserRole.STAFF) {
+      router.push("/admin/staff-schedules/my/request");
+    }
   };
-  const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL;
+
+  const renderUserMenuItems = (): React.ReactNode[] => {
+    if (!user) {
+      return [];
+    }
+
+    const menuItems: React.ReactNode[] = [];
+
+    if (user.role === UserRole.CLIENT) {
+      menuItems.push(
+        <MenuItem
+          key="profile"
+          onClick={handleProfile}
+          sx={{
+            minHeight: 44,
+            gap: 1.5,
+            px: 1.5,
+            py: 1,
+            borderRadius: 0,
+          }}
+        >
+          <PersonIcon
+            sx={{
+              fontSize: 20,
+              color: "text.secondary",
+            }}
+          />
+
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.primary",
+              fontWeight: 600,
+            }}
+          >
+            Thông tin cá nhân
+          </Typography>
+        </MenuItem>,
+
+        <MenuItem
+          key="tickets"
+          onClick={handleMyTickets}
+          sx={{
+            minHeight: 44,
+            gap: 1.5,
+            px: 1.5,
+            py: 1,
+            borderRadius: 0,
+          }}
+        >
+          <ConfirmationNumberIcon
+            sx={{
+              fontSize: 20,
+              color: "text.secondary",
+            }}
+          />
+
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.primary",
+              fontWeight: 600,
+            }}
+          >
+            Vé của tôi
+          </Typography>
+        </MenuItem>,
+      );
+    } else {
+      menuItems.push(
+        <MenuItem
+          key="admin"
+          onClick={handleAdmin}
+          sx={{
+            minHeight: 44,
+            gap: 1.5,
+            px: 1.5,
+            py: 1,
+            borderRadius: 0,
+          }}
+        >
+          <AdminPanelSettingsIcon
+            sx={{
+              fontSize: 20,
+              color: "text.secondary",
+            }}
+          />
+
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.primary",
+              fontWeight: 600,
+            }}
+          >
+            Trang quản lý
+          </Typography>
+        </MenuItem>,
+      );
+    }
+
+    menuItems.push(
+      <MenuItem
+        key="logout"
+        onClick={handleLogout}
+        sx={{
+          minHeight: 44,
+          gap: 1.5,
+          px: 1.5,
+          py: 1,
+          color: "error.main",
+          borderRadius: 0,
+          borderTop: "1px solid",
+          borderColor: "divider",
+        }}
+      >
+        <LogoutIcon sx={{ fontSize: 20 }} />
+
+        <Typography
+          variant="body2"
+          sx={{
+            color: "inherit",
+            fontWeight: 600,
+          }}
+        >
+          Đăng xuất
+        </Typography>
+      </MenuItem>,
+    );
+
+    return menuItems;
+  };
 
   return (
-    <header className="bg-[#1a1a1a] border-b border-gray-800 sticky top-0 z-50">
-      <div className="container mx-auto px-4 sm:px-6 py-3.5">
-        <div className="flex items-center justify-between">
+    <Box
+      component="header"
+      sx={{
+        position: "sticky",
+        top: 0,
+        zIndex: (theme) => theme.zIndex.appBar,
+        width: "100%",
+        color: "text.primary",
+        bgcolor: (theme) =>
+          alpha(theme.palette.background.paper, 0.94),
+        borderBottom: "1px solid",
+        borderColor: "divider",
+        backdropFilter: "blur(14px)",
+        transition:
+          "background-color 180ms ease, border-color 180ms ease",
+      }}
+    >
+      <Container maxWidth="xl">
+        {/* Thanh điều hướng chính */}
+        <Box
+          sx={{
+            minHeight: 72,
+            display: "flex",
+            alignItems: "center",
+            gap: {
+              xs: 2,
+              lg: 4,
+            },
+          }}
+        >
           {/* Logo */}
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center text-black">
-              <img
-                src="/logo/logo_cinema.png"
-                alt="CineMax Logo"
-                className="h-12 sm:h-16 w-auto object-contain"
-              />
-            </Link>
-          </div>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-8">
-            <Link
-              href="/"
-              className="text-gray-300 hover:text-white transition text-sm"
-            >
-              Trang chủ
-            </Link>
-            <Link
-              href="/movies"
-              className="text-gray-300 hover:text-white transition text-sm"
-            >
-              Phim
-            </Link>
-            <Link
-              href="/cinemas"
-              className="text-gray-300 hover:text-white transition text-sm"
-            >
-              Rạp chiếu
-            </Link>
-            <Link
-              href="/news"
-              className="text-gray-300 hover:text-white transition text-sm"
-            >
-              Tin tức
-            </Link>
-          </nav>
-
-          {/* Desktop Buttons / User Menu */}
-          <div className="hidden md:flex items-center gap-3 lg:gap-4">
-            {isAuthenticated && user ? (
-              <div className="flex items-center gap-3">
-                <IconButton
-                  onClick={handleUserMenuOpen}
-                  size="small"
-                  sx={{ ml: 2 }}
-                  aria-controls={anchorEl ? "user-menu" : undefined}
-                  aria-haspopup="true"
-                  aria-expanded={anchorEl ? "true" : undefined}
-                >
-                  <Avatar
-                    sx={{
-                      width: 36,
-                      height: 36,
-                      bgcolor: "#dc2626",
-                      fontSize: "1rem",
-                    }}
-                    src={urlImage + user.avatar}
-                  >
-                    {getInitials(user.fullName || user.email)}
-                  </Avatar>
-                </IconButton>
-                <div className="flex flex-col">
-                  <span className="text-white text-sm font-medium">
-                    {user.fullName || user.email}
-                  </span>
-                  <span className="text-gray-400 text-xs">
-                    {user.role === "CLIENT" ? "Khách hàng" : user.role}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="px-4 lg:px-5 py-2 bg-transparent text-white border border-gray-600 rounded-lg text-sm font-medium hover:bg-gray-800 transition cursor-pointer"
-                >
-                  Đăng nhập
-                </Link>
-                <Link
-                  href="/register"
-                  className="px-4 lg:px-5 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition cursor-pointer"
-                >
-                  Đăng ký
-                </Link>
-              </>
-            )}
-          </div>
-
-          {/* User Menu Dropdown */}
-          <Menu
-            id="user-menu"
-            anchorEl={anchorEl}
-            open={Boolean(anchorEl && user)}
-            onClose={handleUserMenuClose}
+          <Box
+            component={Link}
+            href="/"
+            aria-label="Về trang chủ"
             sx={{
-              mt: 1,
-              "& .MuiPaper-root": {
-                backgroundColor: "#1a1a1a",
-                color: "white",
-                border: "1px solid #374151",
-                minWidth: 200,
+              flexShrink: 0,
+              display: "inline-flex",
+              alignItems: "center",
+              textDecoration: "none",
+              transition: "transform 180ms ease",
+
+              "&:hover": {
+                transform: "scale(1.025)",
+              },
+
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
               },
             }}
-            anchorOrigin={{
-              vertical: "bottom",
-              horizontal: "right",
-            }}
-            transformOrigin={{
-              vertical: "top",
-              horizontal: "right",
+          >
+            <Box
+              component="img"
+              src="/logo/logo_cinema.png"
+              alt="Cinema Logo"
+              sx={{
+                width: "auto",
+                height: {
+                  xs: 42,
+                  md: 48,
+                },
+                display: "block",
+                objectFit: "contain",
+              }}
+            />
+          </Box>
+
+          {/* Navigation desktop */}
+          <Box
+            component="nav"
+            aria-label="Điều hướng chính"
+            sx={{
+              display: {
+                xs: "none",
+                lg: "flex",
+              },
+              alignItems: "center",
+              gap: 1,
             }}
           >
-            {user ? (
-              user.role === UserRole.CLIENT ? (
-                <>
-                  <MenuItem
-                    onClick={handleProfile}
-                    sx={{
-                      "&:hover": { backgroundColor: "#374151" },
-                      gap: 2,
-                    }}
-                  >
-                    <Person fontSize="small" />
-                    Thông tin cá nhân
-                  </MenuItem>
-                  <MenuItem
-                    onClick={handleMyTickets}
-                    sx={{
-                      "&:hover": { backgroundColor: "#374151" },
-                      gap: 2,
-                    }}
-                  >
-                    <ConfirmationNumber fontSize="small" />
-                    Vé của tôi
-                  </MenuItem>
-                </>
-              ) : (
-                <MenuItem
-                  onClick={handleAdmin}
+            {NAVIGATION_ITEMS.map((item) => {
+              const isActive = isNavigationActive(item.href);
+
+              return (
+                <Box
+                  component={Link}
+                  key={item.href}
+                  href={item.href}
                   sx={{
-                    "&:hover": { backgroundColor: "#374151" },
-                    gap: 2,
+                    position: "relative",
+                    minHeight: 44,
+                    px: 1.75,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    color: isActive
+                      ? "primary.main"
+                      : "text.primary",
+                    fontFamily: "var(--font-body)",
+                    fontSize: 15,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    transition: "color 180ms ease",
+
+                    "&::after": {
+                      content: '""',
+                      position: "absolute",
+                      right: 14,
+                      bottom: 5,
+                      left: 14,
+                      height: 2,
+                      bgcolor: "primary.main",
+                      transform: isActive
+                        ? "scaleX(1)"
+                        : "scaleX(0)",
+                      transformOrigin: "left",
+                      transition: "transform 180ms ease",
+                    },
+
+                    "&:hover": {
+                      color: "primary.main",
+                    },
+
+                    "&:hover::after": {
+                      transform: "scaleX(1)",
+                    },
                   }}
                 >
-                  <Person fontSize="small" />
-                  Chuyển đến Trang quản lý
-                </MenuItem>
-              )
-            ) : null}
-            {user ? (
-              <MenuItem
-                onClick={handleLogout}
+                  {item.label}
+                </Box>
+              );
+            })}
+          </Box>
+
+          {/* Khu vực bên phải desktop */}
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={1.5}
+            sx={{
+              display: {
+                xs: "none",
+                md: "flex",
+              },
+              ml: "auto",
+            }}
+          >
+            <ThemeToggle />
+
+            {isAuthenticated && user ? (
+              <Box
+                onClick={handleUserMenuOpen}
                 sx={{
-                  "&:hover": { backgroundColor: "#374151" },
-                  gap: 2,
-                  color: "#ef4444",
+                  minHeight: 48,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.25,
+                  cursor: "pointer",
+                  color: "text.primary",
                 }}
               >
-                <Logout fontSize="small" />
-                Đăng xuất
-              </MenuItem>
-            ) : null}
-          </Menu>
+                <IconButton
+                  size="small"
+                  aria-controls={
+                    isUserMenuOpen ? "user-menu" : undefined
+                  }
+                  aria-haspopup="true"
+                  aria-expanded={
+                    isUserMenuOpen ? "true" : undefined
+                  }
+                  sx={{
+                    p: 0,
+                    color: "text.primary",
+                  }}
+                >
+                  <Avatar
+                    src={avatarUrl}
+                    sx={{
+                      width: 40,
+                      height: 40,
+                      bgcolor: "primary.main",
+                      color: "primary.contrastText",
+                      fontSize: 16,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {getInitials(
+                      user.fullName || user.email,
+                    )}
+                  </Avatar>
+                </IconButton>
 
-          {/* Mobile Menu Button */}
-          <button
-            onClick={toggleMenu}
-            className="md:hidden text-white p-2 focus:outline-none"
-            aria-label="Toggle menu"
+                <Box
+                  sx={{
+                    display: {
+                      md: "none",
+                      lg: "flex",
+                    },
+                    minWidth: 0,
+                    flexDirection: "column",
+                  }}
+                >
+                  <Typography
+                    variant="body2"
+                    noWrap
+                    sx={{
+                      maxWidth: 180,
+                      color: "text.primary",
+                      fontWeight: 700,
+                      lineHeight: 1.25,
+                    }}
+                  >
+                    {user.fullName || user.email}
+                  </Typography>
+
+                  <Typography
+                    variant="caption"
+                    noWrap
+                    sx={{
+                      maxWidth: 180,
+                      color: "text.secondary",
+                      fontWeight: 500,
+                      lineHeight: 1.25,
+                    }}
+                  >
+                    {user.role === UserRole.CLIENT
+                      ? "Khách hàng"
+                      : user.role}
+                  </Typography>
+                </Box>
+              </Box>
+            ) : (
+              <Stack direction="row" spacing={1}>
+                <Button
+                  component={Link}
+                  href="/login"
+                  variant="outlined"
+                  size="medium"
+                  sx={{
+                    minHeight: 42,
+                    px: 2.5,
+                    color: "text.primary",
+                    borderColor: "divider",
+                    borderRadius: 0,
+                    textDecoration: "none",
+
+                    "&:hover": {
+                      color: "primary.main",
+                      borderColor: "primary.main",
+                      bgcolor: "action.hover",
+                    },
+                  }}
+                >
+                  Đăng nhập
+                </Button>
+
+                <Button
+                  component={Link}
+                  href="/register"
+                  variant="contained"
+                  color="primary"
+                  size="medium"
+                  sx={{
+                    minHeight: 42,
+                    px: 2.5,
+                    borderRadius: 0,
+                    textDecoration: "none",
+                  }}
+                >
+                  Đăng ký
+                </Button>
+              </Stack>
+            )}
+          </Stack>
+
+          {/* Khu vực mobile */}
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={0.5}
+            sx={{
+              display: {
+                xs: "flex",
+                md: "none",
+              },
+              ml: "auto",
+            }}
           >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              {isMenuOpen ? (
-                <path d="M6 18L18 6M6 6l12 12" />
-              ) : (
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              )}
-            </svg>
-          </button>
-        </div>
+            <ThemeToggle />
 
-        {/* Mobile Menu */}
-        <div
-          className={`md:hidden transition-all duration-300 ease-in-out ${
-            isMenuOpen
-              ? "max-h-96 opacity-100 mt-4"
-              : "max-h-0 opacity-0 overflow-hidden"
-          }`}
-        >
-          <nav className="flex flex-col gap-4 pb-4">
-            <Link
-              href="/"
-              className="text-gray-300 hover:text-white transition text-sm py-2"
-              onClick={() => setIsMenuOpen(false)}
+            <IconButton
+              onClick={() =>
+                setIsMobileOpen((currentValue) => !currentValue)
+              }
+              aria-label={
+                isMobileOpen
+                  ? "Đóng menu điều hướng"
+                  : "Mở menu điều hướng"
+              }
+              aria-expanded={isMobileOpen}
+              sx={{
+                color: "text.primary",
+              }}
             >
-              Trang chủ
-            </Link>
-            <Link
-              href="/movies"
-              className="text-gray-300 hover:text-white transition text-sm py-2"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Phim
-            </Link>
-            <Link
-              href="/cinemas"
-              className="text-gray-300 hover:text-white transition text-sm py-2"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Rạp chiếu
-            </Link>
-            <Link
-              href="/news"
-              className="text-gray-300 hover:text-white transition text-sm py-2"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Tin tức
-            </Link>
+              {isMobileOpen ? <CloseIcon /> : <MenuIcon />}
+            </IconButton>
+          </Stack>
+        </Box>
 
-            {/* Mobile Auth Section */}
-            <div className="flex flex-col gap-3 pt-2 border-t border-gray-800">
+        {/* Điều hướng mobile */}
+        {isMobileOpen && (
+          <Box
+            sx={{
+              display: {
+                xs: "block",
+                md: "none",
+              },
+              pb: 2,
+              borderTop: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.paper",
+            }}
+          >
+            <Box
+              component="nav"
+              aria-label="Điều hướng trên thiết bị di động"
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                py: 1,
+              }}
+            >
+              {NAVIGATION_ITEMS.map((item) => {
+                const isActive = isNavigationActive(item.href);
+
+                return (
+                  <Box
+                    component={Link}
+                    key={item.href}
+                    href={item.href}
+                    onClick={handleCloseMobileMenu}
+                    sx={{
+                      minHeight: 46,
+                      px: 1,
+                      display: "flex",
+                      alignItems: "center",
+                      color: isActive
+                        ? "primary.main"
+                        : "text.primary",
+                      borderLeft: "3px solid",
+                      borderColor: isActive
+                        ? "primary.main"
+                        : "transparent",
+                      bgcolor: isActive
+                        ? "action.selected"
+                        : "transparent",
+                      fontSize: 14,
+                      fontWeight: 600,
+                      textDecoration: "none",
+
+                      "&:hover": {
+                        color: "primary.main",
+                        bgcolor: "action.hover",
+                      },
+                    }}
+                  >
+                    {item.label}
+                  </Box>
+                );
+              })}
+            </Box>
+
+            <Box
+              sx={{
+                pt: 2,
+                borderTop: "1px solid",
+                borderColor: "divider",
+              }}
+            >
               {isAuthenticated && user ? (
-                <>
-                  <div className="flex items-center gap-3 py-2">
+                <Stack spacing={1}>
+                  <Box
+                    sx={{
+                      px: 1,
+                      py: 1,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1.25,
+                    }}
+                  >
                     <Avatar
+                      src={avatarUrl}
                       sx={{
-                        width: 32,
-                        height: 32,
-                        bgcolor: "#dc2626",
-                        fontSize: "0.875rem",
+                        width: 38,
+                        height: 38,
+                        bgcolor: "primary.main",
+                        color: "primary.contrastText",
+                        fontWeight: 700,
                       }}
-                      src={user.avatar}
                     >
-                      {getInitials(user.fullName || user.email)}
+                      {getInitials(
+                        user.fullName || user.email,
+                      )}
                     </Avatar>
-                    <div className="flex flex-col">
-                      <span className="text-white text-sm font-medium">
+
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography
+                        variant="body2"
+                        noWrap
+                        sx={{
+                          color: "text.primary",
+                          fontWeight: 700,
+                        }}
+                      >
                         {user.fullName || user.email}
-                      </span>
-                      <span className="text-gray-400 text-xs">
+                      </Typography>
+
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "text.secondary",
+                        }}
+                      >
                         {user.role === UserRole.CLIENT
                           ? "Khách hàng"
                           : user.role}
-                      </span>
-                    </div>
-                  </div>
-                  <Link
-                    href="/profile"
-                    className="w-full px-5 py-2 bg-transparent text-white border border-gray-600 rounded-lg text-sm font-medium hover:bg-gray-800 transition"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    Thông tin cá nhân
-                  </Link>
-                  <Link
-                    href="/my-tickets"
-                    className="w-full px-5 py-2 bg-transparent text-white border border-gray-600 rounded-lg text-sm font-medium hover:bg-gray-800 transition"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    Vé của tôi
-                  </Link>
-                  <button
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      handleLogout();
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  {user.role === UserRole.CLIENT ? (
+                    <>
+                      <Button
+                        fullWidth
+                        variant="outlined"
+                        startIcon={<PersonIcon />}
+                        onClick={() => {
+                          handleCloseMobileMenu();
+                          router.push("/profile");
+                        }}
+                        sx={{
+                          minHeight: 44,
+                          borderRadius: 0,
+                        }}
+                      >
+                        Thông tin cá nhân
+                      </Button>
+
+                      <Button
+                        fullWidth
+                        variant="outlined"
+                        startIcon={<ConfirmationNumberIcon />}
+                        onClick={() => {
+                          handleCloseMobileMenu();
+                          router.push("/my-tickets");
+                        }}
+                        sx={{
+                          minHeight: 44,
+                          borderRadius: 0,
+                        }}
+                      >
+                        Vé của tôi
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      fullWidth
+                      variant="outlined"
+                      startIcon={<AdminPanelSettingsIcon />}
+                      onClick={() => {
+                        handleCloseMobileMenu();
+                        handleAdmin();
+                      }}
+                      sx={{
+                        minHeight: 44,
+                        borderRadius: 0,
+                      }}
+                    >
+                      Trang quản lý
+                    </Button>
+                  )}
+
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    color="error"
+                    startIcon={<LogoutIcon />}
+                    onClick={handleLogout}
+                    sx={{
+                      minHeight: 44,
+                      borderRadius: 0,
                     }}
-                    className="w-full px-5 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition"
                   >
                     Đăng xuất
-                  </button>
-                </>
+                  </Button>
+                </Stack>
               ) : (
-                <>
-                  <Link
+                <Stack direction="row" spacing={1}>
+                  <Button
+                    component={Link}
                     href="/login"
-                    className="w-full px-5 py-2 bg-transparent text-white border border-gray-600 rounded-lg text-sm font-medium hover:bg-gray-800 transition cursor-pointer"
-                    onClick={() => setIsMenuOpen(false)}
+                    fullWidth
+                    variant="outlined"
+                    onClick={handleCloseMobileMenu}
+                    sx={{
+                      minHeight: 44,
+                      color: "text.primary",
+                      borderRadius: 0,
+                      textDecoration: "none",
+                    }}
                   >
                     Đăng nhập
-                  </Link>
-                  <Link
+                  </Button>
+
+                  <Button
+                    component={Link}
                     href="/register"
-                    className="w-full px-5 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition cursor-pointer"
-                    onClick={() => setIsMenuOpen(false)}
+                    fullWidth
+                    variant="contained"
+                    color="primary"
+                    onClick={handleCloseMobileMenu}
+                    sx={{
+                      minHeight: 44,
+                      borderRadius: 0,
+                      textDecoration: "none",
+                    }}
                   >
                     Đăng ký
-                  </Link>
-                </>
+                  </Button>
+                </Stack>
               )}
-            </div>
-          </nav>
-        </div>
-      </div>
-    </header>
+            </Box>
+          </Box>
+        )}
+      </Container>
+
+      {/* Menu tài khoản */}
+      <Menu
+        id="user-menu"
+        anchorEl={anchorEl}
+        open={isUserMenuOpen}
+        onClose={handleUserMenuClose}
+        anchorOrigin={{
+          vertical: "bottom",
+          horizontal: "right",
+        }}
+        transformOrigin={{
+          vertical: "top",
+          horizontal: "right",
+        }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 1,
+              minWidth: 220,
+              p: 0.5,
+              color: "text.primary",
+              bgcolor: "background.paper",
+              border: "1px solid",
+              borderColor: "divider",
+              borderRadius: 0,
+              boxShadow: (theme) =>
+                theme.palette.mode === "dark"
+                  ? "0 14px 36px rgba(0, 0, 0, 0.5)"
+                  : "0 14px 36px rgba(15, 23, 42, 0.14)",
+            },
+          },
+        }}
+      >
+        {renderUserMenuItems()}
+      </Menu>
+    </Box>
   );
 }

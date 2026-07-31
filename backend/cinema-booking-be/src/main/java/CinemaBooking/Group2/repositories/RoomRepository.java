@@ -3,7 +3,8 @@ package CinemaBooking.Group2.repositories;
 import java.util.List;
 import java.sql.PreparedStatement;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -15,36 +16,35 @@ import CinemaBooking.Group2.models.Room;
 @Repository
 public class RoomRepository {
 
-	@Autowired
-	private JdbcTemplate jdbc;
+	private static final Logger logger = LoggerFactory.getLogger(RoomRepository.class);
 
-	// ================= FIND ALL ROOMS =================
+	private final JdbcTemplate jdbc;
+
+	public RoomRepository(JdbcTemplate jdbc) {
+		this.jdbc = jdbc;
+	}
+
 	public List<Room> findAll() {
 		String sql = "SELECT * FROM room";
 		try {
 			return jdbc.query(sql, new RoomMapper());
 		} catch (Exception e) {
-			e.printStackTrace();
-			return List.of(); // Return empty list on error
+			logger.error("Lỗi khi tìm tất cả phòng: {}", e.getMessage());
+			return List.of();
 		}
 	}
 
-	// ================= FIND BY CINEMA =================
 	public List<Room> findByCinema(int cinemaId) {
-
 		String sql = "SELECT * FROM room WHERE cinema_id = ?";
-
 		try {
 			return jdbc.query(sql, new RoomMapper(), cinemaId);
 		} catch (Exception e) {
-			e.printStackTrace();
-			return List.of(); // Return empty list on error
+			logger.error("Lỗi khi tìm phòng theo rạp id {}: {}", cinemaId, e.getMessage());
+			return List.of();
 		}
 	}
 	
-	// ================= FIND BY CINEMA + STATUS =================
 	public List<Room> findWithFilter(Integer cinemaId, Integer status) {
-
 	    StringBuilder sql = new StringBuilder("SELECT * FROM room WHERE 1=1");
 	    List<Object> params = new java.util.ArrayList<>();
 
@@ -61,38 +61,30 @@ public class RoomRepository {
 	    try {
 	        return jdbc.query(sql.toString(), new RoomMapper(), params.toArray());
 	    } catch (Exception e) {
-	        e.printStackTrace();
+	        logger.error("Lỗi khi tìm phòng có bộ lọc: {}", e.getMessage());
 	        return List.of();
 	    }
 	}
 
-	// ================= FIND BY ID =================
 	public Room findById(int id) {
-
 		String sql = "SELECT * FROM room WHERE id = ?";
-
 		try {
 			List<Room> list = jdbc.query(sql, new RoomMapper(), id);
-
 			if (list.isEmpty()) {
 				return null;
 			}
-
 			return list.get(0);
 		} catch (Exception e) {
-			e.printStackTrace();
+			logger.error("Lỗi khi tìm phòng theo id {}: {}", id, e.getMessage());
 			return null;
 		}
 	}
 
-	// ================= INSERT =================
 	public int insert(Room r) {
-
 		String sql = """
 				    INSERT INTO room(cinema_id, name, type, total_seats, status, seat_layout, created_at)
 				    VALUES (?, ?, ?, ?, ?,?, NOW())
 				""";
-
 		try {
 			KeyHolder keyHolder = new GeneratedKeyHolder();
 			jdbc.update(connection -> {
@@ -113,56 +105,46 @@ public class RoomRepository {
 			}
 			return generatedId;
 		} catch (Exception e) {
-			e.printStackTrace();
-			return 0; // Return 0 on error
+			logger.error("Lỗi khi thêm mới phòng: {}", e.getMessage());
+			return 0;
 		}
 	}
 
-	// ================= UPDATE =================
 	public int update(int id, Room r) {
-
 		String sql = """
 				    UPDATE room
 				    SET name = ?, type = ?, total_seats = ?, status = ?, seat_layout = ?
 				    WHERE id = ?
 				""";
-
 		return jdbc.update(sql, r.getName(), r.getType(), r.getTotalSeats(), r.getStatus(), r.getSeatLayout(), id);
 	}
 
-	// ================= UPDATE SEAT LAYOUT =================
 	public int updateSeatLayout(int id, String seatLayout, int totalSeats) {
-
 		String sql = """
 				    UPDATE room
 				    SET seat_layout = ?, total_seats = ?
 				    WHERE id = ?
 				""";
-
 		return jdbc.update(sql, seatLayout, totalSeats, id);
 	}
 
-	// ================= DELETE =================
 	public int delete(int id) {
-
 		String sql = "DELETE FROM room WHERE id = ?";
-
 		try {
 			return jdbc.update(sql, id);
 		} catch (Exception e) {
-			e.printStackTrace();
-			return 0; // Return 0 on error
+			logger.error("Lỗi khi xóa phòng id {}: {}", id, e.getMessage());
+			return 0;
 		}
 	}
 
-	// ====== UPDATE STATUS ======
 	public int updateStatus(int id, int status) {
 		String sql = "UPDATE room SET status = ? WHERE id = ?";
 		try {
 			return jdbc.update(sql, status, id);
 		} catch (Exception e) {
-			e.printStackTrace();
-			return 0; // Return 0 on error
+			logger.error("Lỗi khi cập nhật trạng thái phòng id {}: {}", id, e.getMessage());
+			return 0;
 		}
 	}
 }

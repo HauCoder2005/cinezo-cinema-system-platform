@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,32 +13,33 @@ import CinemaBooking.Group2.repositories.SeatHoldRepository;
 import CinemaBooking.Group2.repositories.ShowtimeRepository;
 
 /**
- * Service for handling seat hold operations with race condition prevention
+ * Service xử lý tạm giữ ghế cho người dùng và tránh tranh chấp ghế (race condition).
  */
 @Service
 public class SeatHoldService {
 
-    @Autowired
-    private SeatHoldRepository seatHoldRepository;
-
-    @Autowired
-    private BookingSeatRepository bookingSeatRepository;
-
-    @Autowired
-    private ShowtimeRepository showtimeRepository;
-
-    // Hold duration in minutes
     private static final int HOLD_DURATION_MINUTES = 10;
 
+    private final SeatHoldRepository seatHoldRepository;
+    private final BookingSeatRepository bookingSeatRepository;
+    private final ShowtimeRepository showtimeRepository;
+
+    public SeatHoldService(
+            SeatHoldRepository seatHoldRepository,
+            BookingSeatRepository bookingSeatRepository,
+            ShowtimeRepository showtimeRepository) {
+        this.seatHoldRepository = seatHoldRepository;
+        this.bookingSeatRepository = bookingSeatRepository;
+        this.showtimeRepository = showtimeRepository;
+    }
+
     /**
-     * Hold multiple seats for a user with race condition handling
-     * Returns lists of successfully held and failed seat IDs
+     * Tạm giữ nhiều ghế cho người dùng với cơ chế atomic để tránh đặt trùng.
      */
     @Transactional
     public HoldResult holdSeats(int showtimeId, List<Integer> seatIds, int userId) {
         HoldResult result = new HoldResult();
         
-        // Validate showtime exists
         if (!showtimeRepository.isBookable(showtimeId)) {
             result.setSuccess(false);
             result.setMessage("Showtime không khả dụng");
@@ -53,19 +53,16 @@ public class SeatHoldService {
         List<Integer> failedHolds = new ArrayList<>();
 
         for (Integer seatId : seatIds) {
-            // Check if seat is already sold
             if (bookingSeatRepository.isSeatSold(showtimeId, seatId)) {
                 failedHolds.add(seatId);
                 continue;
             }
 
-            // Check if already held by this user (allow re-hold)
             if (seatHoldRepository.isSeatHeldByUser(showtimeId, seatId, userId)) {
                 successfulHolds.add(seatId);
                 continue;
             }
 
-            // Try to hold the seat (atomic operation with race condition handling)
             boolean held = seatHoldRepository.holdSeat(showtimeId, seatId, userId, holdToken, expiresAt);
             
             if (held) {
@@ -93,7 +90,7 @@ public class SeatHoldService {
     }
 
     /**
-     * Release seats held by a user
+     * Giải phóng các ghế đang được người dùng giữ.
      */
     @Transactional
     public ReleaseResult releaseSeats(int showtimeId, List<Integer> seatIds, int userId) {
@@ -119,21 +116,14 @@ public class SeatHoldService {
         return result;
     }
 
-    /**
-     * Release seats by hold token
-     */
     public boolean releaseSeatsByToken(String holdToken) {
         return seatHoldRepository.releaseSeatByToken(holdToken);
     }
 
-    /**
-     * Clean up expired holds (can be called by scheduled job)
-     */
     public int cleanupExpiredHolds() {
         return seatHoldRepository.cleanupExpiredHolds();
     }
 
-    // Inner classes for results
     public static class HoldResult {
         private boolean success;
         private String message;

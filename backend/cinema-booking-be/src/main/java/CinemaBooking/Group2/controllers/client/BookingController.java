@@ -1,6 +1,5 @@
 package CinemaBooking.Group2.controllers.client;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -33,8 +32,11 @@ import jakarta.validation.Valid;
 @Tag(name = "Booking", description = "Booking management APIs")
 public class BookingController {
 
-    @Autowired
-    private BookingService bookingService;
+    private final BookingService bookingService;
+
+    public BookingController(BookingService bookingService) {
+        this.bookingService = bookingService;
+    }
 
     @PostMapping("/calculate")
     @Operation(summary = "Calculate booking price", description = "Tính toán tổng tiền tạm tính cho booking. Logic: Giá vé + Ghế VIP + Combo - Voucher + Phụ thu Lễ")

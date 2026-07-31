@@ -2,6 +2,7 @@ package CinemaBooking.Group2.mappers;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import org.springframework.jdbc.core.RowMapper;
 import CinemaBooking.Group2.models.RefreshToken;
 
@@ -13,22 +14,26 @@ public class RefreshTokenMapper implements RowMapper<RefreshToken> {
 
         r.setId(rs.getInt("id"));
         r.setUserId(rs.getInt("user_id"));
-        r.setToken(rs.getString("token"));
+        r.setTokenHash(rs.getString("token_hash"));
 
-        if (rs.getTimestamp("issued_at") != null)
-            r.setIssuedAt(rs.getTimestamp("issued_at").toLocalDateTime());
+        Timestamp createdAt = rs.getTimestamp("created_at");
+        if (createdAt != null) {
+            r.setCreatedAt(createdAt.toLocalDateTime());
+        }
 
-        if (rs.getTimestamp("expires_at") != null)
-            r.setExpiresAt(rs.getTimestamp("expires_at").toLocalDateTime());
+        Timestamp expiresAt = rs.getTimestamp("expires_at");
+        if (expiresAt != null) {
+            r.setExpiresAt(expiresAt.toLocalDateTime());
+        }
 
-        r.setRevoked(rs.getInt("revoked"));
+        Timestamp revokedAt = rs.getTimestamp("revoked_at");
+        if (revokedAt != null) {
+            r.setRevokedAt(revokedAt.toLocalDateTime());
+        }
 
-        if (rs.getTimestamp("revoked_at") != null)
-            r.setRevokedAt(rs.getTimestamp("revoked_at").toLocalDateTime());
-
-        // Optional fields (nullable)
-        r.setIpAddress(rs.getString("ip_address"));
+        r.setReplacedByTokenHash(rs.getString("replaced_by_token_hash"));
         r.setUserAgent(rs.getString("user_agent"));
+        r.setIpAddress(rs.getString("ip_address"));
 
         return r;
     }

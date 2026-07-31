@@ -37,8 +37,7 @@ public class Otp {
     }
 
     /**
-     * ⭐ Constructor dùng để tạo OTP mới (khi gửi email)
-     * 👉 Không có id, userId, createdAt, used = 0
+     * Constructor dùng để tạo OTP mới khi gửi email.
      */
     public Otp(String email, String code, OtpPurpose purpose, LocalDateTime expiresAt) {
         this.email = email;
@@ -50,7 +49,6 @@ public class Otp {
         this.createdAt = null; // DB sẽ tự thêm
     }
 
-    // ===== Getter / Setter =====
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 

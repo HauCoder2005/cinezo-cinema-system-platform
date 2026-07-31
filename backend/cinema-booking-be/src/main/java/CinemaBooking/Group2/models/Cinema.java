@@ -91,7 +91,6 @@ public class Cinema {
 	
 	public Cinema() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
     

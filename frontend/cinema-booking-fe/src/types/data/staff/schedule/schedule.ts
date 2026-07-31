@@ -203,6 +203,8 @@ export class Schedule extends Model {
   }
 
   static getMySchedule(filters: ScheduleQueryFilters = {}) {
+    const fromDate = filters.startDate || "";
+    const toDate = filters.endDate || "";
     return {
       queryKey: [
         this.queryKeys.mySchedule,
@@ -210,13 +212,25 @@ export class Schedule extends Model {
         filters.endDate ?? null,
         filters.status ?? null,
       ],
-      queryFn: () =>
-        this.api
-          .get<IResponse<IStaffScheduleItem[]>>({
+      queryFn: async () => {
+        try {
+          const res = await this.api.get<IResponse<IStaffScheduleItem[]>>({
+            url: "/staff/my-shifts",
+            params: {
+              ...(fromDate ? { fromDate, startDate: fromDate } : {}),
+              ...(toDate ? { toDate, endDate: toDate } : {}),
+              ...(filters.status ? { status: filters.status } : {}),
+            },
+          });
+          return res.data;
+        } catch {
+          const res = await this.api.get<IResponse<IStaffScheduleItem[]>>({
             url: "/staff/schedule/my",
             params: toQueryParams(filters),
-          })
-          .then((res) => res.data),
+          });
+          return res.data;
+        }
+      },
     };
   }
 
@@ -244,6 +258,13 @@ export class Schedule extends Model {
     return this.api.post<IResponse<IStaffScheduleItem>>({
       url: "/staff/schedule",
       data: normalizePayload(payload),
+    });
+  }
+
+  static registerShift(data: any) {
+    return this.api.post<IResponse<string>>({
+      url: "/staff/register-shift",
+      data,
     });
   }
 

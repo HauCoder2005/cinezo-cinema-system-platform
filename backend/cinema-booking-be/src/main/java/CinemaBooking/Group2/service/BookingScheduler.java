@@ -2,7 +2,6 @@ package CinemaBooking.Group2.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -16,8 +15,11 @@ public class BookingScheduler {
 
     private static final Logger logger = LoggerFactory.getLogger(BookingScheduler.class);
 
-    @Autowired
-    private BookingRepository bookingRepository;
+    private final BookingRepository bookingRepository;
+
+    public BookingScheduler(BookingRepository bookingRepository) {
+        this.bookingRepository = bookingRepository;
+    }
 
     /**
      * Chạy mỗi phút để kiểm tra và hủy booking PENDING quá 5 phút

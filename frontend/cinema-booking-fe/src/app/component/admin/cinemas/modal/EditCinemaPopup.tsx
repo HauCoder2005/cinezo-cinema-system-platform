@@ -1,271 +1,186 @@
 /* eslint-disable @next/next/no-img-element */
-import React, { startTransition, useEffect, useState } from "react";
-import { Modal, Fade, Backdrop } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import CloudUploadIcon from "@mui/icons-material/CloudUploadOutlined";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import { Roboto } from "next/font/google";
 import { useForm } from "react-hook-form";
 import { ICinema, useUpdateCinemaMutation } from "@/types/data/cinema";
-import { toast } from "sonner";
+import { notify } from "@/lib/notifications";
+import AppDialog from "@/components/common/AppDialog";
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppIconButton from "@/components/common/AppIconButton";
 
-const roboto = Roboto({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "700", "900"],
-});
-
-interface EditCinemaPopupProps {
+interface EditCinemaModalProps {
   open: boolean;
   onClose: () => void;
-  refetchCinemas: () => void;
   cinema: ICinema | null;
+  refetchCinemas: () => void;
 }
 
-export default function EditCinemaPopup({
+export default function EditCinemaModal({
   open,
   onClose,
-  refetchCinemas,
   cinema,
-}: EditCinemaPopupProps) {
+  refetchCinemas,
+}: EditCinemaModalProps) {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
-  const methods = useForm<Partial<ICinema>>({
+  const methods = useForm<any>({
     defaultValues: {
       name: "",
-      description: "",
       address: "",
       phone: "",
-      imageUrl: null,
+      description: "",
+      imageFile: null,
     },
     mode: "onChange",
   });
 
-  const { mutate: updateCinema } = useUpdateCinemaMutation();
+  const { mutate: updateCinema, isPending } = useUpdateCinemaMutation();
 
   useEffect(() => {
-    if (open && cinema) {
-      // Điền dữ liệu ban đầu
+    if (cinema && open) {
       methods.reset({
-        name: cinema.name,
-        description: cinema.description,
-        address: cinema.address,
-        phone: cinema.phone,
-        imageUrl: null, // mới upload thì khác, nếu không thì dùng URL cũ
+        name: cinema.name || "",
+        address: cinema.address || "",
+        phone: cinema.phone || "",
+        description: cinema.description || "",
       });
-      startTransition(() => {
-        setPreviewImage(cinema.imageUrl || null);
-      });
-    } else if (!open) {
-      setTimeout(() => {
-        startTransition(() => {
-          setPreviewImage(null);
-        });
-      }, 0);
-      methods.reset();
+      setPreviewImage(cinema.imageUrl ? `${process.env.NEXT_PUBLIC_IMAGE_URL}${cinema.imageUrl}` : null);
     }
-  }, [open, cinema, methods]);
+  }, [cinema, open, methods]);
+
+  const onSubmit = async (data: Partial<ICinema> & { imageFile?: FileList | null }) => {
+    if (!cinema) return;
+
+    const formData = new FormData();
+    formData.append("name", data.name || "");
+    formData.append("address", data.address || "");
+    formData.append("phone", data.phone || "");
+    formData.append("description", data.description || "");
+
+    if (data.imageFile instanceof FileList && data.imageFile.length > 0) {
+      formData.append("imageFile", data.imageFile[0]);
+    }
+
+    updateCinema(
+      { id: cinema.id, payload: formData },
+      {
+        onSuccess: () => {
+          onClose();
+          notify.success("Cập nhật thông tin rạp chiếu thành công");
+          refetchCinemas();
+        },
+        onError: (error: any) => {
+          notify.error(error?.message || "Cập nhật thất bại");
+        },
+      }
+    );
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const url = URL.createObjectURL(file);
       setPreviewImage(url);
-      methods.setValue("imageUrl", file as any); // store File for submission
     }
   };
 
-  const removeImage = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setPreviewImage(null);
-    methods.setValue("imageUrl", null as any);
-  };
-
-  const onSubmit = async (data: Partial<ICinema>) => {
-    if (!cinema) return;
-
-    const formData = new FormData();
-    Object.entries(data).forEach(([key, value]) => {
-      if (value && value.constructor === File) {
-        formData.append(key, value as File);
-      } else if (value !== undefined && value !== null) {
-        formData.append(key, String(value));
-      }
-    });
-
-    updateCinema(
-      { id: cinema.id, payload: formData }, // <-- sửa data -> payload
-      {
-        onSuccess: () => {
-          onClose();
-          toast.success("Cập nhật rạp chiếu thành công", {
-            description: "Thông tin rạp đã được lưu lại.",
-          });
-          methods.reset();
-          setPreviewImage(null);
-          refetchCinemas();
-        },
-        onError: (error: any) => {
-          toast.error("Cập nhật rạp chiếu thất bại", {
-            description: error?.message || "Không thể lưu thay đổi cho rạp này.",
-          });
-        },
-      },
-    );
-  };
-
-  const inputClass =
-    "w-full rounded-[18px] border border-zinc-200 bg-[linear-gradient(180deg,#ffffff_0%,#fafafa_100%)] px-4 py-3 text-zinc-900 font-medium focus:border-[#ec131e] focus:ring-4 focus:ring-red-100 focus:outline-none placeholder-zinc-400 transition-colors";
-
-  const labelClass =
-    "mb-2 block text-[11px] font-black uppercase tracking-[0.18em] text-zinc-500";
+  const actions = (
+    <>
+      <AppButton variantType="ghost" onClick={onClose} disabled={isPending}>
+        Hủy
+      </AppButton>
+      <AppButton
+        variantType="primary"
+        onClick={methods.handleSubmit(onSubmit)}
+        loading={isPending}
+      >
+        Lưu Thay Đổi
+      </AppButton>
+    </>
+  );
 
   return (
-    <Modal
+    <AppDialog
       open={open}
       onClose={onClose}
-      closeAfterTransition
-      slots={{ backdrop: Backdrop }}
-      slotProps={{
-        backdrop: { timeout: 500, className: "bg-black/60 backdrop-blur-sm" },
-      }}
-      className={`${roboto.className} flex items-center justify-center overflow-y-auto p-4`}
+      title="CHỈNH SỬA RẠP CHIẾU"
+      subtitle={`Cập nhật thông tin rạp "${cinema?.name || ""}"`}
+      actions={actions}
+      maxWidth="sm"
     >
-      <Fade in={open}>
-        <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[30px] border border-white/70 bg-[linear-gradient(160deg,#ffffff_0%,#fbfdff_45%,#f8fafc_100%)] shadow-[0_32px_100px_rgba(15,23,42,0.16)] outline-none">
-          <div className="border-b border-zinc-200 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))] p-6 shrink-0">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="text-[11px] font-black uppercase tracking-[0.18em] text-red-500">
-                  Hệ thống rạp
-                </div>
-                <h3 className="mt-2 text-[28px] font-black tracking-[-0.04em] text-zinc-900">
-                  Chỉnh sửa Rạp Chiếu
-                </h3>
-                <p className="mt-1.5 text-sm font-medium text-zinc-500">
-                  Cập nhật thông tin hiển thị và hình ảnh của rạp chiếu.
-                </p>
-              </div>
-              <button
-                onClick={onClose}
-                className="rounded-2xl border border-zinc-200 bg-white p-2 text-zinc-500 shadow-sm transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-500"
-              >
-                <CloseIcon />
-              </button>
-            </div>
-          </div>
+      <Box
+        component="form"
+        onSubmit={methods.handleSubmit(onSubmit)}
+        sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}
+      >
+        <AppInput
+          label="Tên Rạp Chiếu"
+          {...methods.register("name")}
+          error={!!methods.formState.errors.name}
+          helperText={methods.formState.errors.name?.message as string}
+        />
 
-          <div className="p-6 overflow-y-auto custom-scrollbar">
-            <form
-              id="edit-cinema-form"
-              onSubmit={methods.handleSubmit(onSubmit)}
-              className="grid grid-cols-1 gap-6"
-            >
-              <div>
-                <label className={labelClass}>Tên rạp</label>
-                <input
-                  {...methods.register("name")}
-                  type="text"
-                  placeholder="Nhập tên rạp"
-                  className={inputClass}
-                  required
-                />
-              </div>
+        <AppInput
+          label="Số Điện Thoại Liên Hệ"
+          {...methods.register("phone")}
+        />
 
-              <div>
-                <label className={labelClass}>Địa chỉ</label>
-                <input
-                  {...methods.register("address")}
-                  type="text"
-                  placeholder="Nhập địa chỉ rạp"
-                  className={inputClass}
-                  required
-                />
-              </div>
+        <AppInput
+          label="Địa Chỉ Chi Tiết"
+          {...methods.register("address")}
+          error={!!methods.formState.errors.address}
+          helperText={methods.formState.errors.address?.message as string}
+        />
 
-              <div>
-                <label className={labelClass}>Số điện thoại</label>
-                <input
-                  {...methods.register("phone")}
-                  type="text"
-                  placeholder="Nhập số điện thoại"
-                  className={inputClass}
-                  required
-                />
-              </div>
+        <AppInput
+          label="Mô Tả Rạp Chiếu"
+          multiline
+          rows={3}
+          {...methods.register("description")}
+        />
 
-              <div>
-                <label className={labelClass}>Mô tả</label>
-                <textarea
-                  {...methods.register("description")}
-                  rows={4}
-                  placeholder="Mô tả chi tiết về rạp..."
-                  className={`${inputClass} resize-none`}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>Ảnh rạp chiếu</label>
-                <div className="relative h-64 w-full rounded-[24px] border-2 border-dashed border-zinc-300 bg-zinc-50/60 transition-all group cursor-pointer hover:border-[#ec131e] hover:bg-red-50/40">
-                  {previewImage ? (
-                    <div className="relative h-full w-full overflow-hidden rounded-[24px]">
-                      <img
-                        src={previewImage}
-                        alt="Preview"
-                        className="w-full h-full object-cover"
-                      />
-                      <button
-                        onClick={removeImage}
-                        className="absolute right-3 top-3 rounded-full bg-white/90 p-2 text-red-600 shadow-sm transition-all hover:bg-red-50"
-                        title="Xóa ảnh"
-                      >
-                        <DeleteOutlineIcon fontSize="small" />
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
-                      <div className="mb-3 rounded-full bg-white p-3 shadow-sm transition-transform group-hover:scale-110">
-                        <CloudUploadIcon className="text-[#ec131e]" />
-                      </div>
-                      <span className="text-sm font-black text-zinc-700">
-                        Tải ảnh lên
-                      </span>
-                      <span className="text-xs text-zinc-400 mt-1">
-                        JPEG, PNG, WEBP
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="hidden"
-                        {...methods.register("imageUrl", {
-                          onChange: handleFileChange,
-                        })}
-                      />
-                    </label>
-                  )}
-                </div>
-              </div>
-            </form>
-          </div>
-
-          <div className="flex items-center justify-end gap-3 border-t border-zinc-200 bg-zinc-50/80 p-6 shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-[18px] px-5 py-2.5 text-sm font-black text-zinc-600 transition-colors hover:bg-zinc-200 hover:text-zinc-900"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              form="edit-cinema-form"
-              className="cursor-pointer rounded-[18px] bg-[linear-gradient(135deg,#ec131e,#ff6548)] px-5 py-2.5 text-sm font-black text-white shadow-[0_18px_40px_rgba(236,19,30,0.24)] transition-colors hover:opacity-95"
-            >
-              Cập nhật Rạp
-            </button>
-          </div>
-        </div>
-      </Fade>
-    </Modal>
+        <Box>
+          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, mb: 1, display: "block" }}>
+            Hình Ảnh Rạp Chiếu
+          </Typography>
+          <Box
+            sx={{
+              height: 140,
+              borderRadius: "2px",
+              border: "2px dashed",
+              borderColor: "divider",
+              bgcolor: "background.default",
+              position: "relative",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {previewImage ? (
+              <Box sx={{ width: "100%", height: "100%", position: "relative" }}>
+                <img src={previewImage} alt="Hình ảnh rạp" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <Box sx={{ position: "absolute", top: 4, right: 4 }}>
+                  <AppIconButton title="Thay đổi ảnh" color="primary" component="label">
+                    <CloudUploadIcon fontSize="small" />
+                    <input type="file" accept="image/*" hidden {...methods.register("imageFile", { onChange: handleFileChange })} />
+                  </AppIconButton>
+                </Box>
+              </Box>
+            ) : (
+              <Box component="label" sx={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+                <CloudUploadIcon color="primary" />
+                <Typography variant="caption" sx={{ fontWeight: 700, mt: 0.5 }}>Tải ảnh rạp lên</Typography>
+                <input type="file" accept="image/*" hidden {...methods.register("imageFile", { onChange: handleFileChange })} />
+              </Box>
+            )}
+          </Box>
+        </Box>
+      </Box>
+    </AppDialog>
   );
 }

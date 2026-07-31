@@ -97,7 +97,6 @@ public class BookingSeat {
 	 */
 	public BookingSeat() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
     

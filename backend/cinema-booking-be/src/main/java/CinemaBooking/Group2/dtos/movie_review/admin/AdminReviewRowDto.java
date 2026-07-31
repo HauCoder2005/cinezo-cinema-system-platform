@@ -29,7 +29,7 @@ this.comment = comment;
 this.createdAt = createdAt;
 }
 
-//✅ Constructor mới: có thêm hidden
+    // Constructor hỗ trợ cờ ẩn review
 public AdminReviewRowDto(int id, int userId, String userFullName, String userEmail,
             int movieId, String movieTitle, int rating, String comment,
             LocalDateTime createdAt, boolean hidden) {

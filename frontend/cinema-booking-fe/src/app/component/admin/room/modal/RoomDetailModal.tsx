@@ -14,7 +14,7 @@ import {
 import SeatLayoutBuilder from "./SeatLayoutBuilder";
 import { useUpdateSeatLayoutMutation, useUpdateRoomMutation } from "../room";
 import { Room } from "../room";
-import { toast } from "sonner";
+import { notify } from "@/lib/notifications";
 
 type SeatType = "STANDARD" | "VIP" | "COUPLE";
 
@@ -154,7 +154,7 @@ export default function RoomDetailModal({
       setHasChanges(false);
     } catch (err) {
       console.error("Fetch room error:", err);
-      toast.error("Không thể tải chi tiết phòng", {
+      notify.error("Không thể tải chi tiết phòng", {
         description: "Vui lòng thử lại sau ít giây.",
       });
     } finally {
@@ -201,14 +201,14 @@ export default function RoomDetailModal({
       },
       {
         onSuccess: () => {
-          toast.success("Saved layout successfully");
+          notify.success("Saved layout successfully");
           setSeatLayout(layoutToUse);
           setInitialSeatLayout(layoutToUse);
           setHasChanges(false);
           void loadRoomDetail();
         },
         onError: () => {
-          toast.error("Save layout failed ❌");
+          notify.error("Save layout failed ❌");
         },
       },
     );
@@ -242,11 +242,11 @@ export default function RoomDetailModal({
       },
       {
         onSuccess: () => {
-          toast.success("Room updated successfully ✅");
+          notify.success("Room updated successfully ✅");
           void loadRoomDetail();
         },
         onError: (error: any) => {
-          toast.error("Room update failed ❌", {
+          notify.error("Room update failed ❌", {
             description: error?.message || "Unknown error",
           });
         },

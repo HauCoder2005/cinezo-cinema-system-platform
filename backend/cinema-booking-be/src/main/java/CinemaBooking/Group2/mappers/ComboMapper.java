@@ -3,16 +3,21 @@ package CinemaBooking.Group2.mappers;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.RowMapper;
 
 import CinemaBooking.Group2.dtos.concession.ComboResponseDTO;
 import CinemaBooking.Group2.models.Combo;
 
 public class ComboMapper implements RowMapper<Combo> {
+
+	private static final Logger logger = LoggerFactory.getLogger(ComboMapper.class);
+
 	public static ComboResponseDTO toResponseDTO(Combo item) {
-		if(item==null) {
+		if (item == null) {
 			return null;
-		};
+		}
 		try {
 			ComboResponseDTO res = new ComboResponseDTO();
 			res.setId(item.getId());
@@ -23,26 +28,26 @@ public class ComboMapper implements RowMapper<Combo> {
 			res.setIsActive(item.getIsActive());
 			res.setImageUrl(item.getImageUrl());
 			return res;
-		}
-		catch (Exception e) {
-			// TODO: handle exception
-			System.out.print(e);
+		} catch (Exception e) {
+			logger.error("Lỗi trong ComboMapper.toResponseDTO: {}", e.getMessage());
 		}
 		return null;
 	}
 
 	@Override
 	public Combo mapRow(ResultSet rs, int rowNum) throws SQLException {
-		// TODO Auto-generated method stub
 		Combo item = new Combo();
 		item.setId(rs.getInt("id"));
 		item.setName(rs.getNString("name"));
 		item.setDescription(rs.getNString("description"));
 		item.setPrice(rs.getBigDecimal("price"));
-		item.setImageUrl(rs.getNString("image_url"));
 		item.setIsActive(rs.getInt("is_active"));
-		//item.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
-		//item.setComboItems(rep.getByCombo(item.getId()));
+		item.setImageUrl(rs.getString("image_url"));
+		try {
+			item.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+		} catch (Exception e) {
+			// Do not break if created_at is null
+		}
 		return item;
 	}
 }

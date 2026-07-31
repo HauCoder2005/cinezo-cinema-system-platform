@@ -2,13 +2,7 @@
 "use client";
 
 import React from "react";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import PrintIcon from "@mui/icons-material/Print";
-import QrCodeScannerIcon from "@mui/icons-material/QrCodeScanner";
-import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
-import EmailIcon from "@mui/icons-material/Email";
-import PhoneIcon from "@mui/icons-material/Phone";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import { ChevronRight, Printer, QrCode, Ticket, Mail, Phone, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -166,13 +160,13 @@ export default function TicketDetail() {
               >
                 Quản lý Hoá đơn
               </Link>
-              <ChevronRightIcon fontSize="small" />
+              <ChevronRight size={16} />
               <span>Chi tiết Hoá đơn</span>
             </div>
             <div className="bg-white rounded-xl shadow-sm border border-red-200 overflow-hidden">
               <div className="p-8 text-center">
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-50 text-red-600 mb-4">
-                  <ErrorOutlineIcon sx={{ fontSize: 48 }} />
+                  <AlertCircle size={32} />
                 </div>
                 <h2 className="text-xl font-bold text-gray-900 mb-2">
                   Không thể xem vé
@@ -195,7 +189,7 @@ export default function TicketDetail() {
                       window.dispatchEvent(new CustomEvent("open-scan-dialog"));
                     }}
                   >
-                    <QrCodeScannerIcon fontSize="small" />
+                    <QrCode size={16} />
                     Quét vé khác
                   </Link>
                 </div>
@@ -221,7 +215,7 @@ export default function TicketDetail() {
                   >
                     Quản lý Hoá đơn
                   </Link>
-                  <ChevronRightIcon fontSize="small" />
+                  <ChevronRight size={16} />
                   <span>Chi tiết Hoá đơn</span>
                 </div>
                 <h1 className="text-2xl font-bold text-gray-900">
@@ -238,7 +232,7 @@ export default function TicketDetail() {
                   disabled={!canPrint || isPrinting}
                   className="flex cursor-pointer items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold transition-all text-gray-700 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
                 >
-                  <PrintIcon fontSize="small" />
+                  <Printer size={16} />
                   {canPrint
                     ? isPrinting
                       ? "Đang in vé..."
@@ -254,10 +248,7 @@ export default function TicketDetail() {
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                   <div className="p-5 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
                     <h3 className="font-bold text-gray-800 flex items-center gap-2">
-                      <ConfirmationNumberIcon
-                        className="text-indigo-600"
-                        fontSize="small"
-                      />
+                      <Ticket size={18} className="text-indigo-600" />
                       Thông tin vé
                     </h3>
                     <span className="text-xs font-medium text-gray-500">
@@ -518,10 +509,7 @@ export default function TicketDetail() {
                         <div className="space-y-4">
                           {d.customerEmail && (
                             <div className="flex items-start gap-3">
-                              <EmailIcon
-                                className="text-gray-400 mt-0.5"
-                                fontSize="small"
-                              />
+                              <Mail className="text-gray-400 mt-0.5" size={16} />
                               <div className="overflow-hidden min-w-0">
                                 <p className="text-xs font-bold text-gray-500 uppercase">
                                   Email
@@ -534,10 +522,7 @@ export default function TicketDetail() {
                           )}
                           {d.customerPhone && (
                             <div className="flex items-start gap-3">
-                              <PhoneIcon
-                                className="text-gray-400 mt-0.5"
-                                fontSize="small"
-                              />
+                              <Phone className="text-gray-400 mt-0.5" size={16} />
                               <div>
                                 <p className="text-xs font-bold text-gray-500 uppercase">
                                   Số điện thoại

@@ -1,14 +1,5 @@
 import MovieDetail from "../../component/movies/MovieDetail";
 import { Metadata } from "next";
-import { Sora } from "next/font/google";
-
-const sora = Sora({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
-  display: "swap",
-});
-
-
 
 type Params = Promise<{ id: string }>;
 
@@ -17,8 +8,9 @@ export async function generateMetadata({
 }: {
   params: Params;
 }): Promise<Metadata> {
+  const { id } = await params;
   return {
-    title: "Chi tiết phim - Cinema Booking",
+    title: `Chi tiết phim #${id} - Cinema Booking`,
     description: "Thông tin chi tiết về phim",
   };
 }

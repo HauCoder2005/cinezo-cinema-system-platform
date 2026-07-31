@@ -5,7 +5,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import CinemaBooking.Group2.dtos.seat.SeatStatusDTO;
@@ -22,17 +21,21 @@ import CinemaBooking.Group2.repositories.ShowtimeRepository;
 @Service
 public class SeatStatusService {
 
-    @Autowired
-    private SeatRepository seatRepository;
+    private final SeatRepository seatRepository;
+    private final BookingSeatRepository bookingSeatRepository;
+    private final SeatHoldRepository seatHoldRepository;
+    private final ShowtimeRepository showtimeRepository;
 
-    @Autowired
-    private BookingSeatRepository bookingSeatRepository;
-
-    @Autowired
-    private SeatHoldRepository seatHoldRepository;
-
-    @Autowired
-    private ShowtimeRepository showtimeRepository;
+    public SeatStatusService(
+            SeatRepository seatRepository,
+            BookingSeatRepository bookingSeatRepository,
+            SeatHoldRepository seatHoldRepository,
+            ShowtimeRepository showtimeRepository) {
+        this.seatRepository = seatRepository;
+        this.bookingSeatRepository = bookingSeatRepository;
+        this.seatHoldRepository = seatHoldRepository;
+        this.showtimeRepository = showtimeRepository;
+    }
 
     
     public List<SeatStatusDTO> getSeatStatusByShowtime(int showtimeId, Integer currentUserId) {

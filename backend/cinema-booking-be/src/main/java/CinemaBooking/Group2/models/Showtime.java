@@ -94,7 +94,6 @@ public class Showtime {
 	 */
 	public Showtime() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
     

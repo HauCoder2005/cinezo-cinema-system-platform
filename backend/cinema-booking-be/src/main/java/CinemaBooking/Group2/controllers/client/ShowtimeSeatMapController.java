@@ -1,5 +1,7 @@
 package CinemaBooking.Group2.controllers.client;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +13,8 @@ import CinemaBooking.Group2.service.ShowtimeSeatMapService;
 @RestController
 @RequestMapping("/api/showtimes-seat/")
 public class ShowtimeSeatMapController {
+
+    private static final Logger logger = LoggerFactory.getLogger(ShowtimeSeatMapController.class);
 
     private final ShowtimeSeatMapService service;
 
@@ -48,7 +52,7 @@ public class ShowtimeSeatMapController {
                     .body(new ApiResponse<>(msg, null));
 
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Lỗi hệ thống khi lấy thông tin suất chiếu và sơ đồ ghế: {}", e.getMessage());
             return ResponseEntity
                     .status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(new ApiResponse<>("INTERNAL_SERVER_ERROR.", null));

@@ -8,7 +8,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import { CalendarDays } from "lucide-react";
 import dayjs, { Dayjs } from "dayjs";
 import "dayjs/locale/vi";
 import { useRouteQuery } from "@/hooks/useRouteQuery";
@@ -289,7 +289,7 @@ export default function DatePickerRangerSelection({
           readOnly: true,
           endAdornment: (
             <IconButton size="small" onClick={handleOpen} disabled={disabled} edge="end" sx={{ color: "text.secondary" }}>
-              <CalendarMonthIcon fontSize="small" />
+              <CalendarDays size={16} />
             </IconButton>
           ),
           sx: {

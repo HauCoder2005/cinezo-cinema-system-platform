@@ -1,23 +1,26 @@
 package CinemaBooking.Group2.repositories;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import CinemaBooking.Group2.dtos.movie_review.admin.AdminReviewFilterDto;
 import CinemaBooking.Group2.dtos.movie_review.admin.AdminReviewMovieOptionDto;
 import CinemaBooking.Group2.dtos.movie_review.admin.AdminReviewRowDto;
 
-import javax.sql.DataSource;
-import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
-
 @Repository
 public class MovieReviewAdminRepository {
 
-    private final DataSource dataSource;
+    private final JdbcTemplate db;
 
-    public MovieReviewAdminRepository(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public MovieReviewAdminRepository(JdbcTemplate db) {
+        this.db = db;
     }
 
     public List<AdminReviewRowDto> findAllReviews(AdminReviewFilterDto filter, int page, int size) {
@@ -85,23 +88,7 @@ public class MovieReviewAdminRepository {
         params.add(size);
         params.add(offset);
 
-        List<AdminReviewRowDto> out = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
-
-            bindParams(ps, params);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    out.add(mapRowSetterStyle(rs));
-                }
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("MovieReviewAdminRepository.findAllReviews failed: " + e.getMessage(), e);
-        }
-
-        return out;
+        return db.query(sql.toString(), (rs, rowNum) -> mapRowSetterStyle(rs), params.toArray());
     }
 
     public long countAllReviews(AdminReviewFilterDto filter) {
@@ -148,17 +135,8 @@ public class MovieReviewAdminRepository {
             params.add(likeValue);
         }
 
-        try (Connection cn = dataSource.getConnection();
-             PreparedStatement ps = cn.prepareStatement(sql.toString())) {
-
-            bindParams(ps, params);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getLong("total") : 0L;
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("MovieReviewAdminRepository.countAllReviews failed: " + e.getMessage(), e);
-        }
+        Long total = db.queryForObject(sql.toString(), Long.class, params.toArray());
+        return total != null ? total : 0L;
     }
 
     public List<AdminReviewMovieOptionDto> findMoviesHaveReviews() {
@@ -173,100 +151,36 @@ public class MovieReviewAdminRepository {
                 "GROUP BY m.id, m.title " +
                 "ORDER BY m.title ASC";
 
-        try (Connection cn = dataSource.getConnection();
-             PreparedStatement ps = cn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            List<AdminReviewMovieOptionDto> out = new ArrayList<>();
-            while (rs.next()) {
-                out.add(new AdminReviewMovieOptionDto(
-                        rs.getInt("movie_id"),
-                        rs.getString("movie_title"),
-                        rs.getLong("review_count"),
-                        rs.getDouble("avg_rating")
-                ));
-            }
-            return out;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("MovieReviewAdminRepository.findMoviesHaveReviews failed: " + e.getMessage(), e);
-        }
+        return db.query(sql, (rs, rowNum) -> new AdminReviewMovieOptionDto(
+                rs.getInt("movie_id"),
+                rs.getString("movie_title"),
+                rs.getLong("review_count"),
+                rs.getDouble("avg_rating")
+        ));
     }
 
     public Boolean toggleHidden(int reviewId) {
-        try (Connection cn = dataSource.getConnection()) {
-            boolean oldAutoCommit = cn.getAutoCommit();
-            cn.setAutoCommit(false);
-
-            try {
-                Boolean current;
-                String selectSql = "SELECT is_hidden FROM movie_review WHERE id = ?";
-                try (PreparedStatement ps = cn.prepareStatement(selectSql)) {
-                    ps.setInt(1, reviewId);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next()) {
-                            cn.rollback();
-                            return null;
-                        }
-                        current = rs.getBoolean("is_hidden");
-                    }
-                }
-
-                boolean next = !current;
-                String updateSql = "UPDATE movie_review SET is_hidden = ? WHERE id = ?";
-                try (PreparedStatement ps = cn.prepareStatement(updateSql)) {
-                    ps.setBoolean(1, next);
-                    ps.setInt(2, reviewId);
-                    int affected = ps.executeUpdate();
-                    if (affected != 1) {
-                        cn.rollback();
-                        return null;
-                    }
-                }
-
-                cn.commit();
-                return next;
-
-            } catch (SQLException e) {
-                cn.rollback();
-                throw new RuntimeException("toggleHidden failed: " + e.getMessage(), e);
-            } finally {
-                cn.setAutoCommit(oldAutoCommit);
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("toggleHidden failed: " + e.getMessage(), e);
+        Boolean current = getHidden(reviewId);
+        if (current == null) {
+            return null;
         }
+
+        boolean next = !current;
+        boolean updated = setHidden(reviewId, next);
+        return updated ? next : null;
     }
 
     public boolean setHidden(int reviewId, boolean hidden) {
         String sql = "UPDATE movie_review SET is_hidden = ? WHERE id = ?";
-        try (Connection cn = dataSource.getConnection();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-
-            ps.setBoolean(1, hidden);
-            ps.setInt(2, reviewId);
-
-            return ps.executeUpdate() == 1;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("setHidden failed: " + e.getMessage(), e);
-        }
+        return db.update(sql, hidden, reviewId) == 1;
     }
 
     public Boolean getHidden(int reviewId) {
         String sql = "SELECT is_hidden FROM movie_review WHERE id = ?";
-        try (Connection cn = dataSource.getConnection();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-
-            ps.setInt(1, reviewId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-                return rs.getBoolean("is_hidden");
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("getHidden failed: " + e.getMessage(), e);
+        try {
+            return db.queryForObject(sql, Boolean.class, reviewId);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
         }
     }
 
@@ -287,25 +201,6 @@ public class MovieReviewAdminRepository {
 
         dto.setHidden(rs.getBoolean("is_hidden"));
         return dto;
-    }
-
-    private void bindParams(PreparedStatement ps, List<Object> params) throws SQLException {
-        for (int i = 0; i < params.size(); i++) {
-            Object value = params.get(i);
-            int index = i + 1;
-
-            if (value instanceof Integer) {
-                ps.setInt(index, (Integer) value);
-            } else if (value instanceof Boolean) {
-                ps.setBoolean(index, (Boolean) value);
-            } else if (value instanceof Long) {
-                ps.setLong(index, (Long) value);
-            } else if (value instanceof String) {
-                ps.setString(index, (String) value);
-            } else {
-                ps.setObject(index, value);
-            }
-        }
     }
 
     private String normalize(String value) {

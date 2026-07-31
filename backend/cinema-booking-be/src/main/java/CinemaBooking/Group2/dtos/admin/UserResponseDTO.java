@@ -147,7 +147,6 @@ public class UserResponseDTO {
 	 */
 	public UserResponseDTO() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 	
 }

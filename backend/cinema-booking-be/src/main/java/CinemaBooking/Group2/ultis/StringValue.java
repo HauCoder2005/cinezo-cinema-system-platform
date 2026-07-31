@@ -23,7 +23,6 @@ public class StringValue {
 			return totalPage;
 		}
 		catch (Exception e) {
-			// TODO: handle exception
 		}
 		return 0;
 	}

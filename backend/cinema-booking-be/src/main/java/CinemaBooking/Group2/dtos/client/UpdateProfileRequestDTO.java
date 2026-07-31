@@ -56,7 +56,6 @@ public class UpdateProfileRequestDTO {
 	 */
 	public UpdateProfileRequestDTO() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
 }

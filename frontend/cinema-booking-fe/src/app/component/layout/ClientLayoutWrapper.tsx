@@ -20,18 +20,18 @@ export default function ClientLayoutWrapper({
     routeConfig?.guard === "admin-only" ||
     pathname?.startsWith("/admin");
 
-  // Nếu là admin route, chỉ render children với background trắng
+  // Nếu là admin route, render children trong container theme
   if (isAdminRoute) {
     return (
-      <Box sx={{ minHeight: "100vh", backgroundColor: "#ffffff" }}>
+      <Box sx={{ minHeight: "100vh", backgroundColor: "background.default", color: "text.primary" }}>
         {children}
       </Box>
     );
   }
 
-  // Nếu là client route, render với Header và Footer, background đen
+  // Nếu là client route, render với Header và Footer
   return (
-    <Box sx={{ minHeight: "100vh", backgroundColor: "#000000" }}>
+    <Box sx={{ minHeight: "100vh", backgroundColor: "background.default", color: "text.primary" }}>
       <Header />
       <div className="min-h-[calc(100vh-64px)]">{children}</div>
       <Footer />

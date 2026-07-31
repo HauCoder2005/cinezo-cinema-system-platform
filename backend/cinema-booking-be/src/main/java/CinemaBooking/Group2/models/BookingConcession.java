@@ -68,7 +68,6 @@ public class BookingConcession {
 	 */
 	public BookingConcession() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 
     

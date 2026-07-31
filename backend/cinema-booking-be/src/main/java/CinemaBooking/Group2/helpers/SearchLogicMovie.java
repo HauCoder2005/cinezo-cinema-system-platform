@@ -4,7 +4,6 @@ public class SearchLogicMovie {
 
 	public SearchLogicMovie() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 
 

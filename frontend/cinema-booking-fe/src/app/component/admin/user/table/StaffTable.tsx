@@ -12,7 +12,7 @@ import {
   Box,
   Typography,
 } from "@mui/material";
-import { Lock, LockOpen, Edit } from "@mui/icons-material";
+import { Lock, LockOpen, Pencil } from "lucide-react";
 import dayjs from "dayjs";
 
 import { IStaff } from "../type";
@@ -151,16 +151,16 @@ export default function StaffTable({
                   <TableCell align="center">
                     <Box display="flex" gap={1} justifyContent="center">
                       <IconButton onClick={() => onEdit(staff)}>
-                        <Edit fontSize="small" />
+                        <Pencil size={16} />
                       </IconButton>
                       <IconButton
                         color={staff.isActive ? "error" : "success"}
                         onClick={() => handleClickLockUnlock(staff)}
                       >
                         {staff.isActive ? (
-                          <Lock fontSize="small" />
+                          <Lock size={16} />
                         ) : (
-                          <LockOpen fontSize="small" />
+                          <LockOpen size={16} />
                         )}
                       </IconButton>
                     </Box>

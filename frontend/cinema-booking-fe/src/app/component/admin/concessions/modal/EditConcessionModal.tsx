@@ -3,7 +3,7 @@
 import { Backdrop, Fade, Modal } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import { Roboto } from "next/font/google";
-import { Toaster } from "sonner";
+
 import SingleForm from "./SingleForm";
 import ComboForm from "./ComboForm";
 import { ICombo } from "@/types/data/concession/combo";
@@ -34,21 +34,7 @@ export default function EditComboModal({
 
   return (
     <>
-      <Toaster
-        position="top-right"
-        richColors
-        closeButton
-        expand={false}
-        visibleToasts={4}
-        toastOptions={{
-          duration: 3200,
-          className:
-            "!rounded-[20px] !border !border-[#ffd9d9] !bg-white !text-[#111827] !shadow-[0_20px_60px_rgba(255,45,47,0.14)]",
-          style: {
-            padding: "16px",
-          },
-        }}
-      />
+      
 
       <Modal
         open={open}

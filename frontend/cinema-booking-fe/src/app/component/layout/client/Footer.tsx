@@ -1,106 +1,118 @@
+"use client";
+
 /* eslint-disable @next/next/no-img-element */
-import { Facebook, Instagram, YouTube } from "@mui/icons-material";
-import { Link } from "@mui/material";
+import React from "react";
+import Link from "next/link";
+import Box from "@mui/material/Box";
+import Container from "@mui/material/Container";
+import Typography from "@mui/material/Typography";
+import Grid from "@mui/material/Grid";
+import IconButton from "@mui/material/IconButton";
+import FacebookIcon from "@mui/icons-material/Facebook";
+import InstagramIcon from "@mui/icons-material/Instagram";
+import YouTubeIcon from "@mui/icons-material/YouTube";
 
 export default function Footer() {
   return (
-    <footer className="bg-[#1a1a1a] border-t border-gray-800 ">
-      <div className="container mx-auto px-6 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-          <div>
-            <div className="flex items-center gap-3 mb-4">
-              <Link href="/" className="flex items-center text-black">
+    <Box
+      component="footer"
+      sx={{
+        bgcolor: "background.paper",
+        color: "text.primary",
+        borderTop: "1px solid",
+        borderColor: "divider",
+        mt: "auto",
+        py: 6,
+      }}
+    >
+      <Container maxWidth="xl">
+        <Grid container spacing={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2 }}>
+              <Link href="/">
                 <img
                   src="/logo/logo_cinema.png"
                   alt="CineMax Logo"
-                  className="h-24 sm:h-28 md:h-32 lg:h-50 w-auto object-contain"
+                  style={{ height: "48px", objectFit: "contain" }}
                 />
               </Link>
-            </div>
-            <p className="text-gray-400 text-sm leading-relaxed">
-              Trải nghiệm điện ảnh đỉnh cao trong tầm tay bạn.
-            </p>
-          </div>
+            </Box>
+            <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 300, lineHeight: 1.6 }}>
+              Hệ thống đặt vé xem phim hiện đại, cung cấp trải nghiệm điện ảnh chân thực và tiện lợi nhất.
+            </Typography>
+          </Grid>
 
-          <div>
-            <h3 className="text-white font-semibold mb-4">Liên kết nhanh</h3>
-            <ul className="space-y-3">
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, fontSize: "1rem", mb: 2 }}>
+              Liên kết nhanh
+            </Typography>
+            <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0, display: "flex", flexDirection: "column", gap: 1 }}>
               <li>
-                <a
-                  href="#"
-                  className="text-gray-400 hover:text-white text-sm transition"
-                >
-                  Về chúng tôi
-                </a>
+                <Link href="/" style={{ textDecoration: "none", color: "inherit" }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ "&:hover": { color: "primary.main" } }}>
+                    Trang chủ
+                  </Typography>
+                </Link>
               </li>
               <li>
-                <a
-                  href="#"
-                  className="text-gray-400 hover:text-white text-sm transition"
-                >
-                  Liên hệ
-                </a>
+                <Link href="/movies" style={{ textDecoration: "none", color: "inherit" }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ "&:hover": { color: "primary.main" } }}>
+                    Phim đang chiếu & sắp chiếu
+                  </Typography>
+                </Link>
               </li>
               <li>
-                <a
-                  href="#"
-                  className="text-gray-400 hover:text-white text-sm transition"
-                >
-                  Điều khoản sử dụng
-                </a>
+                <Link href="/cinemas" style={{ textDecoration: "none", color: "inherit" }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ "&:hover": { color: "primary.main" } }}>
+                    Hệ thống rạp chiếu
+                  </Typography>
+                </Link>
               </li>
               <li>
-                <a
-                  href="#"
-                  className="text-gray-400 hover:text-white text-sm transition"
-                >
-                  Chính sách bảo mật
-                </a>
+                <Link href="/news" style={{ textDecoration: "none", color: "inherit" }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ "&:hover": { color: "primary.main" } }}>
+                    Tin tức & Ưu đãi
+                  </Typography>
+                </Link>
               </li>
-              <li>
-                <a
-                  href="#"
-                  className="text-gray-400 hover:text-white text-sm transition"
-                >
-                  FAQ
-                </a>
-              </li>
-            </ul>
-          </div>
+            </Box>
+          </Grid>
 
-          <div>
-            <h3 className="text-white font-semibold mb-4">
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, fontSize: "1rem", mb: 2 }}>
               Kết nối với chúng tôi
-            </h3>
-            <div className="flex gap-4">
-              <a
-                href="#"
-                className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-red-600 transition"
-              >
-                <Facebook className="w-5 h-5 text-gray-300" />
-              </a>
-              <a
-                href="#"
-                className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-red-600 transition"
-              >
-                <Instagram className="w-5 h-5 text-gray-300" />
-              </a>
-              <a
-                href="#"
-                className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-red-600 transition"
-              >
-                <YouTube className="w-5 h-5 text-gray-300" />
-              </a>
-            </div>
-          </div>
-        </div>
+            </Typography>
+            <Box sx={{ display: "flex", gap: 1, mb: 2 }}>
+              <IconButton size="small" sx={{ bgcolor: "action.hover", "&:hover": { bgcolor: "primary.main", color: "#fff" } }}>
+                <FacebookIcon fontSize="small" />
+              </IconButton>
+              <IconButton size="small" sx={{ bgcolor: "action.hover", "&:hover": { bgcolor: "primary.main", color: "#fff" } }}>
+                <InstagramIcon fontSize="small" />
+              </IconButton>
+              <IconButton size="small" sx={{ bgcolor: "action.hover", "&:hover": { bgcolor: "primary.main", color: "#fff" } }}>
+                <YouTubeIcon fontSize="small" />
+              </IconButton>
+            </Box>
+            <Typography variant="caption" color="text.secondary" display="block">
+              Hotline hỗ trợ: 1900 1234 (8:00 - 22:00)
+            </Typography>
+          </Grid>
+        </Grid>
 
-        <div className="border-t border-gray-800 mt-12 pt-6 text-center">
-          <p className="text-gray-500 text-sm">
-            © 2026 Group 2 - Cinema Booking
-          </p>
-        </div>
-      </div>
-    </footer>
+        <Box
+          sx={{
+            mt: 6,
+            pt: 3,
+            borderTop: "1px solid",
+            borderColor: "divider",
+            textAlign: "center",
+          }}
+        >
+          <Typography variant="body2" color="text.secondary" sx={{ fontSize: "0.8125rem" }}>
+            © 2026 Cinema Booking System. All rights reserved.
+          </Typography>
+        </Box>
+      </Container>
+    </Box>
   );
 }

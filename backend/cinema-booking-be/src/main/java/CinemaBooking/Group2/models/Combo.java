@@ -73,7 +73,6 @@ public class Combo {
 	 * @param createdAt
 	 */
 	public Combo() {
-		// TODO Auto-generated constructor stub
 		super();
 	}
 	@Override
@@ -99,8 +98,7 @@ public class Combo {
 			}
 		}
 		catch (Exception e) {
-			// TODO: handle exception
-			System.out.print(e.getMessage());
+			return false;
 		}
 		return true;
 	}

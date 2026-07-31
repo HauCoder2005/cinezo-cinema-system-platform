@@ -2,14 +2,12 @@ package CinemaBooking.Group2.service;
 
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import CinemaBooking.Group2.models.User;
-import CinemaBooking.Group2.repositories.RefreshTokenRepository;
 import CinemaBooking.Group2.repositories.UserRepository;
 import CinemaBooking.Group2.security.AuthUserPrincipal;
 import CinemaBooking.Group2.security.JwtService;
@@ -18,87 +16,87 @@ import CinemaBooking.Group2.ultis.AuthException;
 @Service
 public class AuthService {
 
-	@Autowired
-	private UserRepository userRepo;
-	@Autowired
-	private JwtService jwtService;
-	@Autowired
-	private RefreshTokenRepository refreshRepo;
-	@Autowired
-	private PasswordEncoder encoder;
+    private final UserRepository userRepo;
+    private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
+    private final PasswordEncoder encoder;
 
-	// ================= LOGIN =================
-	public Map<String, String> login(String email, String password) {
+    public AuthService(
+            UserRepository userRepo,
+            JwtService jwtService,
+            RefreshTokenService refreshTokenService,
+            PasswordEncoder encoder) {
+        this.userRepo = userRepo;
+        this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
+        this.encoder = encoder;
+    }
 
-		User user = userRepo.findByEmail(email);
+    public record LoginResult(String accessToken, String refreshToken, User user) {}
+    public record RefreshResult(String accessToken, String refreshToken) {}
 
-		if (user == null) {
-			throw new AuthException("Email không tồn tại");
-		}
+    public LoginResult login(String email, String password, String userAgent, String ipAddress) {
+        User user = userRepo.findByEmail(email);
 
-		if (!encoder.matches(password, user.getPassword())) {
-			throw new AuthException("Mật khẩu không đúng");
-		}
+        if (user == null) {
+            throw new AuthException("Email không tồn tại");
+        }
 
-		String accessToken = jwtService.generateAccessToken(user);
-		String refreshToken = jwtService.generateRefreshToken(email);
+        if (!encoder.matches(password, user.getPassword())) {
+            throw new AuthException("Mật khẩu không đúng");
+        }
 
-		refreshRepo.saveToken(user.getId(), refreshToken);
+        String accessToken = jwtService.generateAccessToken(user);
+        String refreshToken = refreshTokenService.createRefreshToken(user.getId(), userAgent, ipAddress);
 
-		return Map.of("accessToken", accessToken, "refreshToken", refreshToken);
-	}
+        return new LoginResult(accessToken, refreshToken, user);
+    }
 
-	// ================= REFRESH =================
-	public Map<String, String> refresh(String refreshToken) {
-		if (!jwtService.validateToken(refreshToken)) {
-			throw new AuthException("Refresh token không hợp lệ");
-		}
+    public LoginResult login(String email, String password) {
+        return login(email, password, null, null);
+    }
 
-		if (!refreshRepo.isValid(refreshToken)) {
-			throw new AuthException("Refresh token đã bị thu hồi");
-		}
+    public RefreshResult refresh(String rawRefreshToken, String userAgent, String ipAddress) {
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            throw new AuthException("Refresh token không hợp lệ");
+        }
 
-		String email = jwtService.getEmail(refreshToken);
-		User user = userRepo.findByEmail(email);
+        RefreshTokenService.RotationResult rotation = refreshTokenService.rotateRefreshToken(rawRefreshToken, userAgent, ipAddress);
+        User user = userRepo.findById(rotation.userId());
 
-		if (user == null) {
-			throw new AuthException("User không tồn tại");
-		}
+        if (user == null) {
+            throw new AuthException("User không tồn tại");
+        }
 
-		// Xoay refresh token
-		refreshRepo.revoke(refreshToken);
-		String newRefreshToken = jwtService.generateRefreshToken(email);
-		refreshRepo.saveToken(user.getId(), newRefreshToken);
+        String newAccessToken = jwtService.generateAccessToken(user);
+        return new RefreshResult(newAccessToken, rotation.newRawToken());
+    }
 
-		String newAccessToken = jwtService.generateAccessToken(user);
+    public Map<String, String> refresh(String rawRefreshToken) {
+        RefreshResult result = refresh(rawRefreshToken, null, null);
+        return Map.of("accessToken", result.accessToken(), "refreshToken", result.refreshToken());
+    }
 
-		return Map.of("accessToken", newAccessToken, "refreshToken", newRefreshToken);
-	}
+    public void logout(String rawRefreshToken) {
+        if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
+            refreshTokenService.revokeToken(rawRefreshToken);
+        }
+        SecurityContextHolder.clearContext();
+    }
 
-	// ================= LOGOUT =================
-	public void logout(String refreshToken) {
-		if (refreshToken == null || refreshToken.isEmpty()) {
-			throw new AuthException("Refresh token không được để trống");
-		}
-		refreshRepo.revoke(refreshToken);
-	}
+    public AuthUserPrincipal getPrincipal() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
-	// ================= CURRENT USER =================
-	public AuthUserPrincipal getPrincipal() {
+        if (auth == null || !auth.isAuthenticated()) {
+            throw new AuthException("Chưa đăng nhập");
+        }
 
-		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        Object principal = auth.getPrincipal();
 
-		if (auth == null || !auth.isAuthenticated()) {
-			throw new AuthException("Chưa đăng nhập");
-		}
+        if (principal instanceof AuthUserPrincipal p) {
+            return p;
+        }
 
-		Object principal = auth.getPrincipal();
-
-		if (principal instanceof AuthUserPrincipal p) {
-			return p;
-		}
-
-		throw new AuthException("Token không hợp lệ");
-	}
-
+        throw new AuthException("Token không hợp lệ");
+    }
 }

@@ -93,7 +93,6 @@ public class Room {
 	 */
 	public Room() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 
 	

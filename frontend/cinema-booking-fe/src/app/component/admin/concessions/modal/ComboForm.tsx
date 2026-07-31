@@ -17,7 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ChangeEvent, MouseEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { notify } from "@/lib/notifications";
 import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -123,7 +123,7 @@ export default function ComboForm({
   }, [type, combo, urlImage]);
 
   const showStockWarningToast = (productName: string, stock: number) => {
-    toast.warning("Không đủ tồn kho", {
+    notify.warning("Không đủ tồn kho", {
       description:
         stock > 0
           ? `${productName} chỉ còn ${stock} sản phẩm trong kho.`
@@ -257,7 +257,7 @@ export default function ComboForm({
         await new Promise<void>((resolve, reject) => {
           createCombo(formData, {
             onSuccess: async () => {
-              toast.success("Tạo combo thành công", {
+              notify.success("Tạo combo thành công", {
                 description: "Combo mới đã được thêm vào danh sách F&B.",
               });
               methods.reset(initialComboData);
@@ -268,7 +268,7 @@ export default function ComboForm({
               resolve();
             },
             onError: (error) => {
-              toast.error("Tạo combo thất bại", {
+              notify.error("Tạo combo thất bại", {
                 description:
                   error.message || "Đã có lỗi xảy ra. Vui lòng thử lại.",
               });
@@ -282,7 +282,7 @@ export default function ComboForm({
             { id: Number(combo?.id), payload: formData },
             {
               onSuccess: async () => {
-                toast.success("Cập nhật combo thành công", {
+                notify.success("Cập nhật combo thành công", {
                   description: "Thông tin combo đã được cập nhật.",
                 });
                 await Promise.resolve(refetchCombo());
@@ -290,7 +290,7 @@ export default function ComboForm({
                 resolve();
               },
               onError: (error) => {
-                toast.error("Cập nhật combo thất bại", {
+                notify.error("Cập nhật combo thất bại", {
                   description:
                     error.message || "Đã có lỗi xảy ra. Vui lòng thử lại.",
                 });

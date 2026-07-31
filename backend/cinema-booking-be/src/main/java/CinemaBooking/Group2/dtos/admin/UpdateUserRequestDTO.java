@@ -6,8 +6,6 @@ public class UpdateUserRequestDTO {
     private String phone;
     private String avatarUrl;
     private Integer isActive;
-
-    // ✅ ADD
     private Integer roleId;
     private Integer cinemaId;
     private String position;
@@ -45,7 +43,6 @@ public class UpdateUserRequestDTO {
         this.isActive = isActive;
     }
 
-    // ===== NEW =====
     public Integer getRoleId() {
         return roleId;
     }

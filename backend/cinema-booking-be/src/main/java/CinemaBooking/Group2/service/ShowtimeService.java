@@ -13,7 +13,6 @@ import java.util.Set; // Add
 import java.util.HashSet; // Add
 
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Autowired; // Add
 
 import CinemaBooking.Group2.dtos.movie.MovieWithShowtimesDtos;
 import CinemaBooking.Group2.dtos.seat.SeatDTO;
@@ -33,16 +32,16 @@ public class ShowtimeService {
     private final ShowtimeRepository stRepo;
     private final SeatRepository seatRepo;
     private final SeatHoldRepository seatHoldRepo;
-    
-    @Autowired // Inject BookingRepository
-    private BookingRepository bookingRepository;
+    private final BookingRepository bookingRepository;
 
     public ShowtimeService(ShowtimeRepository stRepo,
             SeatRepository seatRepo,
-            SeatHoldRepository seatHoldRepo) {
+            SeatHoldRepository seatHoldRepo,
+            BookingRepository bookingRepository) {
         this.stRepo = stRepo;
         this.seatRepo = seatRepo;
         this.seatHoldRepo = seatHoldRepo;
+        this.bookingRepository = bookingRepository;
     }
 
     public List<MovieShowtimeGroupDtos> getShowtimesGroupedByMovie(int cinemaId, Integer movieId, String dateStr) {
@@ -265,7 +264,7 @@ public class ShowtimeService {
                         try {
                             res.setDuration(Integer.parseInt(durObj.toString()));
                         } catch (NumberFormatException ex) {
-                            // ignore -> leave default 0
+                            // Giữ giá trị mặc định 0 nếu thời lượng không đúng định dạng số
                         }
                     }
                 }
@@ -309,7 +308,6 @@ public class ShowtimeService {
         // TreeMap → auto sort theo A,B,C
         Map<String, List<SeatDTO>> map = new TreeMap<>();
 
-        // ========== Convert Seat → SeatDTO ==========
         for (Seat s : seats) {
 
             String code = s.getSeatCode(); // VD: A12
@@ -325,7 +323,6 @@ public class ShowtimeService {
             dto.setNumber(num);
             dto.setType(s.getSeatType().name());
 
-            // ===== Status =====
             if (booked.containsKey(s.getId())) {
 
                 String st = booked.get(s.getId());
@@ -343,7 +340,6 @@ public class ShowtimeService {
                 dto.setStatus("AVAILABLE");
             }
 
-            // ===== Price =====
             // Tính giá = basePrice + extraPrice
             java.math.BigDecimal totalPrice = basePrice;
             if (s.getExtraPrice() != null) {
@@ -365,12 +361,10 @@ public class ShowtimeService {
             long price = totalPrice.longValue();
             dto.setPrice(price);
 
-            // ===== Group theo row =====
             map.computeIfAbsent(row, k -> new ArrayList<>())
                     .add(dto);
         }
 
-        // ========== Sort từng hàng ==========
         for (List<SeatDTO> list : map.values()) {
 
             list.sort((a, b) -> {
@@ -382,7 +376,6 @@ public class ShowtimeService {
             });
         }
 
-        // ========== Convert Map → List ==========
         List<SeatRowDTO> rows = new ArrayList<>();
 
         for (String row : map.keySet()) {

@@ -8,7 +8,6 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 
 public class InvoiceResponse {
 
-    // ===== THÔNG TIN HOÁ ĐƠN =====
     private int bookingId;
     private String bookingCode;         // VD: BK00000001
     private String invoiceNumber;       // VD: INV-BK00000001
@@ -24,13 +23,11 @@ public class InvoiceResponse {
     private String paymentMethod;       // CASH, MOMO, ZALOPAY, VNPAY, STRIPE
     private String paymentMethodLabel;  // Tiền mặt, Ví MoMo...
 
-    // ===== THÔNG TIN KHÁCH HÀNG =====
     private Integer customerId;
     private String customerName;
     private String customerEmail;
     private String customerPhone;
 
-    // ===== THÔNG TIN PHIM / SUẤT CHIẾU =====
     private String movieTitle;
     private String posterUrl;
     private String format;              // 2D, 3D, IMAX...
@@ -46,7 +43,6 @@ public class InvoiceResponse {
     @JsonFormat(pattern = "HH:mm - dd/MM/yyyy")
     private LocalDateTime endTime;
 
-    // ===== CHI TIẾT HOÁ ĐƠN =====
     private String seatCodes;            // "G7, G8"
     private BigDecimal discountAmount;   // Giảm giá từ voucher
     private String voucherCode;          // Mã voucher (nếu có)
@@ -54,10 +50,8 @@ public class InvoiceResponse {
 
     private List<InvoiceLineItem> lineItems; // Các mục chi tiết
 
-    // ===== DANH SÁCH VÉ & TRẠNG THÁI IN =====
     private List<TicketPrintInfo> tickets;
 
-    // ===== INNER CLASS =====
     public static class InvoiceLineItem {
         private String description;     // "Vé (G7, G8)", "Combo Bắp Lớn x1"
         private int quantity;
@@ -119,7 +113,6 @@ public class InvoiceResponse {
         public void setPrintedAt(java.time.LocalDateTime printedAt) { this.printedAt = printedAt; }
     }
 
-    // ===== GETTERS & SETTERS =====
     public int getBookingId() { return bookingId; }
     public void setBookingId(int bookingId) { this.bookingId = bookingId; }
 

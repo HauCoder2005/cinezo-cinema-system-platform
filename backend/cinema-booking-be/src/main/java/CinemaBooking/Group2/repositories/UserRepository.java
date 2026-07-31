@@ -3,7 +3,8 @@ package CinemaBooking.Group2.repositories;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -18,10 +19,14 @@ import CinemaBooking.Group2.models.User;
 @Repository
 public class UserRepository {
 
-    @Autowired
-    private JdbcTemplate jdbc;
+    private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
 
-    // ===================== EXIST =====================
+    private final JdbcTemplate jdbc;
+
+    public UserRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
     public boolean existsByEmail(String email) {
         String sql = "SELECT COUNT(*) FROM user WHERE email = ?";
         try {
@@ -32,7 +37,6 @@ public class UserRepository {
         }
     }
 
-    // ===================== CREATE =====================
     public int createUser(RegisterRequestDTO u, String hashedPassword) {
         String sql = """
                 INSERT INTO user (role_id, full_name, email, password, phone, is_active)
@@ -63,7 +67,6 @@ public class UserRepository {
         }
     }
 
-    // ===================== FIND =====================
     public User findByEmail(String email) {
         String sql = """
                 SELECT u.*, r.name AS role_name
@@ -208,7 +211,6 @@ public class UserRepository {
     }
 
 
- // ===================== UPDATE =====================
     public void updateUser(int id, UpdateUserRequestDTO req) {
     StringBuilder sql = new StringBuilder("UPDATE user SET ");
     List<Object> params = new ArrayList<>();
@@ -233,7 +235,6 @@ public class UserRepository {
         params.add(req.getIsActive());
     }
 
-    // ✅ ADD
     if (req.getRoleId() != null) {
         sql.append("role_id = ?, ");
         params.add(req.getRoleId());
@@ -310,7 +311,6 @@ public class UserRepository {
         }
     }
 
-    // ===================== LOCK / UNLOCK =====================
     public void unlockUser(int id) {
         String sql = "UPDATE user SET is_active = 1 WHERE id = ?";
         try {
@@ -329,7 +329,6 @@ public class UserRepository {
         }
     }
 
-    // ===================== PAGINATION =====================
     public List<UserDTO> findPagedUsers(
             List<Integer> roleIds,
             Integer cinemaId,
@@ -430,7 +429,6 @@ public class UserRepository {
         }
     }
 
-    // ===================== SAVE =====================
     public int save(User user) {
         String sql = """
                 INSERT INTO user (role_id, full_name, email, password, phone, is_active)
@@ -441,7 +439,7 @@ public class UserRepository {
             return jdbc.update(sql, user.getRoleId(), user.getFullName(), user.getEmail(),
                     user.getPassword(), user.getPhone(), user.getIsActive());
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Lỗi khi lưu user {}: {}", user.getEmail(), e.getMessage());
             return 0;
         }
     }

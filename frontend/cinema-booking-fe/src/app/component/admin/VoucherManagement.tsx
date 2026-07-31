@@ -1,56 +1,79 @@
 "use client";
 
-import { Add, Search } from "@mui/icons-material";
-import VoucherTable from "./voucher/VoucherTable";
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Voucher } from "@/types/data/voucher/voucher";
+import VoucherTable from "./voucher/VoucherTable";
 import AddVoucherModal from "./voucher/Modal/AddVoucherPopup";
+import AppPageHeader from "@/components/common/AppPageHeader";
+import AppButton from "@/components/common/AppButton";
+import AppPagination from "@/components/common/AppPagination";
 
 export default function VoucherManagement() {
   const [openAddVoucherModal, setopenVoucherModal] = useState(false);
+  const [page, setPage] = useState(1);
+  const perPage = 10;
+
   const queryParams = useMemo(() => {
     return {
-      page: 1,
-      size: 10,
+      page,
+      perPage,
     };
-  }, []);
+  }, [page]);
+
   const { data, refetch: refetchVoucher } = useQuery({
     ...Voucher.objects.paginateQueryFactory(queryParams),
   });
+
   const vouchers = data?.data || [];
+  const totalItems = data?.meta?.total ?? vouchers.length;
+
   return (
-    <div>
-      <div className=" flex flex-col gap-6">
-        <div className="flex flex-wrap justify-between gap-3">
-          <div className="flex min-w-72 flex-col gap-3">
-            <h1 className="text-4xl font-black leading-tight tracking-tight text-zinc-900">
-              Voucher Management
-            </h1>
-            <p className="text-zinc-600 text-base font-normal">
-              Add, Edit , Delete everything on the System.
-            </p>
-          </div>
-        </div>
-        {/* --- Toolbar & Filters (Giữ nguyên Tailwind cho layout linh hoạt) --- */}
-        <div className="flex flex-col gap-4 py-6">
-          <div className="flex justify-between items-center gap-4">
-            <button
-              onClick={() => setopenVoucherModal(true)}
-              className="flex max-w-120 cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 bg-[#ec131e] text-white gap-2 text-sm font-bold tracking-wide min-w-0 px-5 hover:bg-[#ec131e]/90 transition-colors shadow-sm"
-            >
-              <Add fontSize="small" />
-              <span className="truncate">Add New Voucher</span>
-            </button>
-          </div>
-        </div>
-      </div>
-      <VoucherTable voucher={vouchers} refetchVoucher={refetchVoucher} />
+    <Box sx={{ p: { xs: 2, sm: 3 }, bgcolor: "background.default", color: "text.primary", minHeight: "100vh" }}>
+      <AppPageHeader
+        title="Quản Lý Mã Giảm Giá"
+        subtitle="Tạo mới, quản lý thời hạn và cấu hình mức giảm giá voucher cho khách hàng"
+        actions={
+          <AppButton
+            variantType="primary"
+            startIcon={<Plus size={18} />}
+            onClick={() => setopenVoucherModal(true)}
+          >
+            Thêm Voucher Mới
+          </AppButton>
+        }
+      />
+
+      <Paper
+        elevation={0}
+        sx={{
+          borderRadius: "2px",
+          border: "1px solid",
+          borderColor: "divider",
+          overflow: "hidden",
+          bgcolor: "background.paper",
+        }}
+      >
+        <VoucherTable voucher={vouchers} refetchVoucher={refetchVoucher} />
+
+        <Box sx={{ p: 2, borderTop: "1px solid", borderColor: "divider" }}>
+          <AppPagination
+            page={page}
+            totalItems={totalItems}
+            itemsPerPage={perPage}
+            onChange={(p) => setPage(p)}
+          />
+        </Box>
+      </Paper>
+
       <AddVoucherModal
         open={openAddVoucherModal}
         onClose={() => setopenVoucherModal(false)}
         refetchVoucher={refetchVoucher}
       />
-    </div>
+    </Box>
   );
 }

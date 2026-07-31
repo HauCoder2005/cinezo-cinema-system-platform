@@ -31,7 +31,6 @@ public class MovieCreateReviewDtos {
 	public void setComment(String comment) { this.comment = comment; }
 	public MovieCreateReviewDtos() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 	
 }

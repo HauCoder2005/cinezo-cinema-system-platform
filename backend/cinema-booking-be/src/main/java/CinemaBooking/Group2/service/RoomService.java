@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,16 +25,15 @@ import CinemaBooking.Group2.repositories.SeatRepository;
 
 @Service
 public class RoomService {
-	@Autowired
-	private SeatRepository seatRepo;
+	private final SeatRepository seatRepo;
 	private final RoomRepository repo;
 	private final ObjectMapper objectMapper = new ObjectMapper();
 
-	public RoomService(RoomRepository repo) {
+	public RoomService(RoomRepository repo, SeatRepository seatRepo) {
 		this.repo = repo;
+		this.seatRepo = seatRepo;
 	}
 
-	// ================= GET ALL ROOMS =================
 	public List<RoomResponseDTO> getAllRooms() {
 		List<Room> rooms = repo.findAll();
 		if (rooms == null || rooms.isEmpty())
@@ -43,7 +41,6 @@ public class RoomService {
 		return rooms.stream().map(this::toResponse).toList();
 	}
 
-	// ================= GET BY CINEMA =================
 	public List<RoomResponseDTO> getByCinema(int cinemaId) {
 		List<Room> rooms = repo.findByCinema(cinemaId);
 		if (rooms == null || rooms.isEmpty())
@@ -51,7 +48,6 @@ public class RoomService {
 		return rooms.stream().map(this::toResponse).toList();
 	}
 	
-	// ================= GET BY CINEMA + STATUS =================
 	public List<RoomResponseDTO> getRooms(Integer cinemaId, Integer status) {
 	    List<Room> rooms = repo.findWithFilter(cinemaId, status);
 
@@ -60,7 +56,6 @@ public class RoomService {
 	    return rooms.stream().map(this::toResponse).toList();
 	}
 
-	// ================= GET BY ID =================
 	public RoomResponseDTO getById(int id) {
 		Room room = repo.findById(id);
 		if (room == null)
@@ -68,7 +63,6 @@ public class RoomService {
 		return toResponse(room);
 	}
 
-	// ================= CREATE =================
 	public RoomResponseDTO create(RoomRequestDTO dto) {
 		Room r = new Room();
 		r.setCinemaId(dto.getCinemaId());
@@ -82,7 +76,6 @@ public class RoomService {
 		return toResponse(r);
 	}
 
-	// ================= UPDATE =================
 	public RoomResponseDTO update(int id, RoomRequestDTO dto) {
 		Room existing = repo.findById(id);
 		if (existing == null)
@@ -97,7 +90,6 @@ public class RoomService {
 		return toResponse(existing);
 	}
 
-	// ================= UPDATE SEAT LAYOUT =================
 	@Transactional
 	public RoomResponseDTO updateSeatLayout(int roomId, SeatLayoutUpdateDTO dto) {
 
@@ -175,8 +167,7 @@ public class RoomService {
         return toResponse(room);
 
     } catch (Exception e) {
-        e.printStackTrace();
-        throw new RuntimeException("Update seat layout failed: " + e.getMessage());
+        throw new RuntimeException("Update seat layout failed: " + e.getMessage(), e);
     }
 }
 
@@ -188,7 +179,6 @@ public class RoomService {
 		};
 	}
 
-	// ================= DELETE =================
 	public void delete(int id) {
 		Room existing = repo.findById(id);
 		if (existing == null)
@@ -196,7 +186,6 @@ public class RoomService {
 		repo.delete(id);
 	}
 
-	// ================= GET ROOM DETAIL =================
 	public RoomResponseDTO getRoomDetail(int id) {
 		return getById(id);
 	}
@@ -226,7 +215,6 @@ public class RoomService {
 		}
 	}
 	
-	//================== UPDATE ROOM STATUS =================
 	public void updateStatus(int id, int status) {
 	    Room existing = repo.findById(id);
 	    if (existing == null) {
@@ -236,7 +224,6 @@ public class RoomService {
 	    repo.updateStatus(id, status);
 	}
 
-	// ================= MAPPER =================
 	private RoomResponseDTO toResponse(Room r) {
 	    return new RoomResponseDTO(
 	        r.getId(),

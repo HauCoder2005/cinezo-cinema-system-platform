@@ -14,16 +14,7 @@ import {
   InputAdornment,
 } from "@mui/material";
 import { useForm, Controller } from "react-hook-form";
-import AdminPanelSettingsRoundedIcon from "@mui/icons-material/AdminPanelSettingsRounded";
-import BadgeRoundedIcon from "@mui/icons-material/BadgeRounded";
-import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
-import WorkOutlineRoundedIcon from "@mui/icons-material/WorkOutlineRounded";
-import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
-import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
-import AlternateEmailRoundedIcon from "@mui/icons-material/AlternateEmailRounded";
-import LocalPhoneRoundedIcon from "@mui/icons-material/LocalPhoneRounded";
-import LockRoundedIcon from "@mui/icons-material/LockRounded";
-import AddCircleRoundedIcon from "@mui/icons-material/AddCircleRounded";
+import { ShieldCheck, BadgeCheck, Building2, Briefcase, ArrowLeft, User, Mail, Phone, Lock, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNotification } from "@/hooks/useNotification";
 import { useCreateStaffMutation } from "../user";
@@ -271,7 +262,7 @@ export default function AddStaffPopup({
                 <Button
                   type="button"
                   variant="outlined"
-                  startIcon={<ArrowBackRoundedIcon />}
+                  startIcon={<ArrowLeft size={16} />}
                   onClick={handleBackToOptions}
                   sx={{
                     flexShrink: 0,
@@ -342,7 +333,7 @@ export default function AddStaffPopup({
                           flexShrink: 0,
                         }}
                       >
-                        <AdminPanelSettingsRoundedIcon sx={{ fontSize: 30 }} />
+                        <ShieldCheck size={30} />
                       </Box>
 
                       <Box>
@@ -353,7 +344,7 @@ export default function AddStaffPopup({
                           Tạo tài khoản quản lý cho một rạp cụ thể. Luồng này chỉ cần chọn rạp phụ trách, không cần chọn chức vụ staff.
                         </Typography>
                         <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 2, color: "#374151" }}>
-                          <BusinessRoundedIcon sx={{ fontSize: 19 }} />
+                          <Building2 size={19} />
                           <Typography sx={{ fontSize: 14, fontWeight: 800 }}>
                             Chọn rạp phụ trách
                           </Typography>
@@ -395,7 +386,7 @@ export default function AddStaffPopup({
                           flexShrink: 0,
                         }}
                       >
-                        <BadgeRoundedIcon sx={{ fontSize: 30 }} />
+                        <BadgeCheck size={30} />
                       </Box>
 
                       <Box>
@@ -407,13 +398,13 @@ export default function AddStaffPopup({
                         </Typography>
                         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mt: 2, color: "#374151", flexWrap: "wrap" }}>
                           <Stack direction="row" spacing={1} alignItems="center">
-                            <BusinessRoundedIcon sx={{ fontSize: 19 }} />
+                            <Building2 size={19} />
                             <Typography sx={{ fontSize: 14, fontWeight: 800 }}>
                               Chọn rạp
                             </Typography>
                           </Stack>
                           <Stack direction="row" spacing={1} alignItems="center">
-                            <WorkOutlineRoundedIcon sx={{ fontSize: 19 }} />
+                            <Briefcase size={19} />
                             <Typography sx={{ fontSize: 14, fontWeight: 800 }}>
                               Chọn chức vụ
                             </Typography>
@@ -439,7 +430,7 @@ export default function AddStaffPopup({
                     InputProps={{
                       startAdornment: (
                         <InputAdornment position="start">
-                          <PersonOutlineRoundedIcon sx={{ color: "#6b7280" }} />
+                          <User size={18} className="text-gray-500" />
                         </InputAdornment>
                       ),
                     }}
@@ -455,7 +446,7 @@ export default function AddStaffPopup({
                     InputProps={{
                       startAdornment: (
                         <InputAdornment position="start">
-                          <AlternateEmailRoundedIcon sx={{ color: "#6b7280" }} />
+                          <Mail size={18} className="text-gray-500" />
                         </InputAdornment>
                       ),
                     }}
@@ -471,7 +462,7 @@ export default function AddStaffPopup({
                     InputProps={{
                       startAdornment: (
                         <InputAdornment position="start">
-                          <LocalPhoneRoundedIcon sx={{ color: "#6b7280" }} />
+                          <Phone size={18} className="text-gray-500" />
                         </InputAdornment>
                       ),
                     }}
@@ -488,7 +479,7 @@ export default function AddStaffPopup({
                     InputProps={{
                       startAdornment: (
                         <InputAdornment position="start">
-                          <LockRoundedIcon sx={{ color: "#6b7280" }} />
+                          <Lock size={18} className="text-gray-500" />
                         </InputAdornment>
                       ),
                     }}
@@ -516,7 +507,7 @@ export default function AddStaffPopup({
                                 startAdornment: (
                                   <>
                                     <InputAdornment position="start">
-                                      <BusinessRoundedIcon sx={{ color: "#6b7280" }} />
+                                      <Building2 size={18} className="text-gray-500" />
                                     </InputAdornment>
                                     {params.InputProps.startAdornment}
                                   </>
@@ -539,7 +530,7 @@ export default function AddStaffPopup({
                       InputProps={{
                         startAdornment: (
                           <InputAdornment position="start">
-                            <WorkOutlineRoundedIcon sx={{ color: "#6b7280" }} />
+                            <Briefcase size={18} className="text-gray-500" />
                           </InputAdornment>
                         ),
                       }}
@@ -557,7 +548,7 @@ export default function AddStaffPopup({
                     <Button
                       variant="outlined"
                       component="label"
-                      startIcon={<AddCircleRoundedIcon />}
+                      startIcon={<Plus size={16} />}
                       sx={{
                         borderRadius: 2,
                         fontWeight: 800,

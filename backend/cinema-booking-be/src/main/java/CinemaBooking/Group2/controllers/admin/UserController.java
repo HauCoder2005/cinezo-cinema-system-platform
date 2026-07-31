@@ -2,7 +2,6 @@ package CinemaBooking.Group2.controllers.admin;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -34,21 +33,25 @@ import org.springframework.http.MediaType;
 @RequestMapping("/api/users")
 public class UserController {
 
-    @Autowired
-    private BookingService bookingService;
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private StaffScheduleService staffScheduleService;
+    private final BookingService bookingService;
+    private final UserService userService;
+    private final StaffScheduleService staffScheduleService;
 
-    // ================= CREATE USER =================
+    public UserController(
+            BookingService bookingService,
+            UserService userService,
+            StaffScheduleService staffScheduleService) {
+        this.bookingService = bookingService;
+        this.userService = userService;
+        this.staffScheduleService = staffScheduleService;
+    }
+
     @PostMapping
     public ResponseEntity<ApiResponse<Void>> createUser(@RequestBody CreateUserRequestDTO req) {
         userService.createUser(req);
         return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>("Tạo user thành công", null));
     }
 
-    // ================= GET USERS =================
     @GetMapping
     public ResponseEntity<ApiResponse<List<UserResponseDTO>>> getUsers(@RequestParam(required = false) Integer roleId,
             @RequestParam(required = false) Integer cinemaId) {
@@ -57,14 +60,12 @@ public class UserController {
         return ResponseEntity.ok(new ApiResponse<>("Success", data));
     }
 
-    // ================= UPDATE USER =================
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> updateUser(@PathVariable int id, @RequestBody UpdateUserRequestDTO req) {
         userService.updateUser(id, req);
         return ResponseEntity.ok(new ApiResponse<>("Cập nhật user thành công", null));
     }
 
-    // ================= LOCK USER =================
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     @PutMapping("/{id}/lock")
     public ResponseEntity<ApiResponse<Void>> lockUser(@PathVariable int id) {
@@ -72,7 +73,6 @@ public class UserController {
         return ResponseEntity.ok(new ApiResponse<>("Đã khóa tài khoản", null));
     }
 
-    // ================= UNLOCK USER =================
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     @PutMapping("/{id}/unlock")
     public ResponseEntity<ApiResponse<Void>> unlockUser(@PathVariable int id) {
@@ -80,14 +80,12 @@ public class UserController {
         return ResponseEntity.ok(new ApiResponse<>("Đã mở khóa tài khoản", null));
     }
 
-    // ================= GET USER DETAIL =================
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<UserResponseDTO>> getUserDetail(@PathVariable int id) {
         UserResponseDTO data = userService.getUserDetail(id);
         return ResponseEntity.ok(new ApiResponse<>("Success", data));
     }
 
-    // ================= GET CURRENT USER =================
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<UserDTO>> getCurrentUser() {
         var auth = SecurityContextHolder.getContext().getAuthentication();
@@ -112,14 +110,12 @@ public class UserController {
         return ResponseEntity.ok(new ApiResponse<>("Success", dto));
     }
 
-    // ================= UPDATE PROFILE =================
     @PutMapping("/me")
     public ResponseEntity<ApiResponse<Void>> updateMyProfile(@RequestBody UpdateProfileRequestDTO req) {
         userService.updateMyProfile(req);
         return ResponseEntity.ok(new ApiResponse<>("Cập nhật thông tin thành công", null));
     }
 
-    // ================= UPDATE AVATAR =================
     @PostMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<String>> updateMyAvatar(@ModelAttribute UpdateAvatarRequestDTO dto) {
         if (dto.getAvatar() == null || dto.getAvatar().isEmpty()) {
@@ -157,7 +153,6 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
-    // ================= GET STAFFS =================
     @GetMapping("/staffs")
     public ResponseEntity<PageResponse<UserDTO>> getStaffs(
             @RequestParam(defaultValue = "1") int page,
@@ -165,11 +160,9 @@ public class UserController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Integer cinemaId) {
         PageResponse<UserDTO> response = userService.getStaffs(page, perPage, search, cinemaId);
-        System.out.println(response);
         return ResponseEntity.ok(response);
     }
 
-    // ================= GET CUSTOMERS =================
     @GetMapping("/customers")
     public ResponseEntity<PageResponse<UserDTO>> getCustomers(
             @RequestParam(defaultValue = "1") int page,
@@ -179,7 +172,6 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
-    // ================= CREATE MANAGER/STAFF =================
     @PostMapping(value = "/manage", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     public ResponseEntity<ApiResponse<Void>> createManageUser(
@@ -191,7 +183,6 @@ public class UserController {
                 .body(new ApiResponse<>("Tạo user thành công", null));
     }
 
-    // ================= GET MY BOOKING DETAIL BY CODE =================
     @GetMapping("/me/bookings/{code}")
     public ResponseEntity<ApiResponse<BookingDetailResponse>> getMyBookingByCode(@PathVariable String code) {
 
@@ -211,7 +202,6 @@ public class UserController {
         return ResponseEntity.ok(new ApiResponse<>("Success", booking));
     }
 
-    // ================= UPDATE MANAGER/STAFF =================
     @PutMapping(value = "/manage/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     public ResponseEntity<ApiResponse<Void>> updateManageUser(
@@ -223,7 +213,6 @@ public class UserController {
         		ResponseEntity.ok(new ApiResponse<>("Cập nhật user thành công", null));
     }
 
-    // ================= LOCK MANAGER/STAFF =================
     @PutMapping("/manage/{id}/lock")
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     public ResponseEntity<ApiResponse<Void>> lockManageUser(@PathVariable int id) {
@@ -231,7 +220,6 @@ public class UserController {
         return ResponseEntity.ok(new ApiResponse<>("Đã khóa tài khoản", null));
     }
 
-    // ================= UNLOCK MANAGER/STAFF =================
     @PutMapping("/manage/{id}/unlock")
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     public ResponseEntity<ApiResponse<Void>> unlockManageUser(@PathVariable int id) {

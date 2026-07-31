@@ -19,7 +19,7 @@ import {
 import { Auth, useLoginMutation } from "@/types/data/auth/auth";
 
 /**
- * Interface cho User
+ * Interface cho User thông tin phiên đăng nhập từ /users/me
  */
 export interface User {
   id: string;
@@ -31,7 +31,7 @@ export interface User {
   cinemaName?: string;
   avatar: string;
   createdAt: string;
-  /** Id rạp gắn với staff/manager (do API /users/me trả về) */
+  /** Id rạp gắn với staff/manager */
   cinemaId?: number | string;
 }
 
@@ -46,7 +46,7 @@ interface AuthContextType {
   // Auth actions
   login: (
     _email: string,
-    _password: string,
+    _password: string
   ) => Promise<{ success: boolean; error?: string; user?: User }>;
   logout: () => Promise<void>;
 
@@ -65,153 +65,40 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-/**
- * Decode JWT token để lấy thông tin user
- */
-function decodeToken(token: string): User | null {
-  try {
-    const base64Url = token.split(".")[1];
-    if (!base64Url) return null;
-
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split("")
-        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-        .join(""),
-    );
-
-    const decoded = JSON.parse(jsonPayload);
-
-    return {
-      id: decoded.id || decoded.sub || decoded.userId,
-      email: decoded.email,
-      fullName: decoded.fullName || decoded.full_name || decoded.name,
-      phone: decoded.phone,
-      role: decoded.role || UserRole.CLIENT,
-      position: decoded.position,
-      cinemaName: decoded.cinemaName || decoded.cinema_name || decoded.cinema?.name,
-      avatar: decoded.avatarUrl,
-      createdAt: decoded.createdAt || decoded.iat,
-      cinemaId: decoded.cinemaId != null ? decoded.cinemaId : undefined,
-    };
-  } catch (error) {
-    console.error("Failed to decode token:", error);
-    return null;
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Sử dụng useLoginMutation có sẵn
   const loginMutation = useLoginMutation();
+
   /**
-   * Khởi tạo auth state từ localStorage
+   * Khởi tạo thông tin phiên người dùng từ API /users/me (Dùng HttpOnly Cookie)
    */
   const initializeAuth = useCallback(async () => {
     try {
-      const token = localStorage.getItem("accessToken");
+      const response = await Auth.getMe();
+      const userData = response.data?.data || response.data;
 
-      if (!token) {
+      if (userData) {
+        setUser({
+          id: String(userData.id || userData.userId || ""),
+          email: userData.email,
+          fullName: userData.fullName || userData.full_name || userData.name,
+          phone: userData.phone,
+          role: userData.role || UserRole.CLIENT,
+          position: userData.position,
+          cinemaName:
+            userData.cinemaName ||
+            userData.cinema_name ||
+            userData.cinema?.name,
+          avatar: userData.avatarUrl || userData.avatar || "",
+          createdAt: userData.createdAt || "",
+          cinemaId: userData.cinemaId != null ? userData.cinemaId : undefined,
+        });
+      } else {
         setUser(null);
-        setLoading(false);
-        return;
-      }
-
-      // Kiểm tra token còn hạn không
-      const isValid = Auth.checkValidToken();
-
-      if (!isValid) {
-        // Thử refresh token
-        const refreshed = await Auth.refreshAccessToken();
-        if (!refreshed) {
-          Auth.handleLogout();
-          setUser(null);
-          setLoading(false);
-          return;
-        }
-      }
-
-      // Gọi API user/me để lấy thông tin user
-      try {
-        const response = await Auth.getMe();
-        const userData = response.data?.data || response.data;
-
-        if (userData) {
-          setUser({
-            id: userData.id || userData.userId,
-            email: userData.email,
-            fullName: userData.fullName || userData.full_name || userData.name,
-            phone: userData.phone,
-            role: userData.role || UserRole.CLIENT,
-            position: userData.position,
-            cinemaName:
-              userData.cinemaName ||
-              userData.cinema_name ||
-              userData.cinema?.name,
-            avatar: userData.avatarUrl,
-            createdAt: userData.createdAt || userData.iat,
-            cinemaId: userData.cinemaId != null ? userData.cinemaId : undefined,
-          });
-        } else {
-          // Fallback: decode token nếu API thất bại
-          const currentToken = localStorage.getItem("accessToken");
-          if (currentToken) {
-            const decodedUser = decodeToken(currentToken);
-            setUser(decodedUser);
-          }
-        }
-      } catch (apiError: any) {
-        // Nếu API fail với 401 (Unauthorized), thử refresh token và retry
-        if (apiError?.response?.status === 401) {
-          const refreshed = await Auth.refreshAccessToken();
-
-          if (refreshed) {
-            try {
-              const retryResponse = await Auth.getMe();
-              const retryData = retryResponse.data?.data || retryResponse.data;
-
-              if (retryData) {
-                setUser({
-                  id: retryData.id || retryData.userId,
-                  email: retryData.email,
-                  fullName:
-                    retryData.fullName || retryData.full_name || retryData.name,
-                  phone: retryData.phone,
-                  role: retryData.role || UserRole.CLIENT,
-                  position: retryData.position,
-                  cinemaName:
-                    retryData.cinemaName ||
-                    retryData.cinema_name ||
-                    retryData.cinema?.name,
-                  avatar: retryData.avatar,
-                  createdAt: retryData.createdAt || retryData.iat,
-                  cinemaId: retryData.cinemaId != null ? retryData.cinemaId : undefined,
-                });
-                return;
-              }
-            } catch (retryError) {
-              console.error("Retry after refresh failed:", retryError);
-            }
-          }
-
-          // Nếu refresh thất bại hoặc retry fail, logout
-          Auth.handleLogout();
-          setUser(null);
-        } else {
-          // Lỗi khác (không phải 401), fallback decode token
-          console.warn("API /user/me failed with non-401 error:", apiError);
-          const currentToken = localStorage.getItem("accessToken");
-          if (currentToken) {
-            const decodedUser = decodeToken(currentToken);
-            setUser(decodedUser);
-          }
-        }
       }
     } catch {
-      Auth.handleLogout();
       setUser(null);
     } finally {
       setLoading(false);
@@ -222,98 +109,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initializeAuth();
   }, [initializeAuth]);
 
-  // Lắng nghe event khi token được refresh trong interceptor
+  // Lắng hệ sự kiện refresh thất bại từ API interceptor để xóa user state
   useEffect(() => {
-    const handleTokenRefreshed = () => {
-      // Khi token được refresh, gọi lại getMe để cập nhật user state
-      const fetchUserAfterRefresh = async () => {
-        try {
-          const response = await Auth.getMe();
-          const userData = response.data?.data || response.data;
-
-          if (userData) {
-            setUser({
-              id: userData.id || userData.userId,
-              email: userData.email,
-              fullName:
-                userData.fullName || userData.full_name || userData.name,
-              phone: userData.phone,
-              role: userData.role || UserRole.CLIENT,
-              position: userData.position,
-              cinemaName:
-                userData.cinemaName ||
-                userData.cinema_name ||
-                userData.cinema?.name,
-              avatar: userData.avatarUrl,
-              createdAt: userData.createdAt || userData.iat,
-              cinemaId: userData.cinemaId != null ? userData.cinemaId : undefined,
-            });
-          }
-        } catch (error) {
-          console.error("Failed to fetch user after token refresh:", error);
-        }
-      };
-
-      fetchUserAfterRefresh();
+    const handleAuthRefreshFailed = () => {
+      setUser(null);
     };
 
-    window.addEventListener("tokenRefreshed", handleTokenRefreshed);
+    window.addEventListener("authRefreshFailed", handleAuthRefreshFailed);
     return () => {
-      window.removeEventListener("tokenRefreshed", handleTokenRefreshed);
+      window.removeEventListener("authRefreshFailed", handleAuthRefreshFailed);
     };
   }, []);
 
   /**
-   * Login wrapper
+   * Thực hiện Đăng nhập và lấy thông tin người dùng từ /users/me
    */
   const login = async (
     email: string,
-    password: string,
+    password: string
   ): Promise<{ success: boolean; error?: string; user?: User }> => {
     try {
-      const response = await loginMutation.mutateAsync({ email, password });
-      const data = response?.data || response;
+      await loginMutation.mutateAsync({ email, password });
 
-      if (data?.accessToken) {
-        Auth.handleLoginSuccess(data);
+      // Gọi /users/me để lấy thông tin phiên đăng nhập đầy đủ từ cookie vừa thiết lập
+      const meResponse = await Auth.getMe();
+      const userData = meResponse.data?.data || meResponse.data;
 
-        let loggedInUser: User | null = null;
-
-        // Gọi API /me để lấy thông tin user đầy đủ từ server
-        try {
-          const meResponse = await Auth.getMe();
-          const userData = meResponse.data?.data || meResponse.data;
-
-          if (userData) {
-            loggedInUser = {
-              id: userData.id || userData.userId,
-              email: userData.email,
-              fullName:
-                userData.fullName || userData.full_name || userData.name,
-              phone: userData.phone,
-              role: userData.role || UserRole.CLIENT,
-              cinemaName:
-                userData.cinemaName ||
-                userData.cinema_name ||
-                userData.cinema?.name,
-              avatar: userData.avatarUrl,
-              createdAt: userData.createdAt || userData.iat,
-              cinemaId: userData.cinemaId != null ? userData.cinemaId : undefined,
-            };
-            setUser(loggedInUser);
-          } else {
-            loggedInUser = decodeToken(data.accessToken);
-            if (loggedInUser) setUser(loggedInUser);
-          }
-        } catch {
-          loggedInUser = decodeToken(data.accessToken);
-          if (loggedInUser) setUser(loggedInUser);
-        }
-
-        return { success: true, user: loggedInUser ?? undefined };
+      if (userData) {
+        const loggedInUser: User = {
+          id: String(userData.id || userData.userId || ""),
+          email: userData.email,
+          fullName: userData.fullName || userData.full_name || userData.name,
+          phone: userData.phone,
+          role: userData.role || UserRole.CLIENT,
+          position: userData.position,
+          cinemaName:
+            userData.cinemaName ||
+            userData.cinema_name ||
+            userData.cinema?.name,
+          avatar: userData.avatarUrl || userData.avatar || "",
+          createdAt: userData.createdAt || "",
+          cinemaId: userData.cinemaId != null ? userData.cinemaId : undefined,
+        };
+        setUser(loggedInUser);
+        return { success: true, user: loggedInUser };
       }
 
-      return { success: false, error: "Đăng nhập thất bại" };
+      return { success: false, error: "Không thể lấy thông tin tài khoản" };
     } catch (error: any) {
       return {
         success: false,
@@ -326,19 +168,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   /**
-   * Logout
+   * Đăng xuất: Gọi backend revoke refresh token & clear cookie
    */
   const logout = async () => {
     try {
-      await Auth.handleLogout();
-      setUser(null);
+      await Auth.logout();
     } catch (error) {
-      console.error("Logout error:", error);
+      console.error("Logout request error:", error);
+    } finally {
+      setUser(null);
     }
   };
 
   /**
-   * Refresh user data
+   * Tải lại thông tin người dùng từ server
    */
   const refreshUser = async () => {
     await initializeAuth();

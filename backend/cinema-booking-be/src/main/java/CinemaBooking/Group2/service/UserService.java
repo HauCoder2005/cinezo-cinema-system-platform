@@ -10,7 +10,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -31,7 +30,6 @@ import CinemaBooking.Group2.dtos.auth.UserDTO;
 @Service
 public class UserService {
 
-	// ================= CONFIG =================
 	@Value("${app.upload.dir:${user.dir}/uploads}")
 	private String uploadDir;
 
@@ -41,15 +39,19 @@ public class UserService {
 	private static final long MAX_AVATAR_SIZE = 1 * 1024 * 1024; // 1MB
 	private static final Set<String> ALLOWED_EXT = Set.of("jpg", "jpeg", "png", "webp");
 
-	// ================= DEPENDENCIES =================
-	@Autowired
-	private UserRepository userRepo;
-	@Autowired
-	private PasswordEncoder encoder;
-	@Autowired
-	private AuthService authService;
+	private final UserRepository userRepo;
+	private final PasswordEncoder encoder;
+	private final AuthService authService;
 
-	// ================= CREATE USER =================
+	public UserService(
+			UserRepository userRepo,
+			PasswordEncoder encoder,
+			AuthService authService) {
+		this.userRepo = userRepo;
+		this.encoder = encoder;
+		this.authService = authService;
+	}
+
 	public void createUser(CreateUserRequestDTO req) {
 		AuthUserPrincipal principal = (AuthUserPrincipal) SecurityContextHolder.getContext().getAuthentication()
 				.getPrincipal();
@@ -75,7 +77,6 @@ public class UserService {
 		userRepo.createStaff(req, encoder.encode(req.getPassword()));
 	}
 
-	// ================= GET USERS =================
 	public List<UserResponseDTO> getUsers(Integer roleId, Integer cinemaId) {
 		AuthUserPrincipal principal = (AuthUserPrincipal) SecurityContextHolder.getContext().getAuthentication()
 				.getPrincipal();
@@ -89,7 +90,6 @@ public class UserService {
 		return userRepo.findUsers(roleId, cinemaId);
 	}
 
-	// ================= UPDATE USER =================
 	public void updateUser(int id, UpdateUserRequestDTO req) {
 		AuthUserPrincipal principal = (AuthUserPrincipal) SecurityContextHolder.getContext().getAuthentication()
 				.getPrincipal();
@@ -105,7 +105,6 @@ public class UserService {
 		userRepo.updateUser(id, req);
 	}
 
-	// ================= LOCK USER =================
 	public void lockUser(int id) {
 		AuthUserPrincipal principal = (AuthUserPrincipal) SecurityContextHolder.getContext().getAuthentication()
 				.getPrincipal();
@@ -125,7 +124,6 @@ public class UserService {
 		userRepo.updateUser(id, req);
 	}
 
-	// ================= UNLOCK USER =================
 	public void unlockUser(int id) {
 		AuthUserPrincipal principal = (AuthUserPrincipal) SecurityContextHolder.getContext().getAuthentication()
 				.getPrincipal();
@@ -145,7 +143,6 @@ public class UserService {
 		userRepo.updateUser(id, req);
 	}
 
-	// ================= GET USER DETAIL =================
 	public UserResponseDTO getUserDetail(int id) {
 		AuthUserPrincipal principal = (AuthUserPrincipal) SecurityContextHolder.getContext().getAuthentication()
 				.getPrincipal();
@@ -177,7 +174,6 @@ public class UserService {
 		return user;
 	}
 
-	// ================= UPDATE PROFILE =================
 	public void updateMyProfile(UpdateProfileRequestDTO req) {
 		AuthUserPrincipal principal = (AuthUserPrincipal) SecurityContextHolder.getContext().getAuthentication()
 				.getPrincipal();
@@ -189,7 +185,6 @@ public class UserService {
 		userRepo.updateProfile(user.getId(), req.getFullName(), req.getPhone());
 	}
 
-	// ================= AVATAR =================
 	public String uploadAvatar(MultipartFile file) {
 		if (file == null || file.isEmpty())
 			throw new RuntimeException("Avatar không được để trống");
@@ -230,7 +225,6 @@ public class UserService {
 		}
 	}
 
-	// ================= FILE UTILS =================
 	private Path uploadRoot() {
 		Path p = Paths.get(uploadDir);
 		if (!p.isAbsolute())
@@ -297,7 +291,6 @@ public class UserService {
 		return (page - 1) * perPage;
 	}
 
-	// =======GET STAFF =======//
 	public PageResponse<UserDTO> getStaffs(
 	        int page,
 	        int perPage,
@@ -315,11 +308,11 @@ public class UserService {
 
 		if ("ADMIN".equals(p.role())) {
 		    roles = List.of(2, 3);
-		    cinemaId = cinemaIdParam;   // 👈 ADMIN được chọn cinema
+		    cinemaId = cinemaIdParam;   // ADMIN được chọn rạp
 		} 
 		else if ("MANAGER".equals(p.role())) {
 		    roles = List.of(3);
-		    cinemaId = p.cinemaId();    // 👈 ép cinema của manager
+		    cinemaId = p.cinemaId();    // Sử dụng rạp của Manager
 		}
 		else {
 		    throw new RuntimeException("Role không hợp lệ");
@@ -343,7 +336,6 @@ public class UserService {
 	    );
 	}
 	
-	//====== GET CUSTOMER ======//
     public PageResponse<UserDTO> getCustomers(
             int page,
             int perPage,
@@ -370,7 +362,6 @@ public class UserService {
         );
     }
 
- // ================= CREATE MANAGER/STAFF =================
     public void createManageUser(CreateUserRequestDTO req, MultipartFile avatar) {
 
         AuthUserPrincipal principal =
@@ -389,7 +380,6 @@ public class UserService {
             if (req.getRoleId() != 2 && req.getRoleId() != 3)
                 throw new RuntimeException("ADMIN chỉ được tạo MANAGER hoặc STAFF");
 
-            // ADMIN được chọn cinema
             if (req.getCinemaId() == null)
                 throw new RuntimeException("Phải chọn rạp");
 
@@ -398,8 +388,7 @@ public class UserService {
             if (req.getRoleId() != 3)
                 throw new RuntimeException("MANAGER chỉ được tạo STAFF");
 
-            // 🔥 Không check nữa
-            // 🔥 Override luôn
+            // Áp dụng rạp chiếu của Manager đang thực hiện thao tác
             req.setCinemaId(cinemaId);
         }
 
@@ -420,7 +409,6 @@ public class UserService {
         userRepo.createStaff(req, encoder.encode(req.getPassword()));
     }
 
-    // ================= UPDATE MANAGER/STAFF =================
     public void updateManageUser(int id, UpdateUserRequestDTO req,MultipartFile avatar) {
         AuthUserPrincipal principal = (AuthUserPrincipal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         
@@ -506,11 +494,9 @@ public class UserService {
                 throw new RuntimeException("Upload avatar thất bại: " + e.getMessage(), e);
             }
         }
-        System.out.println("REQ POSITION: [" + req.getPosition() + "]");
         userRepo.updateUser(id, req);
     }
 
-    // ================= LOCK MANAGER/STAFF =================
     public void lockManageUser(int id) {
         AuthUserPrincipal principal = (AuthUserPrincipal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 
@@ -534,7 +520,6 @@ public class UserService {
         userRepo.updateUser(id, req);
     }
 
-    // ================= UNLOCK MANAGER/STAFF =================
     public void unlockManageUser(int id) {
         AuthUserPrincipal principal = (AuthUserPrincipal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 

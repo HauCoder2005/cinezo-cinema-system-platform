@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import CinemaBooking.Group2.dtos.price_adjustment.admin.AdminPriceAdjustmentDto;
@@ -17,8 +16,11 @@ import CinemaBooking.Group2.repositories.PriceAdjustmentAdminRepository;
 @Service
 public class PriceAdjustmentAdminService {
 
-    @Autowired
-    private PriceAdjustmentAdminRepository priceAdjustmentAdminRepository;
+    private final PriceAdjustmentAdminRepository priceAdjustmentAdminRepository;
+
+    public PriceAdjustmentAdminService(PriceAdjustmentAdminRepository priceAdjustmentAdminRepository) {
+        this.priceAdjustmentAdminRepository = priceAdjustmentAdminRepository;
+    }
 
     public List<AdminPriceAdjustmentDto> getAll(AdminPriceAdjustmentFilterDto filter) {
         try {

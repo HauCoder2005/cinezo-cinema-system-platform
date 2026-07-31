@@ -21,10 +21,12 @@ import CinemaBooking.Group2.service.CinemaService;
 @RequestMapping("/api")
 public class CinemaController {
 
-    @Autowired
-    private CinemaService cinemaService;
+    private final CinemaService cinemaService;
 
-    // ================= ADMIN GET ALL =================
+    public CinemaController(CinemaService cinemaService) {
+        this.cinemaService = cinemaService;
+    }
+
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     @GetMapping("/cinemas")
     public ResponseEntity<ApiResponse<List<CinemaResponseDTO>>> getAllCinemasForAdmin(
@@ -53,7 +55,6 @@ public class CinemaController {
     }
 
 
-    // ================= PUBLIC GET =================
     @GetMapping("/public/cinemas")
     public ResponseEntity<ApiResponse<List<CinemaResponseDTO>>> getPublicCinemas(
             @RequestParam(defaultValue = "1") int page,
@@ -81,7 +82,6 @@ public class CinemaController {
     }
 
 
-    // ================= CREATE =================
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     @PostMapping(
             value = "/cinemas",
@@ -98,7 +98,6 @@ public class CinemaController {
     }
 
 
-    // ================= UPDATE =================
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     @PutMapping(
             value = "/cinemas/{id}",
@@ -117,7 +116,6 @@ public class CinemaController {
     }
 
 
-    // ================= UPLOAD IMAGE =================
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     @PostMapping(
             value = "/cinemas/{id}/upload-image",
@@ -141,7 +139,6 @@ public class CinemaController {
     }
 
 
-    // ================= DELETE =================
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     @DeleteMapping("/cinemas/{id}")
     public ResponseEntity<ApiResponse<String>> deleteCinema(
@@ -154,7 +151,6 @@ public class CinemaController {
         );
     }
     
-    // ================= ACTIVATE =================
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     @PutMapping("/cinemas/{id}/activate")
     public ResponseEntity<ApiResponse<String>> activateCinema(@PathVariable int id) {

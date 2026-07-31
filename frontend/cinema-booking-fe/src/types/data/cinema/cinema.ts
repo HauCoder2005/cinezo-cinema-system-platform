@@ -15,23 +15,24 @@ export class Cinema extends Model {
     return {
       queryKey: this.queryKey.list(page, perPage),
       queryFn: async () => {
-        console.log("FETCH cinemas params =", { page, perPage });
-
-        const res = await this.api.get<IPaginateResponse<ICinema>>({
-          url: "/public/cinemas",
-          params: { page, perPage },
-        });
-        console.log(
-          "FETCH done",
-          res.status,
-          res.config.baseURL,
-          res.request?.responseURL ?? res.config.url,
-        );
-        return res.data;
+        try {
+          const res = await this.api.get<IPaginateResponse<ICinema>>({
+            url: "/cinemas",
+            params: { page, perPage },
+          });
+          return res.data;
+        } catch {
+          const res = await this.api.get<IPaginateResponse<ICinema>>({
+            url: "/public/cinemas",
+            params: { page, perPage },
+          });
+          return res.data;
+        }
       },
       keepPreviousData: true,
     };
   }
+
   static getCinemaPublic(params: {
     page: number;
     perPage: number;
@@ -40,13 +41,20 @@ export class Cinema extends Model {
     const { page, perPage, search } = params;
     return {
       queryKey: ["GET_CINEMAS_PUBLIC_QUERY", page, perPage, search ?? ""],
-      queryFn: () => {
-        return this.api
-          .get<IPaginateResponse<ICinema>>({
+      queryFn: async () => {
+        try {
+          const r = await this.api.get<IPaginateResponse<ICinema>>({
+            url: "/cinemas",
+            params: { page, perPage, search },
+          });
+          return r.data;
+        } catch {
+          const r = await this.api.get<IPaginateResponse<ICinema>>({
             url: "/public/cinemas",
             params: { page, perPage, search },
-          })
-          .then((r) => r.data);
+          });
+          return r.data;
+        }
       },
       keepPreviousData: true,
     };

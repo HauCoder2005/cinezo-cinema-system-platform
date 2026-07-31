@@ -100,7 +100,6 @@ public class Banner {
 	 */
 	public Banner() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
     

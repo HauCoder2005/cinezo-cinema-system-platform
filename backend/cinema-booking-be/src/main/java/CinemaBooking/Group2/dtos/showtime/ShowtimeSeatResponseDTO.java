@@ -155,7 +155,6 @@ public class ShowtimeSeatResponseDTO {
      */
     public ShowtimeSeatResponseDTO() {
         super();
-        // TODO Auto-generated constructor stub
     }
 
 }

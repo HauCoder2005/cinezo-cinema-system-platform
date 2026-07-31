@@ -1,105 +1,133 @@
-"use client"
+"use client";
 
-import { Post, IPost } from "@/types/data/post/post"
-import { useQuery } from "@tanstack/react-query"
-import PostTable from "./post/PostTable";
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import SearchIcon from "@mui/icons-material/Search";
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import { useQuery } from "@tanstack/react-query";
+
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppPageHeader from "@/components/common/AppPageHeader";
+import AppPagination from "@/components/common/AppPagination";
+import { Post, IPost } from "@/types/data/post/post";
+
 import AddPostModal from "./post/modal/AddPostModal";
-import { Add, Search } from "@mui/icons-material";
-import CustomPagination from "./table/CustomPagination";
+import PostTable from "./post/PostTable";
+
+const POSTS_PER_PAGE = 10;
 
 export default function PostManagement() {
-    const [searchTerm, setSearchTerm] = useState("");
-    const [openAddPostModal, setOpenAddPostModal] = useState(false);
-    const { data, refetch: refetchPost } = useQuery(Post.getPosts());
-    const posts: IPost[] = data?.data || [];
-    console.log("Posts" + posts)
-    console.log(data)
-    const [sortKey, setSortKey] = useState<'newest' | 'oldest'>('newest');
-    const searchPosts = useMemo(() => {
-        if (!posts.length) return [];
-        if (searchTerm === "") return posts;
-        return posts.filter((post) =>
-            post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            post.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            post.category.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-    }, [posts, searchTerm]);
-    const sortedPosts = useMemo(() => {
-        if (!searchPosts.length) return [];
+  const [searchTerm, setSearchTerm] = useState("");
+  const [openAddPostModal, setOpenAddPostModal] = useState(false);
+  const [page, setPage] = useState(1);
 
-        const sorted = [...searchPosts];
+  const {
+    data,
+    refetch: refetchPost,
+  } = useQuery(Post.getAdminPosts(searchTerm, page, POSTS_PER_PAGE));
 
-        return sortKey === 'newest'
-            ? sorted.sort(
-                (a, b) =>
-                    new Date(b.publishedAt).getTime() -
-                    new Date(a.publishedAt).getTime()
-            )
-            : sorted.sort(
-                (a, b) =>
-                    new Date(a.publishedAt).getTime() -
-                    new Date(b.publishedAt).getTime()
-            );
-    }, [searchPosts, sortKey]);
-    return (
-        <div className=" w-full p-8 font-sans text-zinc-900">
-            <div className=" flex flex-col gap-6">
-                <div className="flex flex-wrap justify-between gap-3">
-                    <div className="flex min-w-72 flex-col gap-3">
-                        <h1 className="text-4xl font-black leading-tight tracking-tight text-zinc-900">
-                            Post Management
-                        </h1>
-                        <p className="text-zinc-600 text-base font-normal">
-                            Add, Edit , Delete everything on the System.
-                        </p>
-                    </div>
-                </div>
-                {/* --- Toolbar & Filters (Giữ nguyên Tailwind cho layout linh hoạt) --- */}
-                <div className="flex flex-col gap-4">
-                    <div className="flex justify-between items-center gap-4">
-                        <div className="flex-1 max-w-lg">
-                            <label className="flex flex-col min-w-40 h-12 w-full">
-                                <div className="flex w-full flex-1 items-stretch rounded-lg h-full shadow-sm">
-                                    <div className="text-zinc-500 flex bg-white items-center justify-center pl-4 rounded-l-lg border border-zinc-300 border-r-0">
-                                        <Search fontSize="small" />
-                                    </div>
-                                    <input
-                                        className="flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-r-lg text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#ec131e] border border-zinc-300 border-l-0 bg-white h-full placeholder:text-zinc-500 px-4 pl-2 text-base font-normal"
-                                        placeholder="Search Post By Title..."
-                                        onChange={e => setSearchTerm(e.target.value)}
-                                    />
-                                </div>
-                            </label>
-                        </div>
+  const posts: IPost[] = data?.data ?? [];
+  const totalItems: number = data?.totalItems ?? 0;
 
-                        <button
-                            onClick={() => setOpenAddPostModal(true)}
-                            className="flex max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 bg-[#ec131e] text-white gap-2 text-sm font-bold tracking-wide min-w-0 px-5 hover:bg-[#ec131e]/90 transition-colors shadow-sm"
-                        >
-                            <Add fontSize="small" />
-                            <span className="truncate">Add New Post</span>
-                        </button>
-                    </div>
-                </div>
-                {/* --- Main Content Area: Table & Pagination --- */}
-                <div className="flex flex-col gap-4">
-                    {/* Component Bảng */}
-                    <PostTable
-                        post={sortedPosts}
-                        refetchPost={refetchPost}
-                    />
-                </div>
-                <CustomPagination
-                    itemsPerPage={data?.meta.perPage || 0}
-                    totalItems={data?.meta.total || 0}
-                />
-                <AddPostModal
-                    open={openAddPostModal}
-                    onClose={() => setOpenAddPostModal(false)}
-                    refetchPost={refetchPost}
-                />
-            </div>
-        </div>
-    )
+  const handleSearchChange = (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    setSearchTerm(event.target.value);
+    setPage(1);
+  };
+
+  const handleCloseAddPostModal = () => {
+    setOpenAddPostModal(false);
+  };
+
+  return (
+    <Box
+      sx={{
+        p: { xs: 2, sm: 3 },
+        bgcolor: "background.default",
+        color: "text.primary",
+        minHeight: "100vh",
+      }}
+    >
+      <AppPageHeader
+        title="Quản Lý Bài Viết & Tin Tức"
+        subtitle=""
+        actions={
+          <AppButton
+            variantType="primary"
+            startIcon={<AddIcon />}
+            onClick={() => setOpenAddPostModal(true)}
+          >
+            Thêm Bài Viết Mới
+          </AppButton>
+        }
+      />
+
+      <Paper
+        elevation={0}
+        sx={{
+          p: 2.5,
+          mb: 2.5,
+          borderRadius: "2px",
+          border: "1px solid",
+          borderColor: "divider",
+          bgcolor: "background.paper",
+        }}
+      >
+        <Box sx={{ maxWidth: 500 }}>
+          <AppInput
+            size="small"
+            placeholder="Tìm bài viết theo tiêu đề, danh mục..."
+            value={searchTerm}
+            onChange={handleSearchChange}
+            startAdornment={
+              <SearchIcon
+                fontSize="small"
+                color="action"
+              />
+            }
+          />
+        </Box>
+      </Paper>
+
+      <Paper
+        elevation={0}
+        sx={{
+          borderRadius: "2px",
+          border: "1px solid",
+          borderColor: "divider",
+          overflow: "hidden",
+          bgcolor: "background.paper",
+        }}
+      >
+        <PostTable
+          post={posts}
+          refetchPost={refetchPost}
+        />
+
+        <Box
+          sx={{
+            p: 2,
+            borderTop: "1px solid",
+            borderColor: "divider",
+          }}
+        >
+          <AppPagination
+            page={page}
+            totalItems={totalItems}
+            itemsPerPage={POSTS_PER_PAGE}
+            onChange={setPage}
+          />
+        </Box>
+      </Paper>
+
+      <AddPostModal
+        open={openAddPostModal}
+        onClose={handleCloseAddPostModal}
+        refetchPost={refetchPost}
+      />
+    </Box>
+  );
 }

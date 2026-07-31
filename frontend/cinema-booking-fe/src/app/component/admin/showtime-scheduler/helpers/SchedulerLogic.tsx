@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { notify as appNotify } from "@/lib/notifications";
 
 export type SchedulerMeta = {
   timelineStart: string;
@@ -185,21 +185,21 @@ export function notify(opts: {
   };
 
   if (opts.type === "success") {
-    toast.success(opts.title, payload);
+    appNotify.success(opts.title, payload);
     return;
   }
 
   if (opts.type === "warning") {
-    toast.warning(opts.title, payload);
+    appNotify.warning(opts.title, payload);
     return;
   }
 
   if (opts.type === "error") {
-    toast.error(opts.title, payload);
+    appNotify.error(opts.title, payload);
     return;
   }
 
-  toast.info(opts.title, payload);
+  appNotify.info(opts.title, payload);
 }
 
 export function computeDropMove(input: {

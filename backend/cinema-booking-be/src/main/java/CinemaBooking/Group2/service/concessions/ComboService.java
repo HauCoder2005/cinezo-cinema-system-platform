@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,7 +46,6 @@ public class ComboService {
     private final ProductRepository productRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Autowired
     public ComboService(
         UserRepository userRepository,
         ComboRepository comboRepository,
@@ -121,7 +119,7 @@ public class ComboService {
     }
 
     public ComboResponseDTO comboInfo(int id) {
-        Combo combo = comboRepository.findById(id);
+        Combo combo = comboRepository.findById(id).orElse(null);
         if (combo == null) {
             return null;
         }
@@ -312,7 +310,7 @@ public class ComboService {
             throw new IllegalArgumentException("Product id is invalid");
         }
 
-        Product existing = productRepository.findById(id);
+        Product existing = productRepository.findById(id).orElse(null);
         if (existing == null) {
             throw new IllegalArgumentException("Product not found");
         }
@@ -640,7 +638,7 @@ public class ComboService {
     }
 
     private Product ensureProductExists(int productId) {
-        Product product = productRepository.findById(productId);
+        Product product = productRepository.findById(productId).orElse(null);
         if (product == null) {
             throw new IllegalArgumentException("Product not found: " + productId);
         }
@@ -726,7 +724,7 @@ public class ComboService {
                 continue;
             }
 
-            Product product = productRepository.findById(item.getProductId());
+            Product product = productRepository.findById(item.getProductId()).orElse(null);
             if (product == null || product.getPrice() == null) {
                 continue;
             }

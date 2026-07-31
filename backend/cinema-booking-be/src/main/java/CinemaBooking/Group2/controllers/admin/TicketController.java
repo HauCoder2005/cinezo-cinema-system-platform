@@ -1,6 +1,5 @@
 package CinemaBooking.Group2.controllers.admin;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,13 +25,18 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Ticket Management", description = "APIs for ticket printing and management at counter")
 public class TicketController {
 
-    @Autowired
-    private TicketService ticketService;
+    private final TicketService ticketService;
+    private final UserService userService;
+    private final StaffScheduleService staffScheduleService;
 
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private StaffScheduleService staffScheduleService;
+    public TicketController(
+            TicketService ticketService,
+            UserService userService,
+            StaffScheduleService staffScheduleService) {
+        this.ticketService = ticketService;
+        this.userService = userService;
+        this.staffScheduleService = staffScheduleService;
+    }
 
     @PostMapping("/print")
     @Operation(summary = "In vé tại quầy", description = "API dành cho nhân viên quầy để in vé cho khách hàng. " +

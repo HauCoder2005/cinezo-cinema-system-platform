@@ -37,7 +37,6 @@ public class ShowtimeItemDtos {
 	}
 	public ShowtimeItemDtos() {
 		super();
-		// TODO Auto-generated constructor stub
 	}   
 	
 }

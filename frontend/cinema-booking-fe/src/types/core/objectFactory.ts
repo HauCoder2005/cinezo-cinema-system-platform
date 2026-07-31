@@ -157,7 +157,7 @@ export class ObjectsFactory<T> {
       useCreateFormDataMutation: () => {
         return useMutation<T, IHttpError, Partial<T>>({
           mutationFn: data => {
-            return this.createFormData(data).then(r => r.data)
+            return this.createFormData(data).then(r => r.data as T)
           }
         })
       },

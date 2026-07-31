@@ -1,6 +1,5 @@
 package CinemaBooking.Group2.controllers.admin;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,12 +25,18 @@ import jakarta.validation.Valid;
 @Tag(name = "Admin - Booking", description = "Admin Booking management APIs")
 public class BookingAdminController {
 
-    @Autowired
-    private BookingService bookingService;
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private StaffScheduleService staffScheduleService;
+    private final BookingService bookingService;
+    private final UserService userService;
+    private final StaffScheduleService staffScheduleService;
+
+    public BookingAdminController(
+            BookingService bookingService,
+            UserService userService,
+            StaffScheduleService staffScheduleService) {
+        this.bookingService = bookingService;
+        this.userService = userService;
+        this.staffScheduleService = staffScheduleService;
+    }
 
     @GetMapping("/{code}")
     @Operation(summary = "Get booking by code (Admin)", description = "Lấy thông tin chi tiết booking theo mã booking. API dành cho admin để kiểm tra vé của người dùng đã đặt.")

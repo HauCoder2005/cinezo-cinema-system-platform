@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { MoviePublic } from "@/types/data/movie-public";
 import { useAuth } from "@/contexts/AuthContext";
+import MovieCard from "@/components/common/MovieCard";
 
 type MovieTab = "dangChieu" | "sapChieu";
 
@@ -534,8 +535,6 @@ export default function MovieStatus() {
             <style>{`.hide-scrollbar::-webkit-scrollbar{ display:none; }`}</style>
 
             {listForTab.map((m: any, idx: number) => {
-              const isNowShowing = normalizeStatus(m?.status) === "NOW_SHOWING";
-
               return (
                 <div
                   key={m?.id ?? `${m?.title ?? "movie"}-${idx}`}
@@ -543,75 +542,16 @@ export default function MovieStatus() {
                   className="w-[220px] sm:w-[240px] flex-shrink-0"
                   style={{ scrollSnapAlign: "start" }}
                 >
-                  <div className="block">
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => {
-                        const id = m?.id;
-                        if (!id) return;
-                        router.push(`/movies/${id}`);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key !== "Enter" && e.key !== " ") return;
-                        const id = m?.id;
-                        if (!id) return;
-                        router.push(`/movies/${id}`);
-                      }}
-                      className="w-full bg-center bg-no-repeat aspect-[2/3] bg-cover rounded-2xl overflow-hidden relative shadow-lg shadow-black/30 transform hover:scale-[1.02] transition-transform duration-300 ring-1 ring-white/10 bg-[#1E1E1E] cursor-pointer"
-                    >
-                      <div
-                        className="absolute inset-0 bg-cover bg-center"
-                        data-alt={m?.title}
-                        style={{
-                          backgroundImage: `url("${resolvePosterUrl(
-                            m?.posterUrl ?? null
-                          )}")`,
-                        }}
-                      />
-
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent opacity-0 hover:opacity-100 transition-opacity duration-300 flex items-end justify-center p-4">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleMoviePrimaryAction(m);
-                          }}
-                          className={`w-full text-center font-bold py-2.5 rounded-xl text-sm shadow-lg transition-all duration-300 ${
-                            isNowShowing
-                              ? "bg-red-600 hover:bg-red-500 text-white"
-                              : "bg-white/15 hover:bg-white/25 text-white border border-white/10"
-                          }`}
-                        >
-                          {isNowShowing ? "Mua vé" : "Xem chi tiết"}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="mt-3">
-                      <p className="text-white text-base font-semibold leading-normal line-clamp-1">
-                        {m?.title}
-                      </p>
-
-                      <p className="text-[#E0E0E0]/70 text-sm font-normal leading-normal">
-                        {m?.genre ? getGenreLabelVi(m?.genre) : "Chưa rõ thể loại"}
-                        {typeof m?.durationMinutes === "number"
-                          ? ` • ${m.durationMinutes} phút`
-                          : ""}
-                      </p>
-
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <span
-                          className={[
-                            "inline-flex items-center rounded-full px-3 py-1 text-sm font-bold tracking-wide",
-                            statusPillClass(normalizeStatus(m?.status)),
-                          ].join(" ")}
-                        >
-                          {renderStatus(normalizeStatus(m?.status))}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  <MovieCard
+                    id={m?.id}
+                    title={m?.title}
+                    posterUrl={m?.posterUrl}
+                    genre={m?.genre ? getGenreLabelVi(m?.genre) : undefined}
+                    durationMinutes={m?.durationMinutes}
+                    status={m?.status}
+                    ageRating={m?.ageRating}
+                    onBookClick={() => handleMoviePrimaryAction(m)}
+                  />
                 </div>
               );
             })}

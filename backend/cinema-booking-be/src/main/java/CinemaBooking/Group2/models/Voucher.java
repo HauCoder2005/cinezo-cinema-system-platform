@@ -120,7 +120,6 @@ public class Voucher {
 	 */
 	public Voucher() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
     

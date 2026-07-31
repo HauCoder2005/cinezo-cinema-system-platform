@@ -24,7 +24,6 @@ public class RoomController {
         this.service = service;
     }
 
-    // ================= GET ROOMS (OPTIONAL BY CINEMA) =================
     @GetMapping("/rooms")
     public ResponseEntity<ApiResponse<List<RoomResponseDTO>>> getRooms(
             @RequestParam(required = false) Integer cinemaId,
@@ -35,7 +34,6 @@ public class RoomController {
         return ResponseEntity.ok(new ApiResponse<>("Success", data));
     }
 
-    // ================= GET ROOMS BY CINEMA =================
     @GetMapping("/cinemas/{cinemaId}/rooms")
     public ResponseEntity<ApiResponse<List<RoomResponseDTO>>> getRoomsByCinema(
             @PathVariable int cinemaId) {
@@ -44,7 +42,6 @@ public class RoomController {
         return ResponseEntity.ok(new ApiResponse<>("Success", data));
     }
 
-    // ================= GET ROOM DETAIL =================
     @GetMapping("/rooms/{id}")
     public ResponseEntity<ApiResponse<RoomResponseDTO>> getRoomDetail(@PathVariable int id) {
         RoomResponseDTO data = service.getRoomDetail(id);
@@ -68,7 +65,6 @@ public class RoomController {
         return ResponseEntity.ok(new ApiResponse<>("Success", data));
     }
 
-    // ================= CREATE ROOM =================
     @PostMapping("/rooms")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<ApiResponse<RoomResponseDTO>> create(@RequestBody RoomRequestDTO dto) {
@@ -77,7 +73,6 @@ public class RoomController {
                 .body(new ApiResponse<>("Room created", created));
     }
 
-    // ================= UPDATE ROOM =================
     @PutMapping("/rooms/{id}")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<ApiResponse<RoomResponseDTO>> update(
@@ -88,7 +83,6 @@ public class RoomController {
         return ResponseEntity.ok(new ApiResponse<>("Room updated", updated));
     }
     
-    // ================= UPDATE SEAT LAYOUT =================
     @PutMapping("/rooms/{id}/seat-layout")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<ApiResponse<RoomResponseDTO>> updateSeatMap(
@@ -99,7 +93,6 @@ public class RoomController {
         return ResponseEntity.ok(new ApiResponse<>("Seat map updated", updated));
     }
 
-    // ================= DELETE ROOM =================
     @DeleteMapping("/rooms/{id}")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable int id) {
@@ -107,7 +100,6 @@ public class RoomController {
         return ResponseEntity.ok(new ApiResponse<>("Room deleted", null));
     }
     
- // ================= UPDATE STATUS =================
     @PatchMapping("/rooms/{id}/status")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> updateStatus(

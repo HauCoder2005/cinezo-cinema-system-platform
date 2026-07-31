@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,8 +20,11 @@ import CinemaBooking.Group2.repositories.BookingRepository;
 @Service
 public class TicketService {
 
-    @Autowired
-    private BookingRepository bookingRepository;
+    private final BookingRepository bookingRepository;
+
+    public TicketService(BookingRepository bookingRepository) {
+        this.bookingRepository = bookingRepository;
+    }
 
     /**
      * In vé tại quầy

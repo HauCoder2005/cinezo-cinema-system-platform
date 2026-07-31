@@ -75,7 +75,6 @@ public class MovieReviewClientDtos {
 	}
 	public MovieReviewClientDtos() {
 		super();
-		// TODO Auto-generated constructor stub
 	} 
     
 }

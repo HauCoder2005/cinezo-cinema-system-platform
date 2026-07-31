@@ -33,7 +33,6 @@ public class JwtService {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    // ======== GENERATE ========
 
     private String normalizeRole(String role) {
         if (role == null) return null;
@@ -69,7 +68,6 @@ public class JwtService {
                 .compact();
     }
 
-    // ======== PARSE & VALIDATE ========
 
     public Claims parseClaims(String token) {
         return Jwts.parser()
@@ -88,7 +86,6 @@ public class JwtService {
         }
     }
 
-    // ======== GET DATA FROM TOKEN ========
 
     public String getEmail(String token) {
         return parseClaims(token).getSubject();

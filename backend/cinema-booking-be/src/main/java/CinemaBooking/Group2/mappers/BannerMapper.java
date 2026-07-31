@@ -13,7 +13,6 @@ public class BannerMapper implements RowMapper<Banner>{
 
 	@Override
 	public Banner mapRow(ResultSet rs, int rowNum) throws SQLException {
-		// TODO Auto-generated method stub
 		Banner item = new Banner();
 		item.setId(rs.getInt("id"));
 		item.setTitle(rs.getString("title"));
@@ -39,7 +38,6 @@ public class BannerMapper implements RowMapper<Banner>{
 			return banner;
 		}
 		catch (Exception e) {
-			// TODO: handle exception
 		}
 		return null;
 	}

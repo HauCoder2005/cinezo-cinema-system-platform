@@ -1,222 +1,264 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
+/* eslint-disable @next/next/no-img-element */
+import React from "react";
 import { useRouter } from "next/navigation";
-import { Be_Vietnam_Pro } from "next/font/google";
+import Box from "@mui/material/Box";
+import Container from "@mui/material/Container";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import Grid from "@mui/material/Grid";
+import Divider from "@mui/material/Divider";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
+import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
+import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
+import { QRCodeSVG } from "qrcode.react";
 import { useTicketDetail } from "./TicketComponent/TicketDetail.logic";
-
-const beVietnam = Be_Vietnam_Pro({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
+import AppPageHeader from "@/components/common/AppPageHeader";
+import AppButton from "@/components/common/AppButton";
+import AppStatusBadge from "@/components/common/AppStatusBadge";
 
 export default function TicketDetail({ code }: { code: string }) {
   const router = useRouter();
-  const { vm, statusUI, qrUrl } = useTicketDetail(code);
+  const { vm, statusUI } = useTicketDetail(code);
+
+  const getBadgeType = (status?: string) => {
+    switch (status) {
+      case "PAID":
+        return "success";
+      case "PENDING":
+        return "warning";
+      case "CANCELLED":
+        return "error";
+      default:
+        return "info";
+    }
+  };
 
   return (
-    <div className={`min-h-screen bg-[#0B0C0F] text-white ${beVietnam.className} antialiased`}>
-      <div className="mx-auto max-w-7xl px-6 py-10 md:px-12 2xl:max-w-[1400px]">
-        <div className="mb-6 flex items-center gap-3 text-white/60">
-          <button
+    <Box sx={{ bgcolor: "background.default", color: "text.primary", minHeight: "100vh", py: 4 }}>
+      <Container maxWidth="xl">
+        <Box sx={{ mb: 3 }}>
+          <AppButton
+            variantType="outline"
+            startIcon={<ArrowBackIcon />}
             onClick={() => router.back()}
-            className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm font-semibold text-white/60 transition hover:text-white"
           >
-            <span className="text-lg leading-none">←</span>
-            <span>Quay lại lịch sử</span>
-          </button>
-        </div>
+            Quay lại danh sách vé
+          </AppButton>
+        </Box>
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_560px] 2xl:grid-cols-[1fr_620px]">
-          <div className="relative overflow-hidden rounded-3xl border border-white/5 bg-[#121318] shadow-[0_40px_120px_rgba(0,0,0,0.65)]">
-            <div className="pointer-events-none absolute inset-0 opacity-70">
-              <div className="absolute -left-24 -top-24 h-64 w-64 rounded-full bg-red-500/10 blur-3xl" />
-              <div className="absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-rose-500/10 blur-3xl" />
-            </div>
+        <AppPageHeader
+          title={`Chi Tiết Vé #${vm.bookingCode}`}
+          subtitle="Thông tin vé đặt xem phim và mã QR check-in vào phòng chiếu"
+          actions={
+            <AppStatusBadge
+              status={getBadgeType(vm.status)}
+              label={statusUI.label || vm.statusLabel}
+            />
+          }
+        />
 
-            <div className="relative grid gap-6 p-7 md:grid-cols-[280px_1fr] md:gap-10 md:p-10">
-              <div className="rounded-2xl bg-white/5 p-2">
-                <div className="overflow-hidden rounded-xl bg-black/30">
-                  <img
-                    src={vm.poster}
-                    alt={vm.movie}
-                    className="h-[340px] w-full object-cover md:h-[420px]"
-                  />
-                </div>
-              </div>
+        <Grid container spacing={4}>
+          {/* Main Ticket Info */}
+          <Grid size={{ xs: 12, lg: 8 }}>
+            <Paper
+              elevation={0}
+              sx={{
+                p: { xs: 3, sm: 4 },
+                borderRadius: "2px",
+                border: "1px solid",
+                borderColor: "divider",
+                bgcolor: "background.paper",
+              }}
+            >
+              <Grid container spacing={3}>
+                {/* Poster Image */}
+                <Grid size={{ xs: 12, sm: 4 }}>
+                  <Box
+                    sx={{
+                      borderRadius: "2px",
+                      overflow: "hidden",
+                      border: "1px solid",
+                      borderColor: "divider",
+                      maxHeight: 360,
+                    }}
+                  >
+                    <img
+                      src={vm.poster}
+                      alt={vm.movie}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                    />
+                  </Box>
+                </Grid>
 
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  {vm.tags.map((t) => (
-                    <span
-                      key={t}
-                      className="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-extrabold text-white/80"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
+                {/* Movie & Showtime Specs */}
+                <Grid size={{ xs: 12, sm: 8 }}>
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 800 }}>
+                      {vm.movie}
+                    </Typography>
 
-                <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white md:text-4xl">
-                  {vm.movie}
-                </h1>
+                    <Divider sx={{ my: 0.5 }} />
 
-                <p className="mt-2 text-sm font-medium italic text-white/55">
-                  {vm.quote}
-                </p>
+                    <Grid container spacing={2}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
+                          <LocationOnOutlinedIcon fontSize="small" color="primary" />
+                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
+                            Rạp Chiếu
+                          </Typography>
+                        </Box>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                          {vm.cinemaName}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {vm.cinemaAddressLines.join(" ")}
+                        </Typography>
+                      </Grid>
 
-                <div className="mt-6 grid gap-6 md:grid-cols-2">
-                  <div className="rounded-2xl border border-white/5 bg-white/5 p-5">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wide text-white/35">
-                      Rạp chiếu
-                    </div>
-                    <div className="mt-2 text-sm font-extrabold text-white">
-                      {vm.cinemaName}
-                    </div>
-                    <div className="mt-1 space-y-0.5 text-xs font-medium text-white/50">
-                      {vm.cinemaAddressLines.map((x, i) => (
-                        <div key={i}>{x}</div>
-                      ))}
-                    </div>
-                  </div>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
+                          <EventOutlinedIcon fontSize="small" color="primary" />
+                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
+                            Phòng &amp; Thời Gian
+                          </Typography>
+                        </Box>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                          {vm.roomLabel}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {vm.dateLabel} • {vm.timeRange}
+                        </Typography>
+                      </Grid>
 
-                  <div className="rounded-2xl border border-white/5 bg-white/5 p-5">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wide text-white/35">
-                      Phòng
-                    </div>
-                    <div className="mt-2 text-sm font-extrabold text-white">
-                      {vm.roomLabel}
-                    </div>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
+                          <ConfirmationNumberOutlinedIcon fontSize="small" color="primary" />
+                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
+                            Ghế Ngồi
+                          </Typography>
+                        </Box>
+                        <Typography variant="subtitle2" color="primary.main" sx={{ fontWeight: 800 }}>
+                          {vm.seats.join(", ") || "Chưa chọn ghế"}
+                        </Typography>
+                      </Grid>
+                    </Grid>
+                  </Box>
+                </Grid>
+              </Grid>
 
-                    <div className="mt-5 grid grid-cols-2 gap-4">
-                      <div>
-                        <div className="text-[11px] font-extrabold uppercase tracking-wide text-white/35">
-                          Thời gian
-                        </div>
-                        <div className="mt-1 text-sm font-extrabold text-white">
-                          {vm.timeRange}
-                        </div>
-                        <div className="mt-0.5 text-xs font-medium text-white/50">
-                          {vm.dateLabel}
-                        </div>
-                      </div>
+              {/* Service Combo Items */}
+              {vm.items && vm.items.length > 0 && (
+                <Box sx={{ mt: 4, pt: 3, borderTop: "1px solid", borderColor: "divider" }}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
+                    <ShoppingBagOutlinedIcon color="primary" fontSize="small" />
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                      Bắp Nước &amp; Dịch Vụ Đã Đặt
+                    </Typography>
+                  </Box>
 
-                      <div>
-                        <div className="text-[11px] font-extrabold uppercase tracking-wide text-white/35">
-                          Ghế
-                        </div>
-                        <div className="mt-1 text-sm font-extrabold text-red-400">
-                          {vm.seats.join(", ")}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-7 border-t border-white/5 pt-6">
-                  <div className="flex items-center gap-2 text-sm font-extrabold text-white">
-                    <span className="text-white/80">🛒</span>
-                    <span>Chi tiết dịch vụ kèm theo</span>
-                  </div>
-
-                  <div className="mt-4 space-y-3">
-                    {vm.items.map((it, idx) => (
-                      <div
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+                    {vm.items.map((item, idx) => (
+                      <Box
                         key={idx}
-                        className="flex items-center justify-between gap-4 text-sm"
+                        sx={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          p: 1.5,
+                          borderRadius: "2px",
+                          border: "1px solid",
+                          borderColor: "divider",
+                          bgcolor: "background.default",
+                        }}
                       >
-                        <div className="min-w-0 text-white/70">
-                          <span className="mr-2 font-extrabold text-white/40">
-                            {it.qty}x
-                          </span>
-                          <span className="font-semibold">{it.name}</span>
-                        </div>
-                        <div className="shrink-0 font-extrabold text-white/75">
-                          {it.price}
-                        </div>
-                      </div>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {item.qty}x {item.name}
+                        </Typography>
+                        <Typography variant="body2" color="primary.main" sx={{ fontWeight: 700 }}>
+                          {item.price}
+                        </Typography>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
+                </Box>
+              )}
 
-                  <div className="mt-6 flex items-end justify-between border-t border-white/5 pt-5">
-                    <div className="text-base font-extrabold text-white/80">
-                      Tổng thanh toán
-                    </div>
-                    <div className="text-2xl font-black tracking-tight text-red-500">
-                      {vm.total}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+              {/* Total Summary */}
+              <Box
+                sx={{
+                  mt: 4,
+                  pt: 3,
+                  borderTop: "1px solid",
+                  borderColor: "divider",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                  Tổng Tiền Vé &amp; Dịch Vụ
+                </Typography>
+                <Typography variant="h5" color="primary.main" sx={{ fontWeight: 800 }}>
+                  {vm.total}
+                </Typography>
+              </Box>
+            </Paper>
+          </Grid>
 
-          <div className="relative overflow-hidden rounded-3xl border border-white/5 bg-[#121318] shadow-[0_40px_120px_rgba(0,0,0,0.65)]">
-            <div className="pointer-events-none absolute inset-0 opacity-70">
-              <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-red-500/10 blur-3xl" />
-              <div className="absolute -left-28 -bottom-28 h-72 w-72 rounded-full bg-rose-500/10 blur-3xl" />
-            </div>
+          {/* QR Code & Verification Side */}
+          <Grid size={{ xs: 12, lg: 4 }}>
+            <Paper
+              elevation={0}
+              sx={{
+                p: 4,
+                borderRadius: "2px",
+                border: "1px solid",
+                borderColor: "divider",
+                bgcolor: "background.paper",
+                textAlign: "center",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 3,
+              }}
+            >
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                Mã Check-in Vé
+              </Typography>
 
-            <div className="relative p-7 md:p-10">
-              <div className="flex items-center justify-end">
-                <span
-                  className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-extrabold ${statusUI.cls}`}
-                >
-                  {statusUI.label}
-                </span>
-              </div>
+              <Box sx={{ p: 2, bgcolor: "#ffffff", borderRadius: "2px", border: "1px solid #e2e8f0" }}>
+                <QRCodeSVG value={vm.bookingCode} size={180} />
+              </Box>
 
-              <div className="mt-4 text-center">
-                <div className="text-lg font-extrabold text-white">
-                  Mã vé của bạn
-                </div>
-              </div>
-
-              <div className="mt-5 rounded-2xl bg-white p-3 shadow-[0_18px_60px_rgba(0,0,0,0.45)]">
-                <div className="overflow-hidden rounded-xl bg-[#0B0C0F] p-6">
-                  <div className="mx-auto flex w-fit items-center justify-center rounded-xl bg-white p-4">
-                    <img src={qrUrl} alt="QR" className="h-[160px] w-[160px]" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 text-center">
-                <div className="text-[10px] font-extrabold uppercase tracking-widest text-white/30">
-                  Mã xác thực (booking code)
-                </div>
-                <div className="mt-2 text-xl font-black tracking-[0.12em] text-white">
+              <Box>
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
+                  Mã Booking
+                </Typography>
+                <Typography variant="h5" sx={{ fontFamily: "monospace", fontWeight: 800, letterSpacing: 2, mt: 0.5 }}>
                   {vm.bookingCode}
-                </div>
-              </div>
-              <div className="mt-7 space-y-3 border-t border-white/5 pt-5 text-xs">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="font-semibold text-white/40">Đặt vào lúc:</div>
-                  <div className="font-extrabold text-white/70">{vm.bookingAt}</div>
-                </div>
-                <div className="flex items-center justify-between gap-4">
-                  <div className="font-semibold text-white/40">Hình thức:</div>
-                  <div className="font-extrabold text-white/70">{vm.paymentMethod}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+                </Typography>
+              </Box>
 
-        <div className="mt-8 overflow-hidden rounded-2xl border border-red-500/20 bg-red-500/10 p-5">
-          <div className="flex items-start gap-3">
-            <div className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-500/15 text-red-300">
-              !
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-extrabold text-white">Lưu ý khi nhận vé</div>
-              <div className="mt-1 text-xs font-medium leading-relaxed text-white/60">
-                Vui lòng cung cấp mã vé hoặc mã QR tại quầy vé hoặc máy check-in tự động tối thiểu 15 phút trước giờ chiếu.
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+              <Divider sx={{ width: "100%" }} />
+
+              <Box sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 1.5, textAlign: "left" }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+                  <Typography variant="caption" color="text.secondary">Thời gian đặt:</Typography>
+                  <Typography variant="caption" sx={{ fontWeight: 700 }}>{vm.bookingAt}</Typography>
+                </Box>
+                <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+                  <Typography variant="caption" color="text.secondary">Phương thức thanh toán:</Typography>
+                  <Typography variant="caption" sx={{ fontWeight: 700 }}>{vm.paymentMethod}</Typography>
+                </Box>
+              </Box>
+            </Paper>
+          </Grid>
+        </Grid>
+      </Container>
+    </Box>
   );
 }

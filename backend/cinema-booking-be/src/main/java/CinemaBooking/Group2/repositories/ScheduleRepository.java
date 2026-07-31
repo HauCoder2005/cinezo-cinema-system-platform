@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -46,12 +47,12 @@ public class ScheduleRepository implements Icrud<StaffSchedule> {
         }
     }
 
-    @Override
-    public List<StaffSchedule> getAll() {
+        public List<StaffSchedule> getAll() {
         String sql = "select * from " + StringValue.tbl_schedule + " order by work_date asc, staff_id asc, shift_id asc";
         return jdbcTemplate.query(sql, new StaffMapper());
     }
 
+        @Override
     public List<StaffSchedule> getAll(int page, int size) {
         int offset = Math.max(page - 1, 0) * Math.max(size, 1);
         String sql = "select * from " + StringValue.tbl_schedule
@@ -170,17 +171,24 @@ public class ScheduleRepository implements Icrud<StaffSchedule> {
         String sql = "select * from " + StringValue.tbl_schedule + " where id in (" + placeholders + ")";
         return jdbcTemplate.query(sql, new StaffMapper(), ids.toArray());
     }
-
     @Override
-    public StaffSchedule findById(int id) {
+    public Optional<StaffSchedule> findById(int id) {
+        return Optional.ofNullable(findByIdValue(id));
+    }
+
+    private StaffSchedule findByIdValue(int id) {
         String sql = "select * from " + StringValue.tbl_schedule + " where id = ?";
         List<StaffSchedule> rows = jdbcTemplate.query(sql, new StaffMapper(), id);
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    @Override
-    public List<StaffSchedule> search(String key) {
+        public List<StaffSchedule> search(String key) {
         return Collections.emptyList();
+    }
+
+    @Override
+    public List<StaffSchedule> search(String key, int limit, int offset) {
+        return search(key);
     }
 
     @Override

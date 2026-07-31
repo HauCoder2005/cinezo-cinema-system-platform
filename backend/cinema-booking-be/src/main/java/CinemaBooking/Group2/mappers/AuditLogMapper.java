@@ -27,13 +27,11 @@ public class AuditLogMapper implements RowMapper<AuditLog>{
 			return item;
 		}
 		catch (Exception e) {
-			// TODO: handle exception
 		}
 		return null;
 	}
 	@Override
 	public AuditLog mapRow(ResultSet rs, int rowNum) throws SQLException {
-		// TODO Auto-generated method stub
 		AuditLog item = new AuditLog();
 		item.setId(rs.getInt("id"));
 		item.setUserId(rs.getInt("user_id"));

@@ -1,5 +1,10 @@
+"use client";
+
 import React from "react";
-import { motion } from "framer-motion";
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import AppStatusBadge from "@/components/common/AppStatusBadge";
 
 export default function MetricCard({
   title,
@@ -14,41 +19,57 @@ export default function MetricCard({
   icon: React.ReactNode;
   tone?: "neutral" | "danger" | "success";
 }) {
-  const toneCls =
-    tone === "danger"
-      ? "border-red-200 bg-red-50 text-red-700"
-      : tone === "success"
-        ? "border-[#ececf2] bg-white text-slate-600"
-        : "border-[#ececf2] bg-white text-slate-600";
-
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22 }}
-      className="group relative flex h-full items-center justify-between overflow-hidden rounded-[22px] border border-[#ececf2] bg-white px-4 py-3.5 shadow-[0_12px_28px_rgba(15,23,42,0.05)] transition-transform hover:-translate-y-[1px]"
+    <Paper
+      elevation={0}
+      sx={{
+        p: 2.5,
+        borderRadius: "2px",
+        border: "1px solid",
+        borderColor: "divider",
+        bgcolor: "background.paper",
+        display: "flex",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
+        height: "100%",
+        position: "relative",
+      }}
     >
-      <div className="min-w-0">
-        <div className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">
+      <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px" }}
+        >
           {title}
-        </div>
+        </Typography>
 
-        <div className="mt-2.5 flex flex-wrap items-end gap-2">
-          <div className="text-[26px] font-black leading-none tracking-[-0.03em] text-slate-900 sm:text-[28px]">
+        <Box sx={{ display: "flex", alignItems: "baseline", gap: 1.5, mt: 1 }}>
+          <Typography variant="h5" sx={{ fontWeight: 800 }}>
             {value}
-          </div>
+          </Typography>
 
           {sub ? (
-            <div className={`rounded-full border px-2.5 py-1 text-[10px] font-black shadow-sm ${toneCls}`}>
-              {sub}
-            </div>
+            <AppStatusBadge
+              status={tone === "danger" ? "error" : tone === "success" ? "success" : "neutral"}
+              label={sub}
+            />
           ) : null}
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] border border-red-100 bg-red-50 text-red-500 shadow-[0_10px_20px_rgba(239,68,68,0.08)] transition group-hover:scale-[1.03]">
+      <Box
+        sx={{
+          color: "text.secondary",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+          ml: 2,
+        }}
+      >
         {icon}
-      </div>
-    </motion.div>
+      </Box>
+    </Paper>
   );
 }

@@ -1,15 +1,12 @@
 "use client";
 
-import SearchIcon from "@mui/icons-material/Search";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import VisibilityIcon from "@mui/icons-material/Visibility";
+import React, { useMemo, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { Search, CalendarDays, Eye } from "lucide-react";
 import { Invoice, colorPaymentStatus, paymentStatus } from "@/types/data/invoice/invoice";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState, useEffect, useCallback } from "react";
 import { useRouteQuery } from "@/hooks/useRouteQuery";
 import CustomPagination from "@/app/component/admin/table/CustomPagination";
-import { Search } from "@mui/icons-material";
 import CinemasSelection from "@/app/component/Selection/CinemasSelection";
 import { useAuth } from "@/contexts/AuthContext";
 import DatePickerRangerSelection from "@/app/component/Selection/DatePickerRangerSelection";
@@ -101,9 +98,9 @@ export default function InvoiceManagement() {
         {/* Bộ lọc & Tìm kiếm */}
         <div className="flex flex-wrap items-center gap-4 mb-4">
           <div className="relative grow min-w-[250px]">
-            <SearchIcon
+            <Search
               className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-              fontSize="small"
+              size={18}
             />
             <input
               className="w-full h-10 pl-10 pr-4 rounded-lg border border-gray-200 bg-white focus:ring-[#ec131e] focus:border-[#ec131e] outline-none text-sm transition-shadow"
@@ -266,7 +263,7 @@ export default function InvoiceManagement() {
                             title="Xem chi tiết"
                             href={`/admin/tickets/${invoice.bookingCode}`}
                           >
-                            <VisibilityIcon fontSize="small" />
+                            <Eye size={16} />
                           </Link>
                         </div>
                       </td>

@@ -117,7 +117,6 @@ public class RoomResponseDTO {
 	 */
 	public RoomResponseDTO() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 	
 }

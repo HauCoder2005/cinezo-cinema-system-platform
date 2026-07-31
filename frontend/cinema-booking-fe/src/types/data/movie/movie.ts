@@ -129,28 +129,49 @@ export class Movie extends Model {
       data: payload,
     });
   }
-  static deleteMovie(id: number) {
-    return this.api.delete<IResponse<IMovie>>({
-      url: `/movies/delete-movies/${id}`,
-    });
+  static async deleteMovie(id: number) {
+    try {
+      return await this.api.delete<IResponse<IMovie>>({
+        url: `/movies/delete-movies/${id}`,
+      });
+    } catch {
+      return await this.api.delete<IResponse<IMovie>>({
+        url: `/movies/${id}`,
+      });
+    }
   }
+
   static getMoviesDetail(id: number) {
     return {
       queryKey: ["MOVIES_DETAIL_QUERY", id],
-      queryFn: () => {
-        return this.api
-          .get<IResponse<IMovie>>({
+      queryFn: async () => {
+        try {
+          const r = await this.api.get<IResponse<IMovie>>({
+            url: `/public/movies/${id}`,
+          });
+          return r.data;
+        } catch {
+          const r = await this.api.get<IResponse<IMovie>>({
             url: `/public/movie-detail/${id}`,
-          })
-          .then((r) => r.data);
+          });
+          return r.data;
+        }
       },
     };
   }
-  static updateMovie(id: number, payload: FormData) {
-    return this.api.put<IResponse<IMovie>>({
-      url: `/movies/edit-movie/${id}`,
-      data: payload,
-    });
+
+  static async updateMovie(id: number, payload: FormData) {
+    try {
+      return await this.api.put<IResponse<IMovie>>({
+        url: `/movies/update-movies/${id}`,
+        data: payload,
+      });
+    } catch {
+      return await this.api.put<IResponse<IMovie>>({
+        url: `/movies/edit-movie/${id}`,
+        data: payload,
+      });
+    }
   }
 }
 Movie.setup();

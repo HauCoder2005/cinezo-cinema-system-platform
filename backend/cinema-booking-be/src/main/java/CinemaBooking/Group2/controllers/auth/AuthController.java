@@ -1,33 +1,50 @@
 package CinemaBooking.Group2.controllers.auth;
 
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import CinemaBooking.Group2.dtos.ApiResponse;
 import CinemaBooking.Group2.dtos.PageResponse;
 import CinemaBooking.Group2.dtos.auth.AuthRequestDTO;
 import CinemaBooking.Group2.dtos.auth.RegisterRequestDTO;
 import CinemaBooking.Group2.dtos.auth.SendOtpRequestDTO;
+import CinemaBooking.Group2.security.AuthCookieService;
 import CinemaBooking.Group2.service.AuthService;
 import CinemaBooking.Group2.service.ChangePasswordService;
 import CinemaBooking.Group2.service.ForgotPasswordService;
 import CinemaBooking.Group2.service.RegisterService;
+import CinemaBooking.Group2.ultis.AuthException;
+import jakarta.servlet.http.HttpServletRequest;
 
-@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    @Autowired private RegisterService registerService;
-    @Autowired private AuthService authService;
-    @Autowired private ForgotPasswordService forgotService;
-    @Autowired private ChangePasswordService changeService;
+    private final RegisterService registerService;
+    private final AuthService authService;
+    private final ForgotPasswordService forgotService;
+    private final ChangePasswordService changeService;
+    private final AuthCookieService authCookieService;
 
-    // ================= REGISTER =================
+    public AuthController(
+            RegisterService registerService,
+            AuthService authService,
+            ForgotPasswordService forgotService,
+            ChangePasswordService changeService,
+            AuthCookieService authCookieService) {
+        this.registerService = registerService;
+        this.authService = authService;
+        this.forgotService = forgotService;
+        this.changeService = changeService;
+        this.authCookieService = authCookieService;
+    }
 
     @PostMapping("/register/send-otp")
     public ResponseEntity<PageResponse<Void>> sendRegisterOtp(
@@ -41,7 +58,6 @@ public class AuthController {
 
         return ResponseEntity.ok(res);
     }
-
 
     @PostMapping("/register/verify")
     public ResponseEntity<PageResponse<Void>> verifyRegister(
@@ -62,53 +78,80 @@ public class AuthController {
         return ResponseEntity.ok(res);
     }
 
-
-    // ================= LOGIN =================
-
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<Map<String, String>>> login(
-            @RequestBody AuthRequestDTO req) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> login(
+            @RequestBody AuthRequestDTO req,
+            HttpServletRequest httpRequest) {
 
-        Map<String, String> tokens =
-                authService.login(req.getEmail(), req.getPassword());
+        String userAgent = httpRequest.getHeader(HttpHeaders.USER_AGENT);
+        String ipAddress = httpRequest.getRemoteAddr();
 
-        ApiResponse<Map<String, String>> res = new ApiResponse<>("Đăng nhập thành công", tokens);
+        AuthService.LoginResult result = authService.login(req.getEmail(), req.getPassword(), userAgent, ipAddress);
+
+        var accessCookie = authCookieService.createAccessTokenCookie(result.accessToken());
+        var refreshCookie = authCookieService.createRefreshTokenCookie(result.refreshToken());
+
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("accessToken", result.accessToken());
+        responseData.put("role", result.user().getRoleName());
+        responseData.put("email", result.user().getEmail());
+        responseData.put("fullName", result.user().getFullName());
+
+        ApiResponse<Map<String, Object>> res = new ApiResponse<>("Đăng nhập thành công", responseData);
         res.setMessage("Đăng nhập thành công");
-        res.setData(tokens);
-        return ResponseEntity.ok(res);
-    }
+        res.setData(responseData);
 
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+                .body(res);
+    }
 
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<Map<String, String>>> refresh(
-            @RequestBody Map<String, String> req) {
+            HttpServletRequest request) {
 
-        Map<String, String> tokens =
-                authService.refresh(req.get("refreshToken"));
+        String rawRefreshToken = authCookieService.extractCookieValue(request, authCookieService.getRefreshCookieName());
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            throw new AuthException("Refresh token không tồn tại trong cookie");
+        }
 
-//        ApiResponse<Map<String, String>> res = new ApiResponse<Map<String, String>>();
-//        res.setMessage("Refresh token thành công");
-//        res.setData(tokens);
+        String userAgent = request.getHeader(HttpHeaders.USER_AGENT);
+        String ipAddress = request.getRemoteAddr();
 
-        return ResponseEntity.ok(new ApiResponse<>("Refresh token thành công", tokens));
+        AuthService.RefreshResult result = authService.refresh(rawRefreshToken, userAgent, ipAddress);
+
+        var accessCookie = authCookieService.createAccessTokenCookie(result.accessToken());
+        var refreshCookie = authCookieService.createRefreshTokenCookie(result.refreshToken());
+
+        Map<String, String> responseData = new HashMap<>();
+        responseData.put("accessToken", result.accessToken());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+                .body(new ApiResponse<>("Refresh token thành công", responseData));
     }
-
 
     @PostMapping("/logout")
     public ResponseEntity<PageResponse<Void>> logout(
-            @RequestBody Map<String, String> req) {
+            HttpServletRequest request) {
 
-        authService.logout(req.get("refreshToken"));
+        String rawRefreshToken = authCookieService.extractCookieValue(request, authCookieService.getRefreshCookieName());
+        authService.logout(rawRefreshToken);
+
+        var clearAccess = authCookieService.clearAccessTokenCookie();
+        var clearRefresh = authCookieService.clearRefreshTokenCookie();
 
         PageResponse<Void> res = new PageResponse<>();
         res.setMessage("Đăng xuất thành công");
         res.setData(null);
 
-        return ResponseEntity.ok(res);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, clearAccess.toString())
+                .header(HttpHeaders.SET_COOKIE, clearRefresh.toString())
+                .body(res);
     }
-
-
-    // ================= FORGOT PASSWORD =================
 
     @PostMapping("/forgot/send-otp")
     public ResponseEntity<PageResponse<Void>> sendForgotOtp(
@@ -122,7 +165,6 @@ public class AuthController {
 
         return ResponseEntity.ok(res);
     }
-
 
     @PostMapping("/forgot/verify")
     public ResponseEntity<PageResponse<Void>> resetPassword(
@@ -141,9 +183,6 @@ public class AuthController {
         return ResponseEntity.ok(res);
     }
 
-
-    // ================= CHANGE PASSWORD (PROTECTED) =================
-
     @PostMapping("/password/send-otp")
     public ResponseEntity<PageResponse<Void>> sendChangePasswordOtp() {
 
@@ -155,7 +194,6 @@ public class AuthController {
 
         return ResponseEntity.ok(res);
     }
-
 
     @PostMapping("/password/verify")
     public ResponseEntity<PageResponse<Void>> changePassword(
@@ -172,6 +210,4 @@ public class AuthController {
 
         return ResponseEntity.ok(res);
     }
-
 }
-

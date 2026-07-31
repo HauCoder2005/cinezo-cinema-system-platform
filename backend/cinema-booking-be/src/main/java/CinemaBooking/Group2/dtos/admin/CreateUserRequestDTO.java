@@ -141,7 +141,6 @@ public class CreateUserRequestDTO {
 	 */
 	public CreateUserRequestDTO() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 	
 }

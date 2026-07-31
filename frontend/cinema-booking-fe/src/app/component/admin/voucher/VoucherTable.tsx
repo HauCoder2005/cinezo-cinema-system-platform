@@ -1,24 +1,27 @@
 "use client";
 
+import React, { useState } from "react";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import Paper from "@mui/material/Paper";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { Pencil, Trash2 } from "lucide-react";
+import dayjs from "dayjs";
+
 import {
   IVoucher,
   useDeleteVoucherMutation,
 } from "@/types/data/voucher/voucher";
-import {
-  Modal,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-} from "@mui/material";
 import EditVoucherModal from "./Modal/EditVoucherPopup";
-import { useState } from "react";
-import DeleteIcon from "@mui/icons-material/Delete";
-import EditIcon from "@mui/icons-material/Edit";
-import { useNotification } from "@/hooks/useNotification";
-import DeletePopup from "../user/DeletePopup";
+import { notify } from "@/lib/notifications";
+import AppIconButton from "@/components/common/AppIconButton";
+import AppConfirmDialog from "@/components/common/AppConfirmDialog";
+import AppStatusBadge from "@/components/common/AppStatusBadge";
 
 interface IVoucherTableProps {
   voucher: IVoucher[];
@@ -29,20 +32,22 @@ export default function VoucherTable({
   voucher,
   refetchVoucher,
 }: IVoucherTableProps) {
-  const n = useNotification();
   const [openEditVoucherModal, setEditVoucherModal] = useState(false);
   const [openDeletePopup, setOpenDeletePopup] = useState(false);
   const [selectedVoucher, setSelectedVoucher] = useState<IVoucher | null>(null);
-  const handleClickIconDelete = (voucher: IVoucher) => {
-    setSelectedVoucher(voucher);
+
+  const { mutate: deleteVoucher, isPending } = useDeleteVoucherMutation();
+
+  const handleClickIconDelete = (v: IVoucher) => {
+    setSelectedVoucher(v);
     setOpenDeletePopup(true);
   };
-  const handleClickIconEdit = (voucher: IVoucher) => {
-    console.log("Selected Voucher:", voucher);
-    setSelectedVoucher(voucher);
+
+  const handleClickIconEdit = (v: IVoucher) => {
+    setSelectedVoucher(v);
     setEditVoucherModal(true);
   };
-  const { mutate: deleteVoucher } = useDeleteVoucherMutation();
+
   const handleConfirmDelete = () => {
     if (selectedVoucher) {
       deleteVoucher(selectedVoucher.id, {
@@ -50,114 +55,129 @@ export default function VoucherTable({
           setOpenDeletePopup(false);
           setSelectedVoucher(null);
           refetchVoucher();
-          n.success("Xoá thành công");
+          notify.success("Xoá voucher thành công");
         },
-        onError: (error) => {
-          n.error(error.message);
+        onError: (error: any) => {
+          notify.error(error?.message || "Xoá voucher thất bại");
         },
       });
     }
   };
+
   return (
     <>
-      <TableContainer className="overflow-x-auto">
-        <Table className="w-full text-left border-collapse">
-          <TableHead>
-            <TableRow className="bg-background-dark border-b border-border-dark text-text-secondary text-xs uppercase tracking-wider">
-              <TableCell className="p-4 font-medium w-12 text-center">
-                <input
-                  className="rounded border-border-dark bg-surface-highlight text-primary focus:ring-offset-0 focus:ring-primary h-4 w-4"
-                  type="checkbox"
-                />
-              </TableCell>
-              <TableCell className="p-4 font-medium">Mã voucher</TableCell>
-              <TableCell className="p-4 font-medium">Loại voucher</TableCell>
-              <TableCell className="p-4 font-medium">Giá trị</TableCell>
-              <TableCell className="p-4 font-medium">
-                Giá đơn tối thiểu
-              </TableCell>
-              <TableCell className="p-4 font-medium">Ngày bắt đầu</TableCell>
-              <TableCell className="p-4 font-medium">Ngày kết thúc</TableCell>
-              <TableCell className="p-4 font-medium">
-                Giới hạn sử dụng
-              </TableCell>
-              <TableCell className="p-4 font-medium">
-                Số lượng đã dùng
-              </TableCell>
-              <TableCell className="p-4 font-medium text-right">
-                Thao tác
-              </TableCell>
+      <TableContainer
+        component={Paper}
+        elevation={0}
+        sx={{
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: "2px",
+          bgcolor: "background.paper",
+        }}
+      >
+        <Table sx={{ minWidth: 800 }}>
+          <TableHead sx={{ bgcolor: "action.hover" }}>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 700 }}>Mã Voucher</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Loại</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Mức Giảm</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Đơn Tối Thiểu</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Thời Gian</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Đã Dùng / Giới Hạn</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }}>Thao Tác</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {voucher.map((item) => (
-              <TableRow key={"table" + item.code}>
-                <TableCell className="p-4 text-center">
-                  <input type="checkbox" />
-                </TableCell>
-                <TableCell className="p-4 font-medium">{item.code}</TableCell>
-                <TableCell className="p-4 font-medium">
-                  {item.discountType}
-                </TableCell>
-                <TableCell className="p-4 font-medium">
-                  {item.discountValue}
-                </TableCell>
-                <TableCell className="p-4 font-medium">
-                  {item.minOrderAmount}
-                </TableCell>
-                <TableCell className="p-4 font-medium">
-                  {item.startAt}
-                </TableCell>
-                <TableCell className="p-4 font-medium">{item.endAt}</TableCell>
-                <TableCell className="p-4 font-medium">
-                  {item.usageLimit}
-                </TableCell>
-                <TableCell className="p-4 font-medium">
-                  {item.usedCount}
-                </TableCell>
-                <TableCell className="p-4 font-medium">
-                  <div className="flex items-center gap-2">
-                    <button
-                      className="hover:bg-background-dark rounded-lg border"
-                      title="Chỉnh sửa"
-                      onClick={() => handleClickIconEdit(item)}
-                    >
-                      <span className=" text-[20px]">
-                        <EditIcon></EditIcon>
-                      </span>
-                    </button>
-                    {item.usedCount === 0 && (
-                      <button
-                        className="hover:bg-background-dark text-red rounded-lg transition-colors border"
-                        title="Xóa"
-                        onClick={() => handleClickIconDelete(item)}
-                      >
-                        <span className="material-symbols-outlined text-[20px]">
-                          <DeleteIcon></DeleteIcon>
-                        </span>
-                      </button>
-                    )}
-                  </div>
+            {voucher.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} align="center" sx={{ py: 6, color: "text.secondary" }}>
+                  Chưa có mã giảm giá nào.
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              voucher.map((item) => (
+                <TableRow key={item.id || item.code} hover sx={{ "&:last-child td, &:last-child th": { border: 0 } }}>
+                  <TableCell>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: "primary.main" }}>
+                      {item.code}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                    <AppStatusBadge
+                      status={item.discountType === "PERCENTAGE" ? "info" : "warning"}
+                      label={item.discountType === "PERCENTAGE" ? "Phần trăm (%)" : "Cố định (đ)"}
+                    />
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>
+                    {item.discountType === "PERCENTAGE"
+                      ? `${item.discountValue}%`
+                      : `${Number(item.discountValue).toLocaleString("vi-VN")}đ`}
+                  </TableCell>
+                  <TableCell>
+                    {Number(item.minOrderAmount).toLocaleString("vi-VN")}đ
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="caption" display="block">
+                      Từ: {item.startAt ? dayjs(item.startAt).format("DD/MM/YYYY") : "--"}
+                    </Typography>
+                    <Typography variant="caption" display="block" color="text.secondary">
+                      Đến: {item.endAt ? dayjs(item.endAt).format("DD/MM/YYYY") : "--"}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      {item.usedCount} / {item.usageLimit || "∞"}
+                    </Typography>
+                  </TableCell>
+                  <TableCell align="right">
+                    <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.5 }}>
+                      <AppIconButton
+                        title="Chỉnh sửa"
+                        color="primary"
+                        onClick={() => handleClickIconEdit(item)}
+                      >
+                        <Pencil size={16} />
+                      </AppIconButton>
+                      {item.usedCount === 0 && (
+                        <AppIconButton
+                          title="Xóa voucher"
+                          color="error"
+                          onClick={() => handleClickIconDelete(item)}
+                        >
+                          <Trash2 size={16} />
+                        </AppIconButton>
+                      )}
+                    </Box>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
+      </TableContainer>
+
+      {selectedVoucher && openEditVoucherModal && (
         <EditVoucherModal
-          key={"editvoucher"}
           open={openEditVoucherModal}
-          onClose={() => setEditVoucherModal(false)}
+          onClose={() => {
+            setEditVoucherModal(false);
+            setSelectedVoucher(null);
+          }}
           refetchVoucher={refetchVoucher}
           voucher={selectedVoucher}
-        ></EditVoucherModal>
-        <DeletePopup
-          key={"deletevoucher"}
-          open={openDeletePopup}
-          onClose={() => setOpenDeletePopup(false)}
-          onConfirm={handleConfirmDelete}
-          description={"Bạn có chắc muốn xoá voucher này không?"}
         />
-      </TableContainer>
+      )}
+
+      <AppConfirmDialog
+        open={openDeletePopup}
+        onClose={() => setOpenDeletePopup(false)}
+        onConfirm={handleConfirmDelete}
+        title="Xác nhận xóa voucher"
+        message={`Bạn có chắc chắn muốn xóa mã giảm giá "${selectedVoucher?.code}"? Thao tác không thể hoàn tác.`}
+        severity="danger"
+        loading={isPending}
+      />
     </>
   );
 }

@@ -31,15 +31,16 @@ public class CinemaService {
 
 	private static final Set<String> ALLOWED_EXT = Set.of("jpg", "jpeg", "png", "webp");
 
-	@Autowired
-	private CinemaRepository repo;
+	private final CinemaRepository repo;
 
-	// ================= GET ALL =================
+	public CinemaService(CinemaRepository repo) {
+		this.repo = repo;
+	}
+
 	public List<CinemaResponseDTO> getAll() {
 		return repo.findAllActive().stream().map(this::toResponse).toList();
 	}
 
-	// ================= GET BY ID =================
 	public CinemaResponseDTO getById(int id) {
 
 		Cinema c = repo.findById(id);
@@ -50,7 +51,6 @@ public class CinemaService {
 		return toResponse(c);
 	}
 
-	// ================= CREATE =================
 	public CinemaResponseDTO create(CinemaRequestDTO dto) {
 
 		Cinema c = new Cinema();
@@ -74,7 +74,6 @@ public class CinemaService {
 		return toResponse(c);
 	}
 
-	// ================= UPDATE =================
 	public CinemaResponseDTO update(int id, CinemaRequestDTO dto) {
 
 		Cinema existing = repo.findById(id);
@@ -111,7 +110,6 @@ public class CinemaService {
 		return toResponse(existing);
 	}
 
-	// ================= DEACTIVATE =================
 	public void deactivate(int id) {
 
 		Cinema existing = repo.findById(id);
@@ -122,7 +120,6 @@ public class CinemaService {
 		repo.deactivate(id);
 	}
 
-	// ================= ACTIVATE =================
 	public void activate(int id) {
 
 		Cinema existing = repo.findById(id);
@@ -131,7 +128,6 @@ public class CinemaService {
 		repo.activate(id);
 	}
 
-	// ================= PUBLIC SEARCH =================
 	public List<CinemaResponseDTO> getAllPagedWithSearch(int page, int perPage, String search) {
 
 		List<CinemaResponseDTO> list = repo.findAllActive().stream()
@@ -150,7 +146,6 @@ public class CinemaService {
 		return repo.findAllActive().stream().filter(c -> matchSearch(c, search)).count();
 	}
 
-	// ================= ADMIN SEARCH =================
 	public List<CinemaResponseDTO> getAllPagedIncludingInactiveWithSearch(int page, int perPage, String search) {
 
 		List<CinemaResponseDTO> list = repo.findAll().stream()
@@ -169,7 +164,6 @@ public class CinemaService {
 		return repo.findAll().stream().filter(c -> matchSearch(c, search)).count();
 	}
 
-	// ================= SEARCH HELPER =================
 	private boolean matchSearch(Cinema c, String search) {
 
 		if (search == null || search.isBlank())
@@ -184,7 +178,6 @@ public class CinemaService {
 				(c.getAddress() != null && c.getAddress().toLowerCase().contains(keyword));
 	}
 
-	// ================= PAGINATION =================
 	private <T> List<T> paginate(List<T> list, int page, int perPage) {
 
 		int from = (page - 1) * perPage;
@@ -196,7 +189,6 @@ public class CinemaService {
 		return list.subList(from, to);
 	}
 
-	// ================= IMAGE UPLOAD =================
 
 	public String uploadCinemaImage(int cinemaId, MultipartFile file) {
 
@@ -331,7 +323,6 @@ public class CinemaService {
 		return filename.substring(dot + 1).toLowerCase(Locale.ROOT);
 	}
 
-	// ================= MAPPER =================
 	private CinemaResponseDTO toResponse(Cinema c) {
 		return new CinemaResponseDTO(c.getId(), c.getName(), c.getAddress(), c.getPhone(), c.getDescription(),
 				c.getIsActive(), toPublicMediaUrl(c.getImageUrl()), c.getCreatedAt());

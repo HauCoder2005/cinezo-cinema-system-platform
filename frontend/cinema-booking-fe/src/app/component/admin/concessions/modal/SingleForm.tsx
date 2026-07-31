@@ -10,7 +10,7 @@ import { createVoucherSchema } from "@/types/data/voucher/schema/voucher";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { notify } from "@/lib/notifications";
 import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
@@ -70,14 +70,14 @@ export default function SingleForm({
       createCombo(formData, {
         onSuccess: () => {
           onClose();
-          toast.success("Tạo sản phẩm thành công", {
+          notify.success("Tạo sản phẩm thành công", {
             description: "Sản phẩm mới đã được thêm vào danh sách F&B.",
           });
           methods.reset();
           refetchCombo();
         },
         onError: (error) => {
-          toast.error("Tạo sản phẩm thất bại", {
+          notify.error("Tạo sản phẩm thất bại", {
             description:
               error.message || "Đã có lỗi xảy ra. Vui lòng thử lại.",
           });
@@ -89,14 +89,14 @@ export default function SingleForm({
         {
           onSuccess: () => {
             onClose();
-            toast.success("Cập nhật sản phẩm thành công", {
+            notify.success("Cập nhật sản phẩm thành công", {
               description: "Thông tin sản phẩm đã được cập nhật.",
             });
             methods.reset();
             refetchCombo();
           },
           onError: (error) => {
-            toast.error("Cập nhật sản phẩm thất bại", {
+            notify.error("Cập nhật sản phẩm thất bại", {
               description:
                 error.message || "Đã có lỗi xảy ra. Vui lòng thử lại.",
             });

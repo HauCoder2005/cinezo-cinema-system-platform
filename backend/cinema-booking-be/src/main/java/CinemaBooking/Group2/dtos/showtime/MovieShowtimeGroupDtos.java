@@ -29,7 +29,6 @@ public class MovieShowtimeGroupDtos {
 		}
 		public MovieShowtimeGroupDtos() {
 			super();
-			// TODO Auto-generated constructor stub
 		}
 	    
 }

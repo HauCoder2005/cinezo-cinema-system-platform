@@ -29,7 +29,6 @@ public class VoucherMapper implements RowMapper<Voucher>{
 	}
 	@Override
 	public Voucher mapRow(ResultSet rs, int rowNum) throws SQLException {
-		// TODO Auto-generated method stub
 		Voucher item = new Voucher();
 		item.setId(rs.getInt("id"));
 		item.setCode(rs.getString("code"));

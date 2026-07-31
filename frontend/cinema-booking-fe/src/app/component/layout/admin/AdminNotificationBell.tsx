@@ -2,21 +2,18 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Badge,
-  Box,
-  Button,
-  CircularProgress,
-  Divider,
-  IconButton,
-  Menu,
-  MenuItem,
-  Typography,
-} from "@mui/material";
-import NotificationsIcon from "@mui/icons-material/Notifications";
-import FiberManualRecordRoundedIcon from "@mui/icons-material/FiberManualRecordRounded";
+import Badge from "@mui/material/Badge";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+import Divider from "@mui/material/Divider";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import Typography from "@mui/material/Typography";
+import { Bell } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notifications";
+import AppIconButton from "@/components/common/AppIconButton";
 
 import {
   UserNotificationModel,
@@ -110,6 +107,11 @@ export default function AdminNotificationBell({
     onSuccess: () => {
       invalidateNotificationQueries();
     },
+    onError: (error: any) => {
+      notify.error(
+        error?.response?.data?.message || "Không thể cập nhật trạng thái thông báo"
+      );
+    },
   });
 
   const markAllAsReadMutation = useMutation({
@@ -117,6 +119,12 @@ export default function AdminNotificationBell({
       UserNotificationModel.markAllAsRead().then((response) => response.data),
     onSuccess: () => {
       invalidateNotificationQueries();
+      notify.success("Đã đánh dấu tất cả là đã đọc");
+    },
+    onError: (error: any) => {
+      notify.error(
+        error?.response?.data?.message || "Không thể cập nhật tất cả thông báo"
+      );
     },
   });
 
@@ -166,7 +174,7 @@ export default function AdminNotificationBell({
       .slice(0, 3)
       .forEach((item) => {
         announcedNotificationIdsRef.current.add(item.id);
-        toast.info(item.title || "Có thông báo mới", {
+        notify.info(item.title || "Có thông báo mới", {
           id: `admin-notification-${item.id}`,
           description: item.message || "Mở để xem chi tiết.",
           duration: 7000,
@@ -184,15 +192,12 @@ export default function AdminNotificationBell({
 
   return (
     <>
-      <IconButton
-        color="inherit"
-        aria-label="Thông báo"
+      <AppIconButton
+        title="Thông báo"
         onClick={handleOpen}
         sx={{
-          color: "#555",
-          borderRadius: 1.5,
-          bgcolor: open ? "#fff1f2" : "transparent",
-          "&:hover": { bgcolor: "#f8fafc" },
+          borderRadius: "2px",
+          bgcolor: open ? "action.hover" : "transparent",
         }}
       >
         <Badge
@@ -200,9 +205,9 @@ export default function AdminNotificationBell({
           color="error"
           overlap="circular"
         >
-          <NotificationsIcon />
+          <Bell size={18} />
         </Badge>
-      </IconButton>
+      </AppIconButton>
 
       <Menu
         anchorEl={anchorEl}
@@ -215,9 +220,12 @@ export default function AdminNotificationBell({
             mt: 1.5,
             width: 380,
             maxWidth: "calc(100vw - 24px)",
-            borderRadius: 2,
-            border: "1px solid #e2e8f0",
-            boxShadow: "0 18px 48px rgba(15,23,42,0.14)",
+            borderRadius: "2px",
+            border: "1px solid",
+            borderColor: "divider",
+            bgcolor: "background.paper",
+            backgroundImage: "none",
+            boxShadow: "0 18px 48px rgba(0,0,0,0.3)",
             overflow: "hidden",
           },
         }}
@@ -230,17 +238,19 @@ export default function AdminNotificationBell({
             gap: 2,
             px: 2,
             py: 1.5,
-            bgcolor: "#fff7ed",
+            bgcolor: "background.default",
+            borderBottom: "1px solid",
+            borderColor: "divider",
           }}
         >
           <Box>
-            <Typography sx={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>
-              Thông báo hoạt động
+            <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+              Thông Báo Hoạt Động
             </Typography>
-            <Typography sx={{ fontSize: 12, color: "#64748b" }}>
+            <Typography variant="caption" color="text.secondary">
               {unreadCount > 0
                 ? `${unreadCount} thông báo chưa đọc`
-                : "Bạn đang không có thông báo mới"}
+                : "Không có thông báo mới"}
             </Typography>
           </Box>
 
@@ -251,16 +261,14 @@ export default function AdminNotificationBell({
             sx={{
               minWidth: 0,
               px: 1.5,
-              fontSize: 12,
+              fontSize: "0.75rem",
               fontWeight: 700,
-              color: "#be123c",
+              color: "primary.main",
             }}
           >
-            {markAllAsReadMutation.isPending ? "Đang xử lý..." : "Đọc hết"}
+            {markAllAsReadMutation.isPending ? "Đang xử lý..." : "Đọc tất cả"}
           </Button>
         </Box>
-
-        <Divider />
 
         {qNotifications.isLoading ? (
           <Box
@@ -271,20 +279,20 @@ export default function AdminNotificationBell({
               alignItems: "center",
               justifyContent: "center",
               gap: 1.5,
-              color: "#64748b",
+              color: "text.secondary",
             }}
           >
-            <CircularProgress size={18} />
-            <Typography sx={{ fontSize: 13 }}>Đang tải thông báo...</Typography>
+            <CircularProgress size={18} color="inherit" />
+            <Typography variant="caption">Đang tải thông báo...</Typography>
           </Box>
         ) : qNotifications.isError ? (
           <Box sx={{ px: 2, py: 4 }}>
-            <Typography sx={{ fontSize: 13, color: "#b91c1c" }}>
-              Không tải được thông báo. Bạn vẫn có thể mở trung tâm hoạt động bên dưới.
+            <Typography variant="caption" color="error.main">
+              Không thể tải danh sách thông báo.
             </Typography>
           </Box>
         ) : notifications.length ? (
-          <Box sx={{ maxHeight: 460, overflowY: "auto" }}>
+          <Box sx={{ maxHeight: 380, overflowY: "auto" }}>
             {notifications.map((item) => (
               <MenuItem
                 key={item.id}
@@ -293,23 +301,12 @@ export default function AdminNotificationBell({
                   alignItems: "flex-start",
                   gap: 1.5,
                   px: 2,
-                  py: 1.75,
-                  borderBottom: "1px solid #f1f5f9",
-                  bgcolor: item.read ? "#ffffff" : "#fff7f7",
-                  "&:hover": {
-                    bgcolor: item.read ? "#f8fafc" : "#fff1f2",
-                  },
+                  py: 1.5,
+                  borderBottom: "1px solid",
+                  borderColor: "divider",
+                  bgcolor: item.read ? "transparent" : "action.hover",
                 }}
               >
-                <Box sx={{ pt: 0.5 }}>
-                  <FiberManualRecordRoundedIcon
-                    sx={{
-                      fontSize: 10,
-                      color: item.read ? "#cbd5e1" : "#ef4444",
-                    }}
-                  />
-                </Box>
-
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Box
                     sx={{
@@ -320,77 +317,58 @@ export default function AdminNotificationBell({
                     }}
                   >
                     <Typography
+                      variant="body2"
                       sx={{
-                        fontSize: 13,
-                        fontWeight: item.read ? 700 : 800,
-                        color: "#0f172a",
-                        lineHeight: 1.35,
+                        fontWeight: item.read ? 600 : 800,
+                        color: "text.primary",
                       }}
                     >
                       {item.title}
                     </Typography>
                     <Typography
-                      sx={{
-                        whiteSpace: "nowrap",
-                        fontSize: 11,
-                        color: "#64748b",
-                      }}
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ whiteSpace: "nowrap" }}
                     >
                       {formatRelativeTime(item.createdAt)}
                     </Typography>
                   </Box>
 
                   <Typography
+                    variant="caption"
+                    color="text.secondary"
                     sx={{
                       mt: 0.5,
-                      fontSize: 12.5,
-                      lineHeight: 1.5,
-                      color: "#475569",
-                      whiteSpace: "normal",
+                      display: "block",
+                      lineHeight: 1.4,
                     }}
                   >
                     {item.message}
-                  </Typography>
-
-                  <Typography
-                    sx={{
-                      mt: 1,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: "#be123c",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
-                    }}
-                  >
-                    {item.actionLabel || "Mở chi tiết"}
                   </Typography>
                 </Box>
               </MenuItem>
             ))}
           </Box>
         ) : (
-          <Box sx={{ px: 2, py: 4 }}>
-            <Typography sx={{ fontSize: 13, color: "#64748b" }}>
-              Chưa có thông báo nào. Khi có yêu cầu làm thay hoặc duyệt làm thay, bạn sẽ thấy ở đây.
+          <Box sx={{ px: 2, py: 4, textAlign: "center" }}>
+            <Typography variant="caption" color="text.secondary">
+              Chưa có thông báo nào.
             </Typography>
           </Box>
         )}
 
         <Divider />
 
-        <Box sx={{ px: 2, py: 1.5 }}>
+        <Box sx={{ p: 1.5, bgcolor: "background.default" }}>
           <Button
             fullWidth
+            size="small"
             variant="contained"
+            color="primary"
             onClick={handleOpenActivityCenter}
-            sx={{
-              borderRadius: 1.5,
-              bgcolor: "#e11d48",
-              fontWeight: 700,
-              "&:hover": { bgcolor: "#be123c" },
-            }}
+            sx={{ borderRadius: "2px", fontWeight: 700 }}
           >
-            Mở trung tâm hoạt động
+            Mở Trung Tâm Hoạt Động
           </Button>
         </Box>
       </Menu>

@@ -102,7 +102,6 @@ public class RoomRequestDTO {
 	 */
 	public RoomRequestDTO() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 	
 }

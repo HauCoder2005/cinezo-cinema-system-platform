@@ -9,7 +9,15 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Be_Vietnam_Pro } from "next/font/google";
-import { toast } from "sonner";
+import { notify } from "@/lib/notifications";
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import Grid from "@mui/material/Grid";
+import AppInput from "@/components/common/AppInput";
+import AppSelect from "@/components/common/AppSelect";
+import AppButton from "@/components/common/AppButton";
+import AppPageHeader from "@/components/common/AppPageHeader";
 import {
   ResponsiveContainer,
   BarChart,
@@ -22,19 +30,7 @@ import {
   PieChart,
   Pie,
 } from "recharts";
-import PaidRoundedIcon from "@mui/icons-material/PaidRounded";
-import ConfirmationNumberRoundedIcon from "@mui/icons-material/ConfirmationNumberRounded";
-import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
-import MovieRoundedIcon from "@mui/icons-material/MovieRounded";
-import LocationOnRoundedIcon from "@mui/icons-material/LocationOnRounded";
-import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
-import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
-import LocalFireDepartmentRoundedIcon from "@mui/icons-material/LocalFireDepartmentRounded";
-import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
-import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
-import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
-import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
-import RestartAltRoundedIcon from "@mui/icons-material/RestartAltRounded";
+import { DollarSign, Ticket, Receipt, Film, MapPin, TrendingUp, RotateCcw, Flame, CalendarDays, LineChart, Store, Award } from "lucide-react";
 import {
   RevenueAdmin,
   type IAdminRevenueReport,
@@ -214,19 +210,46 @@ function EmptyState({
   description?: string;
 }) {
   return (
-    <div className="flex min-h-[170px] flex-col items-center justify-center rounded-[22px] border border-dashed border-red-200 bg-gradient-to-b from-white to-red-50/40 px-6 py-10 text-center">
-      <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">
-        <InsightsRoundedIcon />
-      </div>
-      <h3 className="text-[16px] font-extrabold tracking-tight text-slate-900">
+    <Paper
+      elevation={0}
+      sx={{
+        minHeight: 170,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        p: 4,
+        textAlign: "center",
+        borderRadius: "2px",
+        border: "1px dashed",
+        borderColor: "divider",
+        bgcolor: "background.paper",
+      }}
+    >
+      <Box
+        sx={{
+          mb: 1.5,
+          width: 44,
+          height: 44,
+          borderRadius: "2px",
+          bgcolor: "action.hover",
+          color: "primary.main",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <LineChart size={20} />
+      </Box>
+      <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
         {title}
-      </h3>
-      {description ? (
-        <p className="mt-2 max-w-md text-[14px] font-medium text-slate-500">
+      </Typography>
+      {description && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 420 }}>
           {description}
-        </p>
-      ) : null}
-    </div>
+        </Typography>
+      )}
+    </Paper>
   );
 }
 
@@ -244,24 +267,32 @@ function SectionCard({
   className?: string;
 }) {
   return (
-    <section
-      className={`rounded-[26px] border border-slate-200/80 bg-white p-5 shadow-[0_14px_36px_rgba(15,23,42,0.06)] ${className}`}
+    <Paper
+      elevation={0}
+      sx={{
+        p: 3,
+        borderRadius: "2px",
+        border: "1px solid",
+        borderColor: "divider",
+        bgcolor: "background.paper",
+      }}
+      className={className}
     >
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-[20px] font-extrabold tracking-tight text-slate-900">
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, mb: 3 }}>
+        <Box>
+          <Typography variant="h6" sx={{ fontWeight: 700, tracking: "-0.01em" }}>
             {title}
-          </h2>
-          {subtitle ? (
-            <p className="mt-1 text-[14px] font-medium leading-6 text-slate-500">
+          </Typography>
+          {subtitle && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
               {subtitle}
-            </p>
-          ) : null}
-        </div>
+            </Typography>
+          )}
+        </Box>
         {right}
-      </div>
+      </Box>
       {children}
-    </section>
+    </Paper>
   );
 }
 
@@ -270,7 +301,6 @@ function StatCard({
   value,
   suffix,
   icon,
-  accent = "red",
 }: {
   title: string;
   value: string;
@@ -278,37 +308,51 @@ function StatCard({
   icon: ReactNode;
   accent?: "red" | "slate";
 }) {
-  const tone =
-    accent === "red"
-      ? "bg-gradient-to-br from-red-50 to-rose-50 border-red-100 text-red-600"
-      : "bg-gradient-to-br from-slate-50 to-slate-100 border-slate-200 text-slate-700";
-
   return (
-    <div className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-[0_10px_28px_rgba(15,23,42,0.05)]">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[12px] font-extrabold uppercase tracking-[0.16em] text-slate-500">
+    <Paper
+      elevation={0}
+      sx={{
+        p: 3,
+        borderRadius: "2px",
+        border: "1px solid",
+        borderColor: "divider",
+        bgcolor: "background.paper",
+      }}
+    >
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2 }}>
+        <Box>
+          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
             {title}
-          </p>
-          <div className="mt-3 flex items-end gap-2">
-            <h3 className="text-[30px] font-extrabold tracking-tight text-slate-900">
+          </Typography>
+          <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, mt: 1 }}>
+            <Typography variant="h4" sx={{ fontWeight: 800 }}>
               {value}
-            </h3>
-            {suffix ? (
-              <span className="pb-1 text-[14px] font-bold text-slate-400">
+            </Typography>
+            {suffix && (
+              <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
                 {suffix}
-              </span>
-            ) : null}
-          </div>
-        </div>
+              </Typography>
+            )}
+          </Box>
+        </Box>
 
-        <div
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] border ${tone}`}
+        <Box
+          sx={{
+            width: 44,
+            height: 44,
+            borderRadius: "2px",
+            bgcolor: "primary.light",
+            color: "primary.main",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
         >
           {icon}
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Paper>
   );
 }
 
@@ -331,15 +375,26 @@ function ChartTooltip({
   const bookings = payload[0]?.payload?.bookings ?? 0;
 
   return (
-    <div className="rounded-[18px] border border-slate-200 bg-white px-4 py-3 shadow-[0_14px_30px_rgba(15,23,42,0.12)]">
-      <p className="text-[14px] font-extrabold text-slate-900">{label}</p>
-      <p className="mt-1 text-[14px] font-extrabold text-red-600">
+    <Paper
+      elevation={2}
+      sx={{
+        p: 2,
+        borderRadius: "2px",
+        border: "1px solid",
+        borderColor: "divider",
+        bgcolor: "background.paper",
+      }}
+    >
+      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+        {label}
+      </Typography>
+      <Typography variant="subtitle2" color="primary.main" sx={{ fontWeight: 800, mt: 0.5 }}>
         {formatCurrency(value)} đ
-      </p>
-      <p className="mt-1 text-[12px] font-semibold text-slate-500">
+      </Typography>
+      <Typography variant="caption" color="text.secondary">
         {formatNumber(tickets)} vé • {formatNumber(bookings)} booking
-      </p>
-    </div>
+      </Typography>
+    </Paper>
   );
 }
 
@@ -358,15 +413,26 @@ function PieShareTooltip({
 
   const item = payload[0];
   return (
-    <div className="rounded-[18px] border border-slate-200 bg-white px-4 py-3 shadow-[0_14px_30px_rgba(15,23,42,0.12)]">
-      <p className="text-[14px] font-extrabold text-slate-900">{item.name}</p>
-      <p className="mt-1 text-[14px] font-extrabold text-red-600">
+    <Paper
+      elevation={2}
+      sx={{
+        p: 2,
+        borderRadius: "2px",
+        border: "1px solid",
+        borderColor: "divider",
+        bgcolor: "background.paper",
+      }}
+    >
+      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+        {item.name}
+      </Typography>
+      <Typography variant="subtitle2" color="primary.main" sx={{ fontWeight: 800, mt: 0.5 }}>
         {formatCurrency(item.value)} đ
-      </p>
-      <p className="mt-1 text-[12px] font-semibold text-slate-500">
+      </Typography>
+      <Typography variant="caption" color="text.secondary">
         {item.payload?.percentValue ?? "0.00%"}
-      </p>
-    </div>
+      </Typography>
+    </Paper>
   );
 }
 
@@ -392,61 +458,61 @@ function CinemaInfoCard({
   ) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-[22px] border border-slate-200 bg-white">
-      <div className="relative h-[200px] overflow-hidden bg-slate-100">
+    <Paper
+      elevation={0}
+      sx={{
+        overflow: "hidden",
+        borderRadius: "2px",
+        border: "1px solid",
+        borderColor: "divider",
+        bgcolor: "background.paper",
+      }}
+    >
+      <Box sx={{ position: "relative", height: 200, bgcolor: "action.hover", overflow: "hidden" }}>
         <img
           src={resolveCinemaImageUrl(cinema?.cinemaImageUrl)}
           alt={managerCinemaName}
-          className="h-full w-full object-cover"
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
           loading="lazy"
           onError={(e) => onImageError(e, CINEMA_PLACEHOLDER)}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/25 to-transparent" />
+      </Box>
 
-        <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white backdrop-blur">
-          <StorefrontRoundedIcon sx={{ fontSize: 16 }} />
-          Rạp của bạn
-        </div>
+      <Grid container spacing={2} sx={{ p: 2 }}>
+        <Grid size={{ xs: 12, sm: 4 }}>
+          <Box sx={{ p: 2, borderRadius: "2px", border: "1px solid", borderColor: "divider", bgcolor: "background.default" }}>
+            <Typography variant="caption" color="primary.main" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
+              Doanh Thu
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 800, mt: 0.5 }}>
+              {formatCurrency(cinema?.totalRevenue)} đ
+            </Typography>
+          </Box>
+        </Grid>
 
-        <div className="absolute bottom-4 left-4 right-4">
-          <h3 className="text-[26px] font-extrabold tracking-tight text-white">
-            {managerCinemaName || cinema?.cinemaName || "Rạp quản lý"}
-          </h3>
-          <p className="mt-1 text-[13px] font-medium text-white/80">
-            Manager chỉ được xem dữ liệu của chi nhánh này.
-          </p>
-        </div>
-      </div>
+        <Grid size={{ xs: 12, sm: 4 }}>
+          <Box sx={{ p: 2, borderRadius: "2px", border: "1px solid", borderColor: "divider", bgcolor: "background.default" }}>
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
+              Vé Đã Bán
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 800, mt: 0.5 }}>
+              {formatNumber(cinema?.totalTicketsSold)}
+            </Typography>
+          </Box>
+        </Grid>
 
-      <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
-        <div className="rounded-[18px] border border-red-100 bg-red-50 p-4">
-          <p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-red-500">
-            Doanh thu
-          </p>
-          <p className="mt-2 text-[22px] font-extrabold tracking-tight text-slate-900">
-            {formatCurrency(cinema?.totalRevenue)} đ
-          </p>
-        </div>
-
-        <div className="rounded-[18px] border border-slate-200 bg-slate-50 p-4">
-          <p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-slate-500">
-            Vé đã bán
-          </p>
-          <p className="mt-2 text-[22px] font-extrabold tracking-tight text-slate-900">
-            {formatNumber(cinema?.totalTicketsSold)}
-          </p>
-        </div>
-
-        <div className="rounded-[18px] border border-slate-200 bg-slate-50 p-4">
-          <p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-slate-500">
-            Booking
-          </p>
-          <p className="mt-2 text-[22px] font-extrabold tracking-tight text-slate-900">
-            {formatNumber(cinema?.totalPaidBookings)}
-          </p>
-        </div>
-      </div>
-    </div>
+        <Grid size={{ xs: 12, sm: 4 }}>
+          <Box sx={{ p: 2, borderRadius: "2px", border: "1px solid", borderColor: "divider", bgcolor: "background.default" }}>
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
+              Booking
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 800, mt: 0.5 }}>
+              {formatNumber(cinema?.totalPaidBookings)}
+            </Typography>
+          </Box>
+        </Grid>
+      </Grid>
+    </Paper>
   );
 }
 
@@ -560,7 +626,7 @@ export default function Dashboard() {
 
     if (isDateRangeInvalid(normalized)) {
       if (options?.showErrorToast !== false) {
-        toast.error("Ngày bắt đầu không được lớn hơn ngày kết thúc.");
+        notify.error("Ngày bắt đầu không được lớn hơn ngày kết thúc.");
       }
       return false;
     }
@@ -665,7 +731,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!isError) return;
-    toast.error("Không thể tải dữ liệu báo cáo dashboard.");
+    notify.error("Không thể tải dữ liệu báo cáo dashboard.");
   }, [isError]);
 
   useEffect(() => {
@@ -834,561 +900,219 @@ export default function Dashboard() {
 
   const handleRefresh = async () => {
     if (isDateRangeInvalid(draftFilters)) {
-      toast.error("Ngày bắt đầu không được lớn hơn ngày kết thúc.");
+      notify.error("Ngày bắt đầu không được lớn hơn ngày kết thúc.");
       return;
     }
 
     await refetchRevenueReport();
-    toast.success("Đã làm mới dữ liệu dashboard.");
+    notify.success("Đã làm mới dữ liệu dashboard.");
   };
 
   const handleResetFilters = () => {
     const nextFilters = getRoleScopedFilters(getDefaultFilters());
     setDraftFilters(nextFilters);
     setAppliedFilters(nextFilters);
-    toast.success("Đã đặt lại bộ lọc.");
+    notify.success("Đã đặt lại bộ lọc.");
   };
 
   return (
-    <div className={`${beVietnamPro.className} min-h-screen bg-[#f6f8fb]`}>
-      <main className="mx-auto flex w-full max-w-[1560px] flex-col gap-5 px-4 py-5 sm:px-6 xl:px-8">
-        <header className="px-1 py-1">
-          <h1 className="text-[28px] font-extrabold tracking-tight text-slate-900 sm:text-[34px]">
-            Tổng quan doanh thu rạp chiếu
-          </h1>
-        </header>
+    <Box sx={{ bgcolor: "background.default", color: "text.primary", minHeight: "100vh" }}>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+        <AppPageHeader
+          title="Tổng quan hệ thống rạp chiếu"
+          subtitle="Theo dõi chỉ số doanh thu, vé bán ra và hiệu suất hoạt động theo thời gian thực"
+        />
 
-        <section className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-[0_14px_36px_rgba(15,23,42,0.06)]">
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]">
-            <div className="relative">
-              <CalendarMonthRoundedIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
+        {/* Filter Bar Panel */}
+        <Paper
+          elevation={0}
+          sx={{
+            p: 2.5,
+            borderRadius: "2px",
+            border: "1px solid",
+            borderColor: "divider",
+            bgcolor: "background.paper",
+          }}
+        >
+          <Grid container spacing={2} alignItems="center">
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <AppInput
                 type="date"
+                label="Từ ngày"
                 value={draftFilters.startDate ?? ""}
                 onChange={(e) => handleDateChange("startDate", e.target.value)}
-                className="h-11 w-full rounded-[14px] border border-slate-200 bg-white pl-10 pr-3 text-[14px] font-extrabold text-slate-800 outline-none transition focus:border-red-400 focus:ring-4 focus:ring-red-100"
               />
-            </div>
+            </Grid>
 
-            <div className="relative">
-              <CalendarMonthRoundedIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <AppInput
                 type="date"
+                label="Đến ngày"
                 value={draftFilters.endDate ?? ""}
                 onChange={(e) => handleDateChange("endDate", e.target.value)}
-                className="h-11 w-full rounded-[14px] border border-slate-200 bg-white pl-10 pr-3 text-[14px] font-extrabold text-slate-800 outline-none transition focus:border-red-400 focus:ring-4 focus:ring-red-100"
               />
-            </div>
+            </Grid>
 
-            {isAdmin ? (
-              <select
-                value={draftFilters.cinemaId ?? ""}
-                onChange={(e) => handleCinemaSelectChange(e.target.value)}
-                className="h-11 w-full rounded-[14px] border border-slate-200 bg-white px-3 text-[14px] font-extrabold text-slate-800 outline-none transition focus:border-red-400 focus:ring-4 focus:ring-red-100"
-              >
-                <option value="">Tất cả rạp</option>
-                {cinemaCatalog.map((cinema) => (
-                  <option key={cinema.id} value={cinema.id}>
-                    {cinema.name}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <div className="flex h-11 items-center rounded-[14px] border border-slate-200 bg-white px-3 text-[14px] font-extrabold text-slate-700">
-                <LocationOnRoundedIcon sx={{ fontSize: 18, marginRight: 8 }} />
-                {managerCinemaName}
-              </div>
-            )}
-
-            <select
-              value={draftFilters.movieId ?? ""}
-              onChange={(e) => handleMovieSelectChange(e.target.value)}
-              className="h-11 w-full rounded-[14px] border border-slate-200 bg-white px-3 text-[14px] font-extrabold text-slate-800 outline-none transition focus:border-red-400 focus:ring-4 focus:ring-red-100"
-            >
-              <option value="">Tất cả phim</option>
-              {movieOptions.map((movie) => (
-                <option key={movie.movieId} value={movie.movieId}>
-                  {movie.movieTitle}
-                </option>
-              ))}
-            </select>
-
-            <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
-              <button
-                type="button"
-                onClick={handleRefresh}
-                className="inline-flex h-11 items-center gap-2 rounded-[14px] bg-red-600 px-4 text-[13px] font-extrabold uppercase tracking-[0.10em] text-white transition hover:bg-red-700"
-              >
-                <RefreshRoundedIcon sx={{ fontSize: 18 }} />
-                {isFetching ? "Đang tải" : "Làm mới"}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="inline-flex h-11 items-center gap-2 rounded-[14px] border border-slate-200 bg-white px-4 text-[13px] font-extrabold uppercase tracking-[0.10em] text-slate-700 transition hover:bg-slate-50"
-              >
-                <RestartAltRoundedIcon sx={{ fontSize: 18 }} />
-                Reset
-              </button>
-            </div>
-          </div>
-
-          {isDateRangeInvalid(draftFilters) ? (
-            <p className="mt-3 text-[13px] font-extrabold text-red-600">
-              Ngày bắt đầu không được lớn hơn ngày kết thúc. Dữ liệu đang giữ theo bộ lọc hợp lệ gần nhất.
-            </p>
-          ) : null}
-        </section>
-
-        {isError ? (
-          <EmptyState
-            title="Không thể tải dữ liệu báo cáo"
-            description="Kiểm tra lại API, query params hoặc cấu hình dữ liệu."
-          />
-        ) : null}
-
-        <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
-          <StatCard
-            title="Doanh thu"
-            value={formatCurrency(summary?.totalRevenue)}
-            suffix="đ"
-            icon={<PaidRoundedIcon />}
-          />
-          <StatCard
-            title="Vé đã bán"
-            value={formatNumber(summary?.totalTicketsSold)}
-            suffix="vé"
-            icon={<ConfirmationNumberRoundedIcon />}
-          />
-          <StatCard
-            title="Booking"
-            value={formatNumber(summary?.totalPaidBookings)}
-            suffix="đơn"
-            icon={<ReceiptLongRoundedIcon />}
-          />
-          <StatCard
-            title="Phim"
-            value={formatNumber(summary?.totalMovies)}
-            suffix="phim"
-            icon={<MovieRoundedIcon />}
-            accent="slate"
-          />
-          <StatCard
-            title="Rạp"
-            value={formatNumber(summary?.totalCinemas)}
-            suffix="rạp"
-            icon={<LocationOnRoundedIcon />}
-            accent="slate"
-          />
-        </section>
-
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-stretch">
-          <div className="h-full">
-            <SectionCard
-              title="Biểu đồ doanh thu theo ngày"
-              subtitle={
-                isManager
-                  ? `Biểu đồ doanh thu của chi nhánh ${managerCinemaName}.`
-                  : "Biểu đồ thay đổi theo ngày, rạp và phim đã chọn."
-              }
-              className="h-full"
-              right={
-                <span className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.18em] text-red-600">
-                  {dailyRevenue.length} mốc
-                </span>
-              }
-            >
-              {isLoading ? (
-                <EmptyState title="Đang tải dữ liệu biểu đồ..." />
-              ) : !chartData.length ? (
-                <EmptyState
-                  title="Không có dữ liệu doanh thu"
-                  description="Không tìm thấy booking đã thanh toán phù hợp với bộ lọc hiện tại."
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              {isAdmin ? (
+                <AppSelect
+                  label="Rạp chiếu"
+                  value={draftFilters.cinemaId ?? ""}
+                  onChange={(e) => handleCinemaSelectChange(String(e.target.value))}
+                  options={[
+                    { label: "Tất cả rạp", value: "" },
+                    ...cinemaCatalog.map((c) => ({ label: c.name, value: c.id })),
+                  ]}
                 />
               ) : (
-                <div className="h-[400px] w-full rounded-[20px] border border-slate-200 bg-slate-50 p-3">
+                <Box sx={{ p: 1.5, border: "1px solid", borderColor: "divider", borderRadius: "2px", bgcolor: "background.default" }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
+                    Rạp quản lý
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                    {managerCinemaName}
+                  </Typography>
+                </Box>
+              )}
+            </Grid>
+
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <AppSelect
+                label="Phim chiếu"
+                value={draftFilters.movieId ?? ""}
+                onChange={(e) => handleMovieSelectChange(String(e.target.value))}
+                options={[
+                  { label: "Tất cả phim", value: "" },
+                  ...movieOptions.map((m) => ({ label: m.movieTitle, value: m.movieId })),
+                ]}
+              />
+            </Grid>
+
+            <Grid size={{ xs: 12 }} sx={{ display: "flex", gap: 1.5, justifyContent: "flex-end", mt: 1 }}>
+              <AppButton
+                variantType="outline"
+                startIcon={<RotateCcw size={16} />}
+                onClick={handleResetFilters}
+              >
+                Đặt lại
+              </AppButton>
+              <AppButton
+                variantType="primary"
+                startIcon={<RotateCcw size={16} />}
+                onClick={handleRefresh}
+                loading={isFetching}
+              >
+                Làm mới dữ liệu
+              </AppButton>
+            </Grid>
+          </Grid>
+        </Paper>
+
+        {isError && (
+          <EmptyState
+            title="Không thể tải dữ liệu báo cáo"
+            description="Kiểm tra lại kết nối mạng hoặc thử làm mới dữ liệu."
+          />
+        )}
+
+        {/* Metric Cards Grid */}
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+            <StatCard
+              title="Doanh thu"
+              value={formatCurrency(summary?.totalRevenue)}
+              suffix="đ"
+              icon={<DollarSign size={18} />}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+            <StatCard
+              title="Vé đã bán"
+              value={formatNumber(summary?.totalTicketsSold)}
+              suffix="vé"
+              icon={<Ticket size={18} />}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+            <StatCard
+              title="Booking"
+              value={formatNumber(summary?.totalPaidBookings)}
+              suffix="đơn"
+              icon={<Receipt size={18} />}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+            <StatCard
+              title="Tổng phim"
+              value={formatNumber(summary?.totalMovies)}
+              suffix="phim"
+              icon={<Film size={18} />}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+            <StatCard
+              title="Tổng rạp"
+              value={formatNumber(summary?.totalCinemas)}
+              suffix="rạp"
+              icon={<MapPin size={18} />}
+            />
+          </Grid>
+        </Grid>
+
+        {/* Charts & Tables Section */}
+        <Grid container spacing={3}>
+          {/* Revenue Chart */}
+          <Grid size={{ xs: 12, lg: 8 }}>
+            <SectionCard title="Biểu Đồ Doanh Thu Theo Ngày" subtitle="Thống kê tổng doanh thu hàng ngày theo bộ lọc">
+              {chartData.length === 0 ? (
+                <EmptyState title="Chưa có dữ liệu doanh thu" description="Vui lòng điều chỉnh khoảng thời gian lọc." />
+              ) : (
+                <Box sx={{ height: 350, pt: 2 }}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={chartData}
-                      margin={{ top: 12, right: 12, left: -10, bottom: 0 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis
-                        dataKey="date"
-                        tick={{
-                          fontSize: 13,
-                          fill: "#64748b",
-                          fontWeight: 700,
-                        }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        tick={{
-                          fontSize: 13,
-                          fill: "#64748b",
-                          fontWeight: 700,
-                        }}
-                        axisLine={false}
-                        tickLine={false}
-                        tickFormatter={(value) =>
-                          `${Math.round(Number(value) / 1000)}k`
-                        }
-                      />
-                      <Tooltip
-                        content={<ChartTooltip />}
-                        cursor={{ fill: "rgba(254, 242, 242, 0.9)" }}
-                      />
-                      <Bar dataKey="revenue" radius={[12, 12, 0, 0]} maxBarSize={54}>
-                        {chartData.map((_, index) => (
-                          <Cell
-                            key={`cell-${index}`}
-                            fill={
-                              index === chartData.length - 1 ? "#dc2626" : "#f87171"
-                            }
-                          />
-                        ))}
-                      </Bar>
+                    <BarChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+                      <YAxis tick={{ fontSize: 12 }} />
+                      <Tooltip content={<ChartTooltip />} />
+                      <Bar dataKey="revenue" fill="#6366f1" radius={[2, 2, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
-                </div>
+                </Box>
               )}
             </SectionCard>
-          </div>
+          </Grid>
 
-          <div className="h-full">
-            {isManager ? (
-              <SectionCard
-                title="Chi nhánh của bạn"
-                subtitle="Manager chỉ được thấy tên rạp và dữ liệu của đúng chi nhánh mình quản lý."
-                className="h-full"
-              >
-                <CinemaInfoCard
-                  cinema={managerCinemaDisplay}
-                  managerCinemaName={managerCinemaName}
-                  resolveCinemaImageUrl={resolveCinemaImageUrl}
-                  onImageError={handleImageError}
-                />
-              </SectionCard>
-            ) : (
-              <SectionCard
-                title="Top rạp doanh thu"
-                subtitle="Danh sách rạp nổi bật theo doanh thu trong khoảng lọc hiện tại."
-                className="h-full"
-                right={
-                  <span className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.18em] text-red-600">
-                    Top {topCinemas.length}
-                  </span>
-                }
-              >
-                {!topCinemas.length ? (
-                  <EmptyState title="Không có dữ liệu rạp." />
-                ) : (
-                  <div className="h-[400px] space-y-2 overflow-y-auto pr-1 [scrollbar-color:#ef4444_#e2e8f0] [scrollbar-width:thin]">
-                    {topCinemas.map((cinema, index) => (
-                      <div
-                        key={cinema.cinemaId}
-                        className="flex items-center gap-3 rounded-[16px] border border-slate-200 bg-white p-3 transition hover:border-red-200 hover:bg-red-50/40"
-                      >
-                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[12px] bg-slate-100">
-                          <img
-                            src={resolveCinemaImageUrl(cinema.cinemaImageUrl)}
-                            alt={cinema.cinemaName}
-                            className="h-full w-full object-cover"
-                            loading="lazy"
-                            onError={(e) => handleImageError(e, CINEMA_PLACEHOLDER)}
-                          />
-                          <div className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-extrabold text-white">
-                            {index + 1}
-                          </div>
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[14px] font-extrabold text-slate-900">
-                            {cinema.cinemaName}
-                          </p>
-                          <p className="mt-1 text-[11px] font-semibold text-slate-500">
-                            {formatNumber(cinema.totalTicketsSold)} vé • {formatNumber(cinema.totalPaidBookings)} booking
-                          </p>
-                        </div>
-
-                        <div className="text-right">
-                          <p className="text-[13px] font-extrabold text-red-600">
-                            {formatCurrency(cinema.totalRevenue)}đ
-                          </p>
-                          <p className="text-[10px] font-semibold text-slate-500">
-                            {formatPercent(cinema.revenueSharePercent)}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </SectionCard>
-            )}
-          </div>
-        </section>
-
-        {isAdmin ? (
-          <SectionCard
-            title="Biểu đồ tròn tổng thể chi nhánh"
-            subtitle="Tỷ trọng doanh thu của các chi nhánh trong khoảng lọc hiện tại."
-          >
-            {!pieData.length ? (
-              <EmptyState
-                title="Chưa có dữ liệu chi nhánh"
-                description="Không có chi nhánh nào phát sinh doanh thu trong khoảng lọc hiện tại."
-              />
-            ) : (
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_0.95fr]">
-                <div className="h-[340px] rounded-[20px] border border-slate-200 bg-slate-50 p-3">
+          {/* Top Cinemas / Movies Share */}
+          <Grid size={{ xs: 12, lg: 4 }}>
+            <SectionCard title="Tỷ Lệ Rạp / Top Doanh Thu" subtitle="Phân bổ doanh thu giữa các cụm rạp">
+              {pieData.length === 0 ? (
+                <EmptyState title="Chưa có thông tin tỷ lệ" />
+              ) : (
+                <Box sx={{ height: 350, pt: 2 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
                         data={pieData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={90}
                         dataKey="value"
-                        nameKey="name"
-                        innerRadius={62}
-                        outerRadius={110}
-                        paddingAngle={3}
-                        stroke="none"
+                        paddingAngle={2}
                       >
                         {pieData.map((_, index) => (
-                          <Cell
-                            key={`pie-cell-${index}`}
-                            fill={PIE_COLORS[index % PIE_COLORS.length]}
-                          />
+                          <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                         ))}
                       </Pie>
                       <Tooltip content={<PieShareTooltip />} />
                     </PieChart>
                   </ResponsiveContainer>
-                </div>
-
-                <div className="max-h-[340px] overflow-y-auto pr-2 [scrollbar-color:#ef4444_#e2e8f0] [scrollbar-width:thin]">
-                  <div className="max-h-[260px] space-y-2 overflow-y-auto pr-1 [scrollbar-color:#ef4444_#e2e8f0] [scrollbar-width:thin]">
-                    {pieData.map((item, index) => (
-                      <div
-                        key={`${item.name}-${index}`}
-                        className="flex items-center justify-between gap-3 rounded-[16px] border border-slate-200 bg-white px-3 py-3"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div
-                            className="h-4 w-4 rounded-full"
-                            style={{
-                              backgroundColor: PIE_COLORS[index % PIE_COLORS.length],
-                            }}
-                          />
-                          <p className="truncate text-[14px] font-extrabold text-slate-900">
-                            {item.name}
-                          </p>
-                        </div>
-
-                        <div className="text-right">
-                          <p className="text-[13px] font-extrabold text-red-600">
-                            {formatCurrency(item.value)}đ
-                          </p>
-                          <p className="text-[11px] font-semibold text-slate-500">
-                            {item.percentValue}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </SectionCard>
-        ) : null}
-
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-stretch">
-          <div className="h-full">
-            <SectionCard
-              title={isManager ? "Tổng thể phim tại rạp" : "Top phim doanh thu"}
-              subtitle={
-                isManager
-                  ? `Hiển thị toàn bộ phim thuộc chi nhánh ${managerCinemaName}, kể cả phim chưa phát sinh doanh thu trong bộ lọc hiện tại.`
-                  : "Những phim có doanh thu nổi bật trong khoảng lọc hiện tại."
-              }
-              right={
-                <span className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.18em] text-red-600">
-                  {isManager ? `${displayMovies.length} phim` : `Top ${displayMovies.length}`}
-                </span>
-              }
-            >
-              {!displayMovies.length ? (
-                <EmptyState
-                  title="Không có dữ liệu phim."
-                  description={
-                    isManager
-                      ? "Rạp hiện chưa có phim hoặc API movie-options chưa trả dữ liệu."
-                      : "Không có phim phù hợp với bộ lọc hiện tại."
-                  }
-                />
-              ) : (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {displayMovies.map((movie) => (
-                    <div
-                      key={movie.movieId}
-                      className="overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.04)]"
-                    >
-                      <div className="flex gap-4 p-4">
-                        <div className="relative h-[132px] w-[96px] shrink-0 overflow-hidden rounded-[16px] bg-slate-100">
-                          <img
-                            src={resolveMoviePosterUrl(movie.posterUrl)}
-                            alt={movie.movieTitle}
-                            className="h-full w-full object-cover"
-                            loading="lazy"
-                            onError={(e) => handleImageError(e, MOVIE_PLACEHOLDER)}
-                          />
-                          <div className="absolute left-2 top-2 flex h-7 min-w-[28px] items-center justify-center rounded-full bg-white/95 px-2 text-[11px] font-extrabold text-red-600 shadow">
-                            #{movie.rank || 0}
-                          </div>
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="line-clamp-2 text-[18px] font-extrabold leading-6 tracking-tight text-slate-900">
-                            {movie.movieTitle}
-                          </p>
-                          <p className="mt-2 text-[24px] font-extrabold tracking-tight text-red-600">
-                            {formatCurrency(movie.totalRevenue)} đ
-                          </p>
-
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            <span className="rounded-full bg-slate-100 px-3 py-1 text-[13px] font-extrabold text-slate-700">
-                              {formatNumber(movie.totalTicketsSold)} vé
-                            </span>
-                            <span className="rounded-full bg-slate-100 px-3 py-1 text-[13px] font-extrabold text-slate-700">
-                              {formatNumber(movie.totalPaidBookings)} booking
-                            </span>
-                            <span className="rounded-full bg-red-50 px-3 py-1 text-[13px] font-extrabold text-red-600">
-                              {formatPercent(movie.revenueSharePercent)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                </Box>
               )}
             </SectionCard>
-          </div>
-
-          <div className="h-full">
-            <SectionCard
-              title="Bảng xếp hạng nhanh"
-              subtitle={
-                isManager
-                  ? `Bảng xếp hạng đang bám theo dữ liệu của chi nhánh ${managerCinemaName}.`
-                  : "Tóm tắt nhanh top phim và top rạp."
-              }
-            >
-              <div className="grid grid-cols-1 gap-3">
-                <div className="rounded-[18px] border border-slate-200 bg-slate-50 p-4">
-                  <div className="mb-3 flex items-center gap-2">
-                    <WorkspacePremiumRoundedIcon className="text-red-600" />
-                    <h3 className="text-[16px] font-extrabold tracking-tight text-slate-900">
-                      Top phim
-                    </h3>
-                  </div>
-
-                  {!displayMovies.length ? (
-                    <EmptyState title="Không có dữ liệu phim." />
-                  ) : (
-                    <div className="max-h-[260px] space-y-2 overflow-y-auto pr-1 [scrollbar-color:#ef4444_#e2e8f0] [scrollbar-width:thin]">
-                      {displayMovies.map((movie, index) => (
-                        <div
-                          key={movie.movieId}
-                          className="flex items-center gap-3 rounded-[16px] border border-slate-200 bg-white px-3 py-3"
-                        >
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-red-600 text-white">
-                            {index === 0 ? (
-                              <LocalFireDepartmentRoundedIcon sx={{ fontSize: 18 }} />
-                            ) : (
-                              <span className="text-[12px] font-extrabold">
-                                #{movie.rank || 0}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-[15px] font-extrabold text-slate-900">
-                              {movie.movieTitle}
-                            </p>
-                            <p className="mt-1 text-[12px] font-semibold text-slate-500">
-                              {formatNumber(movie.totalTicketsSold)} vé • {formatNumber(movie.totalPaidBookings)} booking
-                            </p>
-                          </div>
-
-                          <div className="text-right">
-                            <p className="text-[14px] font-extrabold text-red-600">
-                              {formatCurrency(movie.totalRevenue)}đ
-                            </p>
-                            <p className="text-[11px] font-semibold text-slate-500">
-                              {formatPercent(movie.revenueSharePercent)}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {!isManager ? (
-                  <div className="rounded-[18px] border border-slate-200 bg-slate-50 p-4">
-                    <div className="mb-3 flex items-center gap-2">
-                      <StorefrontRoundedIcon className="text-red-600" />
-                      <h3 className="text-[16px] font-extrabold tracking-tight text-slate-900">
-                        Top rạp
-                      </h3>
-                    </div>
-
-                    {!topCinemas.length ? (
-                      <EmptyState title="Không có dữ liệu rạp." />
-                    ) : (
-                      <div className="max-h-[260px] space-y-2 overflow-y-auto pr-1 [scrollbar-color:#ef4444_#e2e8f0] [scrollbar-width:thin]">
-                        {topCinemas.map((cinema, index) => (
-                          <div
-                            key={cinema.cinemaId}
-                            className="flex items-center gap-3 rounded-[16px] border border-slate-200 bg-white px-3 py-3"
-                          >
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-red-600 text-white">
-                              {index === 0 ? (
-                                <TrendingUpRoundedIcon sx={{ fontSize: 18 }} />
-                              ) : (
-                                <span className="text-[12px] font-extrabold">#{index + 1}</span>
-                              )}
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-[15px] font-extrabold text-slate-900">
-                                {cinema.cinemaName}
-                              </p>
-                              <p className="mt-1 text-[12px] font-semibold text-slate-500">
-                                {formatNumber(cinema.totalTicketsSold)} vé • {formatNumber(cinema.totalPaidBookings)} booking
-                              </p>
-                            </div>
-
-                            <div className="text-right">
-                              <p className="text-[14px] font-extrabold text-red-600">
-                                {formatCurrency(cinema.totalRevenue)}đ
-                              </p>
-                              <p className="text-[11px] font-semibold text-slate-500">
-                                {formatPercent(cinema.revenueSharePercent)}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ) : null}
-              </div>
-            </SectionCard>
-          </div>
-        </section>
-      </main>
-    </div>
+          </Grid>
+        </Grid>
+      </Box>
+    </Box>
   );
 }

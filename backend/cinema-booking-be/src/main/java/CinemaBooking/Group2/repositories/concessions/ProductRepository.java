@@ -1,6 +1,5 @@
 package CinemaBooking.Group2.repositories.concessions;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -8,10 +7,12 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-import javax.sql.DataSource;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import CinemaBooking.Group2.models.Product;
@@ -21,36 +22,22 @@ import CinemaBooking.Group2.ultis.StringValue;
 @Repository
 public class ProductRepository implements Icrud<Product> {
 
-    private final DataSource dataSource;
+    private final JdbcTemplate db;
 
-    @Autowired
-    public ProductRepository(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public ProductRepository(JdbcTemplate db) {
+        this.db = db;
     }
 
-    @Override
-    public List<Product> getAll() {
+        public List<Product> getAll() {
         String sql =
             "SELECT id, name, description, price, image_url, stock, is_active, created_at " +
             "FROM " + StringValue.tbl_product + " " +
             "ORDER BY created_at DESC, id DESC";
 
-        List<Product> products = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                products.add(mapProduct(rs));
-            }
-
-            return products;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch products.", e);
-        }
+        return db.query(sql, (rs, rowNum) -> mapProduct(rs));
     }
 
+        @Override
     public List<Product> getAll(int page, int size) {
         if (page < 1) page = 1;
         if (size < 1) size = 10;
@@ -62,24 +49,7 @@ public class ProductRepository implements Icrud<Product> {
             "ORDER BY created_at DESC, id DESC " +
             "LIMIT ? OFFSET ?";
 
-        List<Product> products = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, size);
-            ps.setInt(2, offset);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    products.add(mapProduct(rs));
-                }
-            }
-
-            return products;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch paged products.", e);
-        }
+        return db.query(sql, (rs, rowNum) -> mapProduct(rs), size, offset);
     }
 
     public List<Product> getAllActive() {
@@ -89,59 +59,29 @@ public class ProductRepository implements Icrud<Product> {
             "WHERE is_active = 1 " +
             "ORDER BY created_at DESC, id DESC";
 
-        List<Product> products = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                products.add(mapProduct(rs));
-            }
-
-            return products;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch active products.", e);
-        }
+        return db.query(sql, (rs, rowNum) -> mapProduct(rs));
     }
 
     public long countActive() {
         String sql = "SELECT COUNT(*) AS total FROM " + StringValue.tbl_product + " WHERE is_active = 1";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            if (rs.next()) {
-                return rs.getLong("total");
-            }
-            return 0L;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to count active products.", e);
-        }
+        Long total = db.queryForObject(sql, Long.class);
+        return total != null ? total : 0L;
+    }
+    @Override
+    public Optional<Product> findById(int id) {
+        return Optional.ofNullable(findByIdValue(id));
     }
 
-    @Override
-    public Product findById(int id) {
+    private Product findByIdValue(int id) {
         String sql =
             "SELECT id, name, description, price, image_url, stock, is_active, created_at " +
             "FROM " + StringValue.tbl_product + " " +
             "WHERE id = ?";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return mapProduct(rs);
-                }
-            }
-
+        try {
+            return db.queryForObject(sql, (rs, rowNum) -> mapProduct(rs), id);
+        } catch (EmptyResultDataAccessException e) {
             return null;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch product by id.", e);
         }
     }
 
@@ -152,21 +92,16 @@ public class ProductRepository implements Icrud<Product> {
             "(name, description, price, image_url, stock, is_active, created_at) " +
             "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, product.getName());
-            ps.setString(2, product.getDescription());
-            ps.setBigDecimal(3, product.getPrice());
-            ps.setString(4, product.getImageUrl());
-            ps.setInt(5, product.getStock());
-            ps.setInt(6, product.getIsActive());
-            ps.setTimestamp(7, toTimestamp(product.getCreatedAt()));
-
-            return ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to create product.", e);
-        }
+        return db.update(
+            sql,
+            product.getName(),
+            product.getDescription(),
+            product.getPrice(),
+            product.getImageUrl(),
+            product.getStock(),
+            product.getIsActive(),
+            toTimestamp(product.getCreatedAt())
+        );
     }
 
     public int createReturningId(Product product) {
@@ -175,9 +110,9 @@ public class ProductRepository implements Icrud<Product> {
             "(name, description, price, image_url, stock, is_active, created_at) " +
             "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        int affectedRows = db.update(con -> {
+            PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, product.getName());
             ps.setString(2, product.getDescription());
             ps.setBigDecimal(3, product.getPrice());
@@ -185,22 +120,15 @@ public class ProductRepository implements Icrud<Product> {
             ps.setInt(5, product.getStock());
             ps.setInt(6, product.getIsActive());
             ps.setTimestamp(7, toTimestamp(product.getCreatedAt()));
+            return ps;
+        }, keyHolder);
 
-            int affectedRows = ps.executeUpdate();
-            if (affectedRows == 0) {
-                return 0;
-            }
-
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    return keys.getInt(1);
-                }
-            }
-
+        if (affectedRows == 0) {
             return 0;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to create product and return id.", e);
         }
+
+        Number key = keyHolder.getKey();
+        return key != null ? key.intValue() : 0;
     }
 
     @Override
@@ -214,81 +142,45 @@ public class ProductRepository implements Icrud<Product> {
             "stock = ?, is_active = ? " +
             "WHERE id = ?";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            int idx = 1;
-            ps.setString(idx++, product.getName());
-            ps.setString(idx++, product.getDescription());
-            ps.setBigDecimal(idx++, product.getPrice());
-
-            if (hasImage) {
-                ps.setString(idx++, product.getImageUrl());
-            }
-
-            ps.setInt(idx++, product.getStock());
-            ps.setInt(idx++, product.getIsActive());
-            ps.setInt(idx, product.getId());
-
-            return ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to update product.", e);
+        List<Object> params = new ArrayList<>();
+        params.add(product.getName());
+        params.add(product.getDescription());
+        params.add(product.getPrice());
+        if (hasImage) {
+            params.add(product.getImageUrl());
         }
+        params.add(product.getStock());
+        params.add(product.getIsActive());
+        params.add(product.getId());
+
+        return db.update(sql, params.toArray());
     }
 
     @Override
     public int delete(int id) {
         String sql = "DELETE FROM " + StringValue.tbl_product + " WHERE id = ?";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-            return ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to delete product.", e);
-        }
+        return db.update(sql, id);
     }
 
     public int changeActive(int id, int active) {
         String sql = "UPDATE " + StringValue.tbl_product + " SET is_active = ? WHERE id = ?";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, active);
-            ps.setInt(2, id);
-            return ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to change product active state.", e);
-        }
+        return db.update(sql, active, id);
     }
 
-    @Override
-    public List<Product> search(String key) {
+        public List<Product> search(String key) {
         String sql =
             "SELECT id, name, description, price, image_url, stock, is_active, created_at " +
             "FROM " + StringValue.tbl_product + " " +
             "WHERE name LIKE CONCAT('%', ?, '%') " +
             "ORDER BY created_at DESC, id DESC";
 
-        List<Product> products = new ArrayList<>();
+        String searchKey = key == null ? "" : key.trim();
+        return db.query(sql, (rs, rowNum) -> mapProduct(rs), searchKey);
+    }
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, key == null ? "" : key.trim());
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    products.add(mapProduct(rs));
-                }
-            }
-
-            return products;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to search products.", e);
-        }
+    @Override
+    public List<Product> search(String key, int limit, int offset) {
+        return search(key);
     }
 
     private Product mapProduct(ResultSet rs) throws SQLException {

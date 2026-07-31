@@ -36,34 +36,36 @@ export default function EditPostModal({ open, onClose, refetchPost, post }:
     })
 
     const { mutate: updatePost } = useUpdatePostMutation()
-    const onSubmit = async (data: PostFormData) => {
+    const onSubmit = async (data: any) => {
         const formData = new FormData();
-        Object.entries(data).forEach(([key, value]) => {
-            if (key === "posterFile" && value instanceof FileList && value.length > 0) {
-                formData.append("posterFile", value[0]);
-            } else if (key === "bannerFile" && value instanceof FileList && value.length > 0) {
-                formData.append("bannerFile", value[0]);
-            } else if (value !== undefined && value !== null) {
-                if (typeof value === "object") {
-                    formData.append(key, JSON.stringify(value));
-                } else {
-                    formData.append(key, String(value));
-                }
-            }
+        if (data.title) formData.append("title", String(data.title).trim());
+        if (data.slug) formData.append("slug", String(data.slug).trim());
+        if (data.excerpt) formData.append("excerpt", String(data.excerpt).trim());
+        if (data.content) formData.append("content", String(data.content));
+        if (data.category) formData.append("category", String(data.category));
+        formData.append("coverUrl", data.coverUrl || data.cover_url || "");
 
-        });
-        formData.delete("bannerUrl");
+        const isPublished = data.published === true || data.published === 1 || data.is_published === 1;
+        formData.append("published", isPublished ? "true" : "false");
+
+        if (data.publishedAt || data.published_at) {
+            formData.append("publishedAt", data.publishedAt || data.published_at);
+        }
+
+        if (data.bannerFile && data.bannerFile instanceof FileList && data.bannerFile.length > 0) {
+            formData.append("bannerFile", data.bannerFile[0]);
+        }
+
         updatePost({ id: post.id, payload: formData }, {
             onSuccess: () => {
                 onClose();
-                n.success("Success");
-                methods.reset;
+                n.success("Cập nhật bài viết thành công!");
                 refetchPost();
             },
             onError: (Error) => {
-                n.error(Error.message);
+                n.error(Error.message || "Cập nhật bài viết thất bại.");
             }
-        })
+        });
     }
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, fieldName: "bannerFile") => {
         const file = e.target.files?.[0];

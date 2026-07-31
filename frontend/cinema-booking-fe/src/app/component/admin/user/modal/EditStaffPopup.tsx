@@ -12,10 +12,7 @@ import {
   Divider,
   MenuItem,
 } from "@mui/material";
-import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
-import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
-import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
-import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import { Building2, BadgeCheck, ChevronLeft, Pencil } from "lucide-react";
 import { useForm, Controller } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 
@@ -275,7 +272,7 @@ export default function EditStaffPopup({
             flexShrink: 0,
           }}
         >
-          <StorefrontOutlinedIcon sx={{ fontSize: 24 }} />
+          <Building2 size={24} />
         </Box>
 
         <Box>
@@ -299,7 +296,7 @@ export default function EditStaffPopup({
             alignItems="center"
             sx={{ mt: 2.25, color: "#334155" }}
           >
-              <StorefrontOutlinedIcon sx={{ fontSize: 17 }} />
+              <Building2 size={17} />
               <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>
                 {currentCinemaName}
             </Typography>
@@ -344,7 +341,7 @@ export default function EditStaffPopup({
             flexShrink: 0,
           }}
         >
-          <BadgeOutlinedIcon sx={{ fontSize: 24 }} />
+          <BadgeCheck size={24} />
         </Box>
 
         <Box>
@@ -370,13 +367,13 @@ export default function EditStaffPopup({
             sx={{ mt: 2.25, color: "#334155" }}
           >
             <Stack direction="row" spacing={0.75} alignItems="center">
-              <StorefrontOutlinedIcon sx={{ fontSize: 17 }} />
+              <Building2 size={17} />
               <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>
                 Chọn rạp
               </Typography>
             </Stack>
             <Stack direction="row" spacing={0.75} alignItems="center">
-              <BadgeOutlinedIcon sx={{ fontSize: 17 }} />
+              <BadgeCheck size={17} />
               <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>
                 Chọn chức vụ
               </Typography>
@@ -513,7 +510,7 @@ export default function EditStaffPopup({
             {isAdmin && (
               <Button
                 onClick={() => setStep("selection")}
-                startIcon={<KeyboardArrowLeftRoundedIcon />}
+                startIcon={<ChevronLeft size={16} />}
                 sx={{
                   minWidth: "unset",
                   px: 1.25,
@@ -573,7 +570,7 @@ export default function EditStaffPopup({
             color: effectiveRoleType === "MANAGER" ? "#c81e1e" : "#2563eb",
           }}
         >
-          <EditOutlinedIcon />
+          <Pencil size={20} />
         </Box>
       </Box>
 

@@ -3,23 +3,29 @@ package CinemaBooking.Group2.mappers;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 
 import CinemaBooking.Group2.dtos.concession.ComboItemResponseDTO;
 import CinemaBooking.Group2.models.ComboItem;
 import CinemaBooking.Group2.models.Product;
-import CinemaBooking.Group2.pattern.Concessions;
+import CinemaBooking.Group2.repositories.concessions.ProductRepository;
 
 @Service
 public class ComboItemMapper implements RowMapper<ComboItem> {
-	@Autowired
-	private Concessions con;
+
+	private static final Logger logger = LoggerFactory.getLogger(ComboItemMapper.class);
+
+	private final ProductRepository productRepository;
+
+	public ComboItemMapper(ProductRepository productRepository) {
+		this.productRepository = productRepository;
+	}
 	
 	@Override
 	public ComboItem mapRow(ResultSet rs, int rowNum) throws SQLException {
-		// TODO Auto-generated method stub
 		ComboItem item = new ComboItem();
 		item.setId(rs.getInt("id"));
 		item.setComboId(rs.getInt("combo_id"));
@@ -29,31 +35,27 @@ public class ComboItemMapper implements RowMapper<ComboItem> {
 	}
 	
 	public ComboItemResponseDTO toResponseDTO(ComboItem item) {
-		if(item == null) {
+		if (item == null) {
 			return null;
 		}
 		try {
-			Product pro = con.productInfo(item.getProductId());
+			Product pro = productRepository.findById(item.getProductId()).orElse(null);
 			if (pro == null) {
 				return null;
 			}
 			
-			// Use the new ComboItemResponseDTO structure with productId, productName, quantity
 			ComboItemResponseDTO res = new ComboItemResponseDTO(
 					item.getId(),
-				item.getProductId(),
-				pro.getName(),
-				item.getQuantity(),
-				pro.getPrice(),
-				pro.getImageUrl()
+					item.getProductId(),
+					pro.getName(),
+					item.getQuantity(),
+					pro.getPrice(),
+					pro.getImageUrl()
 			);
 			
 			return res;
-		}
-		catch (Exception e) {
-			// TODO: handle exception
-			System.err.println("Error in ComboItemMapper.toResponseDTO: " + e.getMessage());
-			e.printStackTrace();
+		} catch (Exception e) {
+			logger.error("Lỗi trong ComboItemMapper.toResponseDTO: {}", e.getMessage());
 		}
 		return null;
 	}

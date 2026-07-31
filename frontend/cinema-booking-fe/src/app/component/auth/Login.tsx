@@ -1,12 +1,20 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
-import React from "react";
+
+/* eslint-disable @next/next/no-img-element */
+import React, { useState } from "react";
 import Link from "next/link";
-import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Visibility, VisibilityOff } from "@mui/icons-material";
+import Box from "@mui/material/Box";
+import Container from "@mui/material/Container";
+import Typography from "@mui/material/Typography";
+import IconButton from "@mui/material/IconButton";
+import InputAdornment from "@mui/material/InputAdornment";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { getRedirectUrlByRole } from "@/config/routes.config";
+import AppInput from "@/components/common/AppInput";
+import AppButton from "@/components/common/AppButton";
+import { notify } from "@/lib/notifications";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,122 +34,165 @@ export default function LoginPage() {
       const result = await login(email, password);
 
       if (result.success) {
-        // Redirect: ưu tiên query param, không thì staff/manager -> /admin, client -> /
+        notify.success("Đăng nhập thành công!");
         const redirectUrl =
           searchParams.get("redirect") ||
           (result.user ? getRedirectUrlByRole(result.user.role) : "/");
         router.push(redirectUrl);
       } else {
-        setError(result.error || "Đăng nhập thất bại");
+        const errorMsg = result.error || "Đăng nhập thất bại";
+        setError(errorMsg);
+        notify.error(errorMsg);
       }
     } catch (err: any) {
-      setError(err.message);
+      const errorMsg = err.message || "Đã có lỗi xảy ra";
+      setError(errorMsg);
+      notify.error(errorMsg);
     }
   };
 
   return (
-    <div className=" bg-black flex">
-      <div className="w-full lg:w-1/2 flex md:items-center md:justify-center p-8">
-        <div className="w-full max-w-md">
-          <div className="flex justify-center ">
-            <div className="  rounded-lg flex items-center justify-center">
+    <Box
+      sx={{
+        minHeight: "calc(100vh - 72px)",
+        bgcolor: "background.default",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        py: 6,
+      }}
+    >
+      <Container maxWidth="lg">
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column", md: "row" },
+            borderRadius: "2px",
+            overflow: "hidden",
+            bgcolor: "background.paper",
+            border: "1px solid",
+            borderColor: "divider",
+            boxShadow: (theme) =>
+              theme.palette.mode === "dark"
+                ? "0 8px 30px rgba(0,0,0,0.4)"
+                : "0 8px 30px rgba(0,0,0,0.04)",
+            minHeight: { md: "620px" },
+          }}
+        >
+          {/* Form Panel (480px width) */}
+          <Box sx={{ width: { xs: "100%", md: "480px" }, p: { xs: 4, sm: 6 }, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <Box sx={{ mb: 4 }}>
               <img
                 src="/logo/logo_cinema.png"
-                alt="Cinema"
-                className="w-40 h-40"
+                alt="Cinema Logo"
+                style={{ height: "48px", objectFit: "contain", marginBottom: "20px" }}
               />
-            </div>
-          </div>
+              <Typography
+                variant="h4"
+                component="h1"
+                sx={{
+                  fontFamily: "var(--font-heading)",
+                  fontWeight: 800,
+                  fontSize: { xs: "1.75rem", sm: "2rem" },
+                  tracking: "-0.02em",
+                }}
+              >
+                Đăng Nhập
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+                Nhập thông tin tài khoản để trải nghiệm đặt vé xem phim trực tuyến
+              </Typography>
+            </Box>
 
-          <h1 className="text-white text-4xl font-bold text-center mb-2">
-            Đăng nhập
-          </h1>
-          <p className="text-gray-400 text-center mb-8">Chào mừng trở lại!</p>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="text-white text-sm font-medium block mb-2">
-                Email hoặc Tên đăng nhập
-              </label>
-              <input
+            <Box component="form" onSubmit={handleSubmit} sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+              <AppInput
+                label="Email hoặc Tên đăng nhập"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Nhập email hoặc tên đăng nhập"
-                className="w-full bg-[#1a1a1a] text-white px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 placeholder:text-gray-600"
+                placeholder="nhapemail@example.com"
                 required
+                startAdornment={<Mail size={16} />}
               />
-            </div>
 
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <label className="text-white text-sm font-medium">
-                  Mật khẩu
-                </label>
-                <Link
-                  href="/forgot-password"
-                  className="text-gray-400 text-sm hover:text-white"
-                >
-                  Quên mật khẩu?
-                </Link>
-              </div>
-              <div className="relative">
-                <input
+              <Box>
+                <AppInput
+                  label="Mật khẩu"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu của bạn"
-                  className="w-full bg-[#1a1a1a] text-white px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 placeholder:text-gray-600"
+                  placeholder="Nhập mật khẩu..."
                   required
+                  startAdornment={<Lock size={16} />}
+                  endAdornment={
+                    <InputAdornment position="end">
+                      <IconButton
+                        aria-label="toggle password visibility"
+                        onClick={() => setShowPassword(!showPassword)}
+                        edge="end"
+                        size="small"
+                      >
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </IconButton>
+                    </InputAdornment>
+                  }
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-black cursor-pointer"
+                <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 1 }}>
+                  <Link href="/forgot-password" style={{ textDecoration: "none" }}>
+                    <Typography variant="caption" color="primary.main" sx={{ fontWeight: 600, "&:hover": { underline: "always" } }}>
+                      Quên mật khẩu?
+                    </Typography>
+                  </Link>
+                </Box>
+              </Box>
+
+              {error && (
+                <Box
+                  sx={{
+                    p: 1.5,
+                    borderRadius: "2px",
+                    bgcolor: "error.light",
+                    color: "error.contrastText",
+                    fontSize: "0.875rem",
+                    fontWeight: 500,
+                  }}
                 >
-                  {showPassword ? (
-                    <VisibilityOff className="w-5 h-5" />
-                  ) : (
-                    <Visibility className="w-5 h-5" />
-                  )}
-                </button>
-              </div>
-            </div>
+                  {error}
+                </Box>
+              )}
 
-            {error && (
-              <div className="bg-red-500/10 border border-red-500 text-red-500 px-4 py-3 rounded-lg text-sm">
-                {error}
-              </div>
-            )}
+              <AppButton variantType="primary" type="submit" loading={isLoggingIn} size="large" fullWidth sx={{ height: "48px" }}>
+                Đăng nhập
+              </AppButton>
 
-            <button
-              type="submit"
-              disabled={isLoggingIn}
-              className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isLoggingIn ? "Đang đăng nhập..." : "Đăng nhập"}
-            </button>
+              <Typography variant="body2" align="center" color="text.secondary" sx={{ mt: 1 }}>
+                Chưa có tài khoản?{" "}
+                <Link href="/register" style={{ textDecoration: "none" }}>
+                  <Typography component="span" variant="body2" color="primary.main" sx={{ fontWeight: 700 }}>
+                    Đăng ký tài khoản mới
+                  </Typography>
+                </Link>
+              </Typography>
+            </Box>
+          </Box>
 
-            <p className="text-center text-gray-400 text-sm">
-              Chưa có tài khoản?{" "}
-              <Link
-                href="/register"
-                className="text-red-600 hover:text-red-500 font-semibold"
-              >
-                Đăng ký ngay
-              </Link>
-            </p>
-          </form>
-        </div>
-      </div>
-
-      <div className="hidden lg:block lg:w-1/2 relative">
-        <img
-          src="/auth/login.png"
-          alt="Cinema"
-          className="w-full h-auto object-cover"
-        />
-      </div>
-    </div>
+          {/* Side Illustration Panel */}
+          <Box
+            sx={{
+              flex: 1,
+              display: { xs: "none", md: "block" },
+              position: "relative",
+              bgcolor: "primary.main",
+            }}
+          >
+            <img
+              src="/auth/login.png"
+              alt="Cinema Illustration"
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          </Box>
+        </Box>
+      </Container>
+    </Box>
   );
 }

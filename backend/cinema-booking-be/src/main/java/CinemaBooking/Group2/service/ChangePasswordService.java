@@ -3,7 +3,6 @@ package CinemaBooking.Group2.service;
 import java.time.LocalDateTime;
 import java.util.Random;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -16,10 +15,21 @@ import CinemaBooking.Group2.security.AuthUserPrincipal;
 @Service
 public class ChangePasswordService {
 
-    @Autowired private OtpRepository otpRepo;
-    @Autowired private UserRepository userRepo;
-    @Autowired private EmailService emailService;
-    @Autowired private PasswordEncoder encoder;
+    private final OtpRepository otpRepo;
+    private final UserRepository userRepo;
+    private final EmailService emailService;
+    private final PasswordEncoder encoder;
+
+    public ChangePasswordService(
+            OtpRepository otpRepo,
+            UserRepository userRepo,
+            EmailService emailService,
+            PasswordEncoder encoder) {
+        this.otpRepo = otpRepo;
+        this.userRepo = userRepo;
+        this.emailService = emailService;
+        this.encoder = encoder;
+    }
 
     // Gửi OTP đổi mật khẩu (đã login)
     public void sendOtp() {

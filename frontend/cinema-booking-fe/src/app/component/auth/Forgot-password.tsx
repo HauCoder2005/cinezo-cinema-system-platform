@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
-import { toast } from "react-toastify";
+import { notify } from "@/lib/notifications";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ForgotPassword } from "@/types/data/user/forgotPassword";
@@ -34,17 +34,17 @@ export default function ForgotPasswordPage() {
   const sendOtpMutation = useMutation({
     mutationFn: (email: string) => ForgotPassword.sendOtp(email),
     onSuccess: (res) => {
-      toast.success(res.data?.message || "OTP đã được gửi!");
+      notify.success(res.data?.message || "OTP đã được gửi!");
       setOtpSent(true);
       setCountdown(60);
     },
     onError: (err: any) =>
-      toast.error(err?.response?.data?.message || err.message),
+      notify.error(err?.response?.data?.message || err.message),
   });
 
   const handleSendOtp = () => {
     const email = form.getValues("email");
-    if (!email) return toast.error("Vui lòng nhập email");
+    if (!email) return notify.error("Vui lòng nhập email");
 
     sendOtpMutation.mutate(email);
   };
@@ -65,21 +65,21 @@ export default function ForgotPasswordPage() {
     mutationFn: (data: { email: string; otp: string; newPassword: string }) =>
       ForgotPassword.verify(data),
     onSuccess: (res) => {
-      toast.success(res.data?.message || "Đổi mật khẩu thành công!");
+      notify.success(res.data?.message || "Đổi mật khẩu thành công!");
       router.push("/login");
     },
     onError: (err: any) =>
-      toast.error(err?.response?.data?.message || err.message),
+      notify.error(err?.response?.data?.message || err.message),
   });
 
   const onSubmit = (data: FormData) => {
-    if (!otpSent) return toast.error("Vui lòng gửi OTP trước");
+    if (!otpSent) return notify.error("Vui lòng gửi OTP trước");
 
     if (data.newPassword !== data.confirmNewPassword)
-      return toast.error("Mật khẩu không khớp");
+      return notify.error("Mật khẩu không khớp");
 
     if (data.newPassword.length < 6)
-      return toast.error("Mật khẩu phải >= 6 ký tự");
+      return notify.error("Mật khẩu phải >= 6 ký tự");
 
     resetMutation.mutate({
       email: data.email,

@@ -8,9 +8,6 @@ import {
   Groups2Rounded,
   ManageHistoryRounded,
   PersonSearchRounded,
-  CheckCircleOutlineRounded,
-  HighlightOffRounded,
-  HourglassEmptyRounded,
 } from "@mui/icons-material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -55,7 +52,7 @@ function SummaryTile({
   icon: React.ReactNode;
 }) {
   return (
-    <div className={`${staffScheduleSurface} px-4 py-4 bg-white`}>
+    <div className={`${staffScheduleSurface} px-4 py-4`}>
       <div className="flex items-center justify-between gap-3">
         <div className="text-[11px] font-black uppercase tracking-[0.16em] text-slate-500">
           {label}
@@ -65,7 +62,7 @@ function SummaryTile({
         </div>
       </div>
       <div className="mt-3 text-3xl font-black text-slate-900">{value}</div>
-      <div className="mt-2 text-[12px] text-slate-500 leading-relaxed">{helper}</div>
+      <div className="mt-2 text-sm text-slate-500">{helper}</div>
     </div>
   );
 }
@@ -82,7 +79,7 @@ function WeekSwitcher({
   onNext: () => void;
 }) {
   return (
-    <div className={`${staffScheduleSurface} p-4 bg-white`}>
+    <div className={`${staffScheduleSurface} p-4`}>
       <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">
         <CalendarMonthRounded sx={{ fontSize: 16 }} />
         Điều hướng tuần
@@ -92,21 +89,21 @@ function WeekSwitcher({
         <button
           type="button"
           onClick={onPrev}
-          className="h-10 border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 rounded-none"
+          className="h-10 border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
         >
           Tuần trước
         </button>
         <button
           type="button"
           onClick={onCurrent}
-          className="h-10 border border-red-600 bg-red-600 px-3 text-sm font-bold text-white transition hover:bg-red-700 rounded-none"
+          className="h-10 border border-red-600 bg-red-600 px-3 text-sm font-bold text-white transition hover:bg-red-700"
         >
           Tuần này
         </button>
         <button
           type="button"
           onClick={onNext}
-          className="h-10 border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 rounded-none"
+          className="h-10 border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
         >
           Tuần sau
         </button>
@@ -116,9 +113,15 @@ function WeekSwitcher({
 }
 
 function formatDateTime(value?: string | null) {
-  if (!value) return "Chưa có dữ liệu";
+  if (!value) {
+    return "Chưa có dữ liệu";
+  }
+
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "Chưa có dữ liệu";
+  if (Number.isNaN(parsed.getTime())) {
+    return "Chưa có dữ liệu";
+  }
+
   return new Intl.DateTimeFormat("vi-VN", {
     dateStyle: "short",
     timeStyle: "short",
@@ -140,71 +143,100 @@ function RegistrationCard({
   const canReview = item.status === ScheduleStatus.ASSIGNED;
 
   return (
-    <article className={`${staffScheduleSurface} p-4 bg-white border border-slate-200 h-[150px] flex flex-col justify-between flex-shrink-0 transition hover:border-slate-400`}>
-      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-        <div className="flex items-center gap-2">
-          <span className={`inline-flex items-center px-2 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-none ${meta.lightBadgeClass}`}>
-            {meta.label}
-          </span>
-          <span className="inline-flex items-center gap-1 border border-slate-200 bg-slate-50 px-2 py-0.5 text-[9px] font-black uppercase text-slate-700 rounded-none">
-            <ManageHistoryRounded sx={{ fontSize: 12 }} />
-            Staff tự đăng ký
-          </span>
-        </div>
-        <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400">
-          <AccessTimeRounded sx={{ fontSize: 13 }} />
-          <span>Nộp: {formatDateTime(item.createdAt)}</span>
-        </div>
-      </div>
-
-      <div className="grid gap-4 grid-cols-3 items-center py-1">
-        <div>
-          <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">Nhân viên</div>
-          <div className="text-sm font-black text-slate-900 truncate mt-0.5">{item.staff.fullName}</div>
-          <div className="text-xs text-slate-500 truncate">{getPositionLabel(item.staff.position || item.staff.roleName)}</div>
-        </div>
-
-        <div>
-          <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">Ngày làm</div>
-          <div className="text-xs font-bold text-slate-800 truncate mt-1">{formatDateLong(item.workDate)}</div>
-        </div>
-
-        <div>
-          <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">Ca & Khung giờ</div>
-          <div className="text-sm font-black text-slate-900 truncate mt-0.5">{item.shift.name}</div>
-          <div className="text-xs text-red-600 font-bold truncate">{formatShiftRange(item.shift)}</div>
-        </div>
-      </div>
-
-      <div className="border-t border-slate-50 pt-2 flex justify-end">
-        {canReview ? (
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={pendingAction === `approve-${item.id}`}
-              onClick={() => onApprove(item)}
-              className="h-8 w-24 border border-emerald-600 bg-emerald-600 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 rounded-none"
+    <article className={`${staffScheduleSurface} p-5`}>
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] ${meta.lightBadgeClass}`}
             >
-              {pendingAction === `approve-${item.id}` ? "Duyệt..." : "Đồng ý"}
-            </button>
-            <button
-              type="button"
-              disabled={pendingAction === `reject-${item.id}`}
-              onClick={() => onReject(item)}
-              className="h-8 w-24 border border-rose-600 bg-white text-xs font-bold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:text-slate-400 rounded-none"
-            >
-              {pendingAction === `reject-${item.id}` ? "Chờ..." : "Từ chối"}
-            </button>
+              {meta.label}
+            </span>
+            <span className="inline-flex items-center gap-1 border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-slate-700">
+              <ManageHistoryRounded sx={{ fontSize: 14 }} />
+              {item.requestedByRole === "STAFF" ? "Staff tự đăng ký" : "Khác"}
+            </span>
           </div>
-        ) : item.status === ScheduleStatus.CONFIRMED ? (
-          <div className="border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 flex items-center gap-1.5 rounded-none justify-center min-w-[100px]">
-            <CheckCircleOutlineRounded sx={{ fontSize: 14 }} /> Đã duyệt
+
+          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="border border-slate-200 bg-slate-50 px-4 py-4">
+                <div className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">
+                  Nhân viên
+                </div>
+                <div className="mt-2 text-base font-black text-slate-900">
+                  {item.staff.fullName}
+                </div>
+                <div className="mt-1 text-sm text-slate-600">
+                  {getPositionLabel(item.staff.position || item.staff.roleName)}
+                </div>
+              </div>
+
+              <div className="border border-slate-200 bg-slate-50 px-4 py-4">
+                <div className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">
+                  Ca đăng ký
+                </div>
+                <div className="mt-2 text-base font-black text-slate-900">
+                  {item.shift.name}
+                </div>
+                <div className="mt-1 text-sm text-slate-600">
+                  {formatDateLong(item.workDate)}
+                </div>
+                <div className="mt-1 text-sm text-slate-700">
+                  {formatShiftRange(item.shift)}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
+              <div className="border border-slate-200 bg-white px-4 py-4">
+                <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">
+                  <AccessTimeRounded sx={{ fontSize: 14 }} />
+                  Thời điểm đăng ký
+                </div>
+                <div className="mt-2 text-sm font-semibold text-slate-900">
+                  {formatDateTime(item.createdAt)}
+                </div>
+              </div>
+
+              <div className="border border-slate-200 bg-white px-4 py-4">
+                <div className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">
+                  Ghi chú
+                </div>
+                <div className="mt-2 text-sm leading-6 text-slate-600">
+                  Luồng đăng ký ca hiện tại chưa có trường ghi chú riêng.
+                </div>
+              </div>
+            </div>
           </div>
-        ) : (
-          <div className="border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 flex items-center gap-1.5 rounded-none justify-center min-w-[100px]">
-            <HighlightOffRounded sx={{ fontSize: 14 }} /> Đã từ chối
-          </div>
-        )}
+        </div>
+
+        <div className="flex min-w-[220px] flex-col gap-2 xl:items-end">
+          {canReview ? (
+            <>
+              <button
+                type="button"
+                disabled={pendingAction === `approve-${item.id}`}
+                onClick={() => onApprove(item)}
+                className="h-11 border border-emerald-600 bg-emerald-600 px-4 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-300"
+              >
+                {pendingAction === `approve-${item.id}` ? "Đang duyệt..." : "Đồng ý"}
+              </button>
+              <button
+                type="button"
+                disabled={pendingAction === `reject-${item.id}`}
+                onClick={() => onReject(item)}
+                className="h-11 border border-rose-600 bg-white px-4 text-sm font-bold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400"
+              >
+                {pendingAction === `reject-${item.id}` ? "Đang từ chối..." : "Từ chối"}
+              </button>
+            </>
+          ) : (
+            <div className="border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600">
+              Đăng ký này đã được xử lý.
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );
@@ -218,11 +250,9 @@ export default function StaffRegistrationReviewCenter() {
 
   const role = String(user?.role || "").toUpperCase();
   const isManager = role === "MANAGER";
-
   const [weekOffset, setWeekOffset] = useState(1);
   const [searchKeyword, setSearchKeyword] = useState("");
   const [pendingAction, setPendingAction] = useState<string | null>(null);
-  const [subTab, setSubTab] = useState<"pending" | "approved" | "rejected">("pending");
   const deferredKeyword = useDeferredValue(searchKeyword.trim().toLowerCase());
 
   const weekDays = useMemo(() => getWeekDays(weekOffset), [weekOffset]);
@@ -236,147 +266,304 @@ export default function StaffRegistrationReviewCenter() {
     enabled: Boolean(user) && isManager,
   });
 
-  const cinemas: ICinema[] = useMemo(() => (Array.isArray(qCinemas.data?.data) ? qCinemas.data.data : []), [qCinemas.data]);
-  const selectedCinemaName = useMemo(() => resolveManagerCinemaName(user, cinemas, "Chưa xác định chi nhánh"), [cinemas, user]);
+  const cinemas: ICinema[] = useMemo(
+    () => (Array.isArray(qCinemas.data?.data) ? qCinemas.data.data : []),
+    [qCinemas.data],
+  );
+
+  const selectedCinemaName = useMemo(() => {
+    return resolveManagerCinemaName(user, cinemas, "Chưa xác định chi nhánh");
+  }, [cinemas, user]);
 
   const qRegistrations = useQuery({
-    ...Schedule.getCinemaSchedule({ startDate, endDate, cinemaId: effectiveCinemaId }),
+    ...Schedule.getCinemaSchedule({
+      startDate,
+      endDate,
+      cinemaId: effectiveCinemaId,
+    }),
     enabled: Boolean(user) && isManager && Boolean(effectiveCinemaId),
   });
 
   const registrations = useMemo(() => {
-    const items = Array.isArray(qRegistrations.data?.data) ? qRegistrations.data.data : [];
-    return [...items].filter((item) => item.requestedByRole === "STAFF");
+    const items = Array.isArray(qRegistrations.data?.data)
+      ? qRegistrations.data.data
+      : [];
+
+    return [...items]
+      .filter((item) => item.requestedByRole === "STAFF")
+      .sort((left, right) => {
+        const statusPriority = (status: string) => {
+          if (status === ScheduleStatus.ASSIGNED) return 0;
+          if (status === ScheduleStatus.CONFIRMED) return 1;
+          return 2;
+        };
+
+        const byStatus = statusPriority(left.status) - statusPriority(right.status);
+        if (byStatus !== 0) return byStatus;
+
+        const byDate = String(left.workDate).localeCompare(String(right.workDate));
+        if (byDate !== 0) return byDate;
+
+        return String(left.shift.startTime).localeCompare(String(right.shift.startTime));
+      });
   }, [qRegistrations.data]);
 
   const filteredRegistrations = useMemo(() => {
-    if (!deferredKeyword) return registrations;
+    if (!deferredKeyword) {
+      return registrations;
+    }
+
     return registrations.filter((item) => {
-      const haystack = [item.staff.fullName, item.staff.position, item.shift.name, item.workDate].join(" ").toLowerCase();
+      const haystack = [
+        item.staff.fullName,
+        item.staff.position,
+        item.staff.roleName,
+        item.shift.name,
+        item.workDate,
+      ]
+        .join(" ")
+        .toLowerCase();
+
       return haystack.includes(deferredKeyword);
     });
   }, [deferredKeyword, registrations]);
 
-  const slideDisplayedItems = useMemo(() => {
-    return filteredRegistrations.filter((item) => {
-      if (subTab === "pending") return item.status === ScheduleStatus.ASSIGNED;
-      if (subTab === "approved") return item.status === ScheduleStatus.CONFIRMED;
-      return item.status === ScheduleStatus.CANCELLED;
-    });
-  }, [filteredRegistrations, subTab]);
-
-  const counts = useMemo(() => ({
-    pending: registrations.filter(i => i.status === ScheduleStatus.ASSIGNED).length,
-    approved: registrations.filter(i => i.status === ScheduleStatus.CONFIRMED).length,
-    rejected: registrations.filter(i => i.status === ScheduleStatus.CANCELLED).length,
-    total: registrations.length,
-    staff: new Set(registrations.map(i => i.staff.id)).size
-  }), [registrations]);
+  const pendingCount = useMemo(
+    () =>
+      registrations.filter((item) => item.status === ScheduleStatus.ASSIGNED).length,
+    [registrations],
+  );
+  const approvedCount = useMemo(
+    () =>
+      registrations.filter((item) => item.status === ScheduleStatus.CONFIRMED)
+        .length,
+    [registrations],
+  );
+  const rejectedCount = useMemo(
+    () =>
+      registrations.filter((item) => item.status === ScheduleStatus.CANCELLED)
+        .length,
+    [registrations],
+  );
+  const uniqueStaffCount = useMemo(
+    () => new Set(registrations.map((item) => item.staff.id)).size,
+    [registrations],
+  );
 
   const reviewMutation = useMutation({
-    mutationFn: ({ item, status }: { item: IStaffScheduleItem, status: ScheduleStatus }) =>
-      Schedule.upsert({ staffId: Number(item.staff.id), shiftId: Number(item.shift.id), workDate: item.workDate, status }).then(r => r.data),
+    mutationFn: ({
+      item,
+      status,
+    }: {
+      item: IStaffScheduleItem;
+      status: ScheduleStatus;
+    }) =>
+      Schedule.upsert({
+        staffId: Number(item.staff.id),
+        shiftId: Number(item.shift.id),
+        workDate: item.workDate,
+        status,
+      }).then((response) => response.data),
     onMutate: ({ item, status }) => {
       const token = `${status === ScheduleStatus.CONFIRMED ? "approve" : "reject"}-${item.id}`;
       setPendingAction(token);
+      return { token };
     },
-    onSuccess: () => {
-      n.success("Thao tác thành công.");
-      queryClient.invalidateQueries({ queryKey: [Schedule.queryKeys.cinemaSchedule] });
+    onSuccess: (response, variables) => {
+      n.success(
+        response.message ||
+          (variables.status === ScheduleStatus.CONFIRMED
+            ? "Đã duyệt đăng ký ca."
+            : "Đã từ chối đăng ký ca."),
+      );
+      queryClient.invalidateQueries({
+        queryKey: [Schedule.queryKeys.cinemaSchedule],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [Schedule.queryKeys.mySchedule],
+      });
     },
-    onError: (e) => n.error(getErrorMessage(e)),
-    onSettled: () => setPendingAction(null),
+    onError: (error) => {
+      n.error(getErrorMessage(error));
+    },
+    onSettled: () => {
+      setPendingAction(null);
+    },
   });
 
-  if (loading) return <div className={`${staffScheduleSurface} px-6 py-10 text-sm font-semibold rounded-none`}>Đang tải lịch nhân viên đăng ký...</div>;
-  if (!isManager) return <div className="rounded-none border border-amber-200 bg-white px-6 py-6 text-sm text-amber-800">Truy cập bị từ chối.</div>;
+  const requestReview = (
+    item: IStaffScheduleItem,
+    status: typeof ScheduleStatus.CONFIRMED | typeof ScheduleStatus.CANCELLED,
+  ) => {
+    n.confirm(
+      status === ScheduleStatus.CONFIRMED
+        ? `Duyệt đăng ký ca ${item.shift.name} của ${item.staff.fullName}?`
+        : `Từ chối đăng ký ca ${item.shift.name} của ${item.staff.fullName}?`,
+      {
+        title: "Xác nhận",
+        confirmText:
+          status === ScheduleStatus.CONFIRMED ? "Đồng ý" : "Từ chối",
+        cancelText: "Quay lại",
+        onConfirm: () => reviewMutation.mutate({ item, status }),
+      },
+    );
+  };
+
+  const errorMessage = qRegistrations.isError
+    ? getErrorMessage(qRegistrations.error)
+    : qCinemas.isError
+      ? getErrorMessage(qCinemas.error)
+      : "";
+
+  if (loading) {
+    return (
+      <div
+        className={`${staffScheduleRoboto.className} ${staffScheduleSurface} px-6 py-10 text-sm font-semibold text-slate-600`}
+      >
+        Đang tải lịch nhân viên đăng ký...
+      </div>
+    );
+  }
+
+  if (!isManager) {
+    return (
+      <div
+        className={`${staffScheduleRoboto.className} rounded-none border border-amber-200 bg-white px-6 py-6 text-sm text-amber-800`}
+      >
+        Trang này chỉ dành cho manager chi nhánh.
+      </div>
+    );
+  }
 
   return (
-    // Đã gỡ bỏ class khóa chiều cao 'max-h-screen flex flex-col' để tránh lỗi bóp nghẹt vùng chứa dữ liệu
-    <div className="space-y-4 text-slate-900 w-full">
+    <div className={`${staffScheduleRoboto.className} space-y-4 text-slate-900`}>
       <ConfirmDialog />
 
-      {/* HEADER PANELS */}
-      <div className="space-y-4">
-        <section className={`${staffScheduleSurface} overflow-hidden bg-white`}>
-          <div className="grid gap-6 border-b border-slate-200 px-6 py-6 xl:grid-cols-[minmax(0,1fr)_280px] xl:items-center">
-            <div>
-              <div className="text-[11px] font-black uppercase tracking-[0.16em] text-slate-500">Quản lý nhân sự</div>
-              <h1 className="text-[32px] font-black tracking-[-0.04em] text-slate-900">Duyệt lịch đăng ký</h1>
-            </div>
-            <div className="border border-slate-200 bg-white px-4 py-4 rounded-none">
-              <div className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">Chi nhánh</div>
-              <div className="mt-1 text-lg font-black text-slate-900 truncate">{selectedCinemaName}</div>
-            </div>
-          </div>
-          <ManagerScheduleTabs activeHref="/admin/staff-schedules/registrations" role={role} />
-        </section>
-
-        <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
-            <SummaryTile label="Tổng đơn" value={String(counts.total)} helper="Đăng ký trong tuần" icon={<FactCheckRounded fontSize="small" />} />
-            <SummaryTile label="Đang chờ" value={String(counts.pending)} helper="Cần manager xử lý" icon={<ManageHistoryRounded fontSize="small" />} />
-            <SummaryTile label="Chấp thuận" value={String(counts.approved)} helper="Lịch đã chốt" icon={<Groups2Rounded fontSize="small" />} />
-            <SummaryTile label="Nhân sự" value={String(counts.staff)} helper="Staff tham gia đăng ký" icon={<PersonSearchRounded fontSize="small" />} />
-          </div>
-          <WeekSwitcher weekLabel={weekLabel} onPrev={() => setWeekOffset(p => p - 1)} onCurrent={() => setWeekOffset(0)} onNext={() => setWeekOffset(p => p + 1)} />
-        </section>
-      </div>
-
-      {/* MAIN WORKSPACE CONTENT */}
-      {/* Đã gỡ bỏ class flex-1 min-h-0 bám dính để nhường toàn quyền hiển thị độc lập cho vùng cuộn cố định */}
-      <section className={`${staffScheduleSurface} bg-white p-5 space-y-4`}>
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-end border-b border-slate-100 pb-4">
-          <div className="flex border border-slate-200 p-1 bg-slate-50/50 w-full sm:w-fit">
-            <button onClick={() => setSubTab("pending")} className={`flex items-center gap-2 px-4 py-2 text-xs font-black uppercase transition ${subTab === "pending" ? "bg-white border border-slate-200 text-red-600 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
-              <HourglassEmptyRounded sx={{ fontSize: 14 }} /> Chờ duyệt ({counts.pending})
-            </button>
-            <button onClick={() => setSubTab("approved")} className={`flex items-center gap-2 px-4 py-2 text-xs font-black uppercase transition ${subTab === "approved" ? "bg-white border border-slate-200 text-emerald-600 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
-              <CheckCircleOutlineRounded sx={{ fontSize: 14 }} /> Đã duyệt ({counts.approved})
-            </button>
-            <button onClick={() => setSubTab("rejected")} className={`flex items-center gap-2 px-4 py-2 text-xs font-black uppercase transition ${subTab === "rejected" ? "bg-white border border-slate-200 text-rose-600 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
-              <HighlightOffRounded sx={{ fontSize: 14 }} /> Từ chối ({counts.rejected})
-            </button>
-          </div>
+      <section className={`${staffScheduleSurface} overflow-hidden`}>
+        <div className="grid gap-6 border-b border-slate-200 bg-white px-6 py-6 xl:grid-cols-[minmax(0,1fr)_280px] xl:items-center">
           <div>
-            <input value={searchKeyword} onChange={e => setSearchKeyword(e.target.value)} placeholder="Tìm tên, vị trí hoặc ca..." className="h-10 w-full border border-slate-300 bg-white px-3.5 text-sm outline-none focus:border-red-600 rounded-none" />
+            <div className="text-[11px] font-black uppercase tracking-[0.16em] text-slate-500">
+              Điều phối lịch ca
+            </div>
+            <h1 className="text-[32px] font-black tracking-[-0.04em] text-slate-900">
+              Lịch nhân viên đăng ký
+            </h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
+              Xem nhanh các ca staff đã tự đăng ký theo tuần và duyệt hoặc từ
+              chối ngay tại đây, không cần quay lại màn phân công.
+            </p>
+          </div>
+
+          <div className="border border-slate-200 bg-white px-4 py-4">
+            <div className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">
+              Chi nhánh
+            </div>
+            <div className="mt-2 text-lg font-black text-slate-900">
+              {selectedCinemaName}
+            </div>
           </div>
         </div>
 
-        {/* KHÓA CỨNG CHIỀU CAO CHÍNH XÁC 474PX: Hiển thị khít khao đúng 3 items (150px*3 + 12px*2 gap của space-y-3). Ca thứ 4 xuất hiện sẽ kích hoạt Slidebar dọc ngay lập tức, cam kết không ép dòng */}
-        <div className="overflow-y-auto pr-2 space-y-3 w-full scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-transparent flex-shrink-0"
-          style={{ height: "474px", minHeight: "474px" }}>
-          {filteredRegistrations.length === 0 ? (
-            <div className="border border-dashed border-slate-200 py-12 text-center text-slate-400">Danh sách trống.</div>
-          ) : slideDisplayedItems.length ? (
-            slideDisplayedItems.map((item) => (
-              <RegistrationCard key={item.id} item={item} pendingAction={pendingAction}
-                onApprove={t => reviewMutation.mutate({ item: t, status: ScheduleStatus.CONFIRMED })}
-                onReject={t => reviewMutation.mutate({ item: t, status: ScheduleStatus.CANCELLED })}
+        <ManagerScheduleTabs
+          activeHref="/admin/staff-schedules/registrations"
+          role={role}
+        />
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+          <SummaryTile
+            label="Tổng đăng ký"
+            value={String(registrations.length)}
+            helper="Các ca staff đã đăng ký trong tuần đang xem"
+            icon={<FactCheckRounded fontSize="small" />}
+          />
+          <SummaryTile
+            label="Chờ duyệt"
+            value={String(pendingCount)}
+            helper="Các yêu cầu đang chờ manager xử lý"
+            icon={<ManageHistoryRounded fontSize="small" />}
+          />
+          <SummaryTile
+            label="Đã duyệt"
+            value={String(approvedCount)}
+            helper="Các ca đã được chốt từ đăng ký của staff"
+            icon={<Groups2Rounded fontSize="small" />}
+          />
+          <SummaryTile
+            label="Đã từ chối"
+            value={String(rejectedCount)}
+            helper={`${uniqueStaffCount} nhân viên có đăng ký trong tuần này`}
+            icon={<PersonSearchRounded fontSize="small" />}
+          />
+        </div>
+
+        <WeekSwitcher
+          weekLabel={weekLabel}
+          onPrev={() => setWeekOffset((prev) => prev - 1)}
+          onCurrent={() => setWeekOffset(0)}
+          onNext={() => setWeekOffset((prev) => prev + 1)}
+        />
+      </section>
+
+      <section className={`${staffScheduleSurface} p-5`}>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px] xl:items-end">
+          <div>
+            <div className="text-lg font-black text-slate-900">
+              Danh sách đăng ký theo tuần
+            </div>
+            <div className="mt-1 text-sm text-slate-600">
+              Mặc định màn này mở ở tuần phù hợp với luồng đăng ký của staff,
+              nhưng bạn vẫn có thể đổi tuần để kiểm tra nhanh lịch sử.
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">
+              <PersonSearchRounded sx={{ fontSize: 14 }} />
+              Tìm nhanh
+            </label>
+            <input
+              value={searchKeyword}
+              onChange={(event) => setSearchKeyword(event.target.value)}
+              placeholder="Tìm theo tên, vị trí hoặc ca"
+              className="h-11 w-full border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 outline-none transition focus:border-red-600"
+            />
+          </div>
+        </div>
+
+        {errorMessage ? (
+          <div className="mt-4 border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-700">
+            {errorMessage}
+          </div>
+        ) : null}
+
+        <div className="mt-5 space-y-4">
+          {qRegistrations.isLoading ? (
+            <div className="border border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-500">
+              Đang tải đăng ký ca...
+            </div>
+          ) : filteredRegistrations.length ? (
+            filteredRegistrations.map((item) => (
+              <RegistrationCard
+                key={item.id}
+                item={item}
+                pendingAction={pendingAction}
+                onApprove={(target) =>
+                  requestReview(target, ScheduleStatus.CONFIRMED)
+                }
+                onReject={(target) =>
+                  requestReview(target, ScheduleStatus.CANCELLED)
+                }
               />
             ))
           ) : (
-            <div className="border border-dashed border-slate-200 py-12 text-center text-slate-400">Không tìm thấy đơn phù hợp trong mục này.</div>
+            <div className="border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-sm text-slate-500">
+              Không có đăng ký nào trong tuần đang chọn.
+            </div>
           )}
         </div>
       </section>
-
-      {/* Global CSS Custom Scrollbar */}
-      <style jsx global>{`
-        .scrollbar-thin::-webkit-scrollbar {
-          width: 6px;
-        }
-        .scrollbar-thin::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .scrollbar-thin::-webkit-scrollbar-thumb {
-          background-color: #cbd5e1;
-          border-radius: 0px;
-        }
-        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-          background-color: #94a3b8;
-        }
-      `}</style>
     </div>
   );
 }

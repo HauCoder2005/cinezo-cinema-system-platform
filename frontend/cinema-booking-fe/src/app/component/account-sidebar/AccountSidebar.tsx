@@ -7,7 +7,7 @@ import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
 import { Be_Vietnam_Pro } from "next/font/google";
-import { Toaster, toast } from "sonner";
+import { notify } from "@/lib/notifications";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { Avatar as AvatarModel } from "@/types/data/user/avatar";
@@ -61,12 +61,12 @@ export default function AccountSidebar() {
     e.target.value = "";
 
     if (!file.type.startsWith("image/")) {
-      toast.error("Vui lòng chọn file ảnh");
+      notify.error("Vui lòng chọn file ảnh");
       return;
     }
 
     if (file.size > 1 * 1024 * 1024) {
-      toast.error("Ảnh không được vượt quá 1MB");
+      notify.error("Ảnh không được vượt quá 1MB");
       return;
     }
 
@@ -76,11 +76,11 @@ export default function AccountSidebar() {
     try {
       setIsUploading(true);
       await AvatarModel.uploadAvatar(file);
-      toast.success("Cập nhật avatar thành công");
+      notify.success("Cập nhật avatar thành công");
       await refreshUser?.();
     } catch (error) {
       console.error(error);
-      toast.error("Cập nhật avatar thất bại");
+      notify.error("Cập nhật avatar thất bại");
       setAvatarPreview(null);
     } finally {
       setIsUploading(false);
@@ -105,33 +105,6 @@ export default function AccountSidebar() {
 
   return (
     <aside className={`${beVietnam.className} w-full md:w-[300px] lg:w-[320px]`}>
-      <Toaster
-        position="top-right"
-        closeButton
-        expand={false}
-        visibleToasts={4}
-        toastOptions={{
-          unstyled: true,
-          classNames: {
-            toast:
-              "flex w-full items-start gap-3 rounded-2xl border border-[#2f2f2f] bg-[#171717] px-4 py-3 text-white shadow-[0_18px_40px_rgba(0,0,0,0.42)]",
-            success: "border-[#275b39] bg-[#141a16]",
-            error: "border-[#5b1d22] bg-[#1a1415]",
-            warning: "border-[#6b4d1f] bg-[#1b1813]",
-            info: "border-[#3b3b3b] bg-[#171717]",
-            title: "text-sm font-bold leading-5 text-white",
-            description: "text-sm leading-5 text-[#d4d4d4]",
-            icon: "mt-0.5 shrink-0",
-            closeButton:
-              "rounded-lg border border-[#303030] bg-[#202020] text-[#d4d4d4] transition-colors hover:bg-[#2a2a2a] hover:text-white",
-            actionButton:
-              "rounded-lg bg-[#b91c1c] px-3 py-2 text-sm font-semibold text-white",
-            cancelButton:
-              "rounded-lg border border-[#303030] bg-[#202020] px-3 py-2 text-sm font-semibold text-white",
-          },
-        }}
-      />
-
       <div className="flex h-full flex-col rounded-[26px] border border-[#242424] bg-[#151515] p-5 shadow-[0_18px_50px_rgba(0,0,0,0.32)]">
         <div className="rounded-[22px] border border-[#2a2a2a] bg-[#121212] p-4">
           <div className="flex items-start gap-4">

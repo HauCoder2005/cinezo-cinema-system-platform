@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -26,11 +25,13 @@ import CinemaBooking.Group2.service.concessions.ProductService;
 @RequestMapping("/api")
 public class ComboController {
 
-    @Autowired
-    private ComboService comboService;
+    private final ComboService comboService;
+    private final ProductService productService;
 
-    @Autowired
-    private ProductService productService;
+    public ComboController(ComboService comboService, ProductService productService) {
+        this.comboService = comboService;
+        this.productService = productService;
+    }
 
     @GetMapping({"/concessions", "/public/combo"})
     @CrossOrigin

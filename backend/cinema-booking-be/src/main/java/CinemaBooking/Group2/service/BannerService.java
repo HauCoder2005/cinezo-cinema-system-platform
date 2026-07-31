@@ -1,133 +1,150 @@
 package CinemaBooking.Group2.service;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import CinemaBooking.Group2.dtos.home.BannerResponseDTO;
 import CinemaBooking.Group2.mappers.BannerMapper;
 import CinemaBooking.Group2.models.Banner;
 import CinemaBooking.Group2.models.Banner.BannerPosition;
-import CinemaBooking.Group2.pattern.Home;
+import CinemaBooking.Group2.repositories.BannerRepository;
 
 @Service
+@Transactional(readOnly = true)
 public class BannerService {
-	@Autowired
-	private Home home;
-	public List<BannerResponseDTO> getBanner(){
-		try {
-			List<Banner> item = home.getBanner();
-			if(item==null) {
-				item = new ArrayList<>();
-			}
-			return item.stream().map(BannerMapper::toResponseDTO).collect(Collectors.toList());
-		}
-		catch (Exception e) {
-			// TODO: handle exception
-		}
-		return null;
-	}
-	public List<BannerResponseDTO> getBanner(String url){
-		try {
-			List<Banner> item = home.getBannerByLinkURL(url);
-			if(item==null) {
-				item = new ArrayList<>();
-			};
-			return item.stream().map(BannerMapper::toResponseDTO).collect(Collectors.toList());
-		}
-		catch (Exception e) {
-			// TODO: handle exception
-		}
-		return null;
-	}
-	public List<BannerResponseDTO> getBannerByPosition(BannerPosition position,int count){
-		try {
-			List<Banner> item = home.findBannerByPosition(position, count);
-			if(item==null) {
-				item = new ArrayList<>();
-			}
-			List<BannerResponseDTO> banner = new ArrayList<>();
-			return banner;
-		}
-		catch (Exception e) {
-			// TODO: handle exception
-		}
-		return null;
-	}
-	public Banner getBannerById(int id) {
-		Banner banner = new Banner();
-		try {
-			Banner item = home.getBannerById(id);
-			
-			if(item==null) {
-				//banner = new BannerResponseDTO();
-				//banner.setMessage("Error");
-				//banner.setStatus(false);
-			}
-			else {
-				//banner = BannerMapper.toResponseDTO(item);
-				//banner.setMessage("success");
-				//banner.setStatus(true);
-			}
-			return item;
-		}
-		catch (Exception e) {
-			// TODO: handle exception
-		}
-		return banner;
-	}
-	public BannerResponseDTO addBanner(Banner banner) {
-		BannerResponseDTO res = new BannerResponseDTO();
-		try {
-			int rs = home.AddBanner(banner);
-			if(rs==1) {
-				res.setMessage("created");
-			}
-			else {
-				res.setMessage("error");
-			}
-		}
-		catch (Exception e) {
-			// TODO: handle exception
-			System.out.print(e.getMessage());
-		}
-		return res;
-	}
-	public BannerResponseDTO updateBanner(Banner banner) {
-		BannerResponseDTO res = new BannerResponseDTO();
-		try {
-			int rs = home.changeBanner(banner);
-			if(rs==1) {
-				res.setMessage("created");
-			}
-			else {
-				res.setMessage("error");
-			}
-		}
-		catch (Exception e) {
-			// TODO: handle exception
-			System.out.print(e.getMessage());
-		}
-		return res;
-	}
-	public BannerResponseDTO deleteBanner(int id) {
-		BannerResponseDTO res = new BannerResponseDTO();
-		try {
-			int rs = home.deleteBanner(id);
-			if(rs==1) {
-				res.setMessage("delete");
-			}
-			else {
-				res.setMessage("error");
-			}
-		}
-		catch (Exception e) {
-			// TODO: handle exception
-			System.out.print(e.getMessage());
-		}
-		return res;
-	}
+
+    private static final String MESSAGE_CREATED = "created";
+    private static final String MESSAGE_UPDATED = "updated";
+    private static final String MESSAGE_DELETED = "delete";
+    private static final String MESSAGE_ERROR = "error";
+
+    private final BannerRepository bannerRepository;
+
+    public BannerService(BannerRepository bannerRepository) {
+        this.bannerRepository = bannerRepository;
+    }
+
+    /**
+     * Lấy toàn bộ banner phục vụ trang quản trị.
+     */
+    public List<BannerResponseDTO> getBanner() {
+        List<Banner> banners = bannerRepository.getAll();
+        return mapToResponseDTOs(banners);
+    }
+
+    /**
+     * Tìm banner theo đường dẫn liên kết.
+     */
+    public List<BannerResponseDTO> getBanner(String linkUrl) {
+        if (linkUrl == null || linkUrl.isBlank()) {
+            return Collections.emptyList();
+        }
+
+        List<Banner> banners =
+                bannerRepository.findByLinkUrl(linkUrl.trim());
+
+        return mapToResponseDTOs(banners);
+    }
+
+    /**
+     * Lấy banner đang hoạt động theo vị trí để hiển thị ngoài trang chủ.
+     */
+    public List<BannerResponseDTO> getBannerByPosition(
+            BannerPosition position,
+            int count
+    ) {
+        if (position == null || count <= 0) {
+            return Collections.emptyList();
+        }
+
+        List<Banner> banners =
+                bannerRepository.findActiveByPosition(position, count);
+
+        return mapToResponseDTOs(banners);
+    }
+
+    /**
+     * Lấy thông tin chi tiết banner theo ID.
+     */
+    public Banner getBannerById(int id) {
+        if (id <= 0) {
+            return null;
+        }
+
+        return bannerRepository.findById(id).orElse(null);
+    }
+
+    /**
+     * Thêm banner mới.
+     */
+    @Transactional
+    public BannerResponseDTO addBanner(Banner banner) {
+        int affectedRows = bannerRepository.create(banner);
+
+        return createActionResponse(
+                affectedRows == 1
+                        ? MESSAGE_CREATED
+                        : MESSAGE_ERROR
+        );
+    }
+
+    /**
+     * Cập nhật thông tin banner.
+     */
+    @Transactional
+    public BannerResponseDTO updateBanner(Banner banner) {
+        int affectedRows = bannerRepository.update(banner);
+
+        return createActionResponse(
+                affectedRows == 1
+                        ? MESSAGE_UPDATED
+                        : MESSAGE_ERROR
+        );
+    }
+
+    /**
+     * Xóa banner theo ID.
+     */
+    @Transactional
+    public BannerResponseDTO deleteBanner(int id) {
+        if (id <= 0) {
+            return createActionResponse(MESSAGE_ERROR);
+        }
+
+        int affectedRows = bannerRepository.delete(id);
+
+        return createActionResponse(
+                affectedRows == 1
+                        ? MESSAGE_DELETED
+                        : MESSAGE_ERROR
+        );
+    }
+
+    /**
+     * Chuyển danh sách Banner thành danh sách DTO trả về cho client.
+     */
+    private List<BannerResponseDTO> mapToResponseDTOs(
+            List<Banner> banners
+    ) {
+        if (banners == null || banners.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return banners.stream()
+                .map(BannerMapper::toResponseDTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Tạo DTO phản hồi cho các thao tác thêm, sửa và xóa.
+     */
+    private BannerResponseDTO createActionResponse(String message) {
+        BannerResponseDTO response = new BannerResponseDTO();
+        response.setMessage(message);
+        return response;
+    }
 }

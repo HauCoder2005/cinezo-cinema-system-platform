@@ -28,7 +28,6 @@ public class SeatRowDTO {
 	 */
 	public SeatRowDTO() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 	/**
 	 * @param rowLabel

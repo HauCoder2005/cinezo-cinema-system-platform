@@ -65,7 +65,6 @@ public class Seat {
 	 */
 	public Seat() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
     

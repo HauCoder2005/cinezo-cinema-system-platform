@@ -8,7 +8,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
 
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
@@ -35,8 +34,11 @@ public class BookingRepository {
 
     private static final Logger logger = LoggerFactory.getLogger(BookingRepository.class);
 
-    @Autowired
-    private JdbcTemplate jdbc;
+    private final JdbcTemplate jdbc;
+
+    public BookingRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
 
     /**
      * Custom RowMapper for Booking that properly handles enum fields (paymentStatus, paymentMethod)
@@ -96,7 +98,7 @@ public class BookingRepository {
             try {
                 p.setAdjustmentType(PriceAdjustment.AdjustmentType.valueOf(typeStr));
             } catch (Exception e) {
-                // Ignore invalid enum
+                // Bỏ qua giá trị enum không hợp lệ từ cơ sở dữ liệu
             }
         }
         

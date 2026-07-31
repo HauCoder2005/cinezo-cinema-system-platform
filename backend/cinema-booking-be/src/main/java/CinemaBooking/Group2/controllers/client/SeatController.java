@@ -2,7 +2,6 @@ package CinemaBooking.Group2.controllers.client;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -24,6 +23,8 @@ import CinemaBooking.Group2.dtos.showtime.ShowtimeSeatResponseDTO;
 import CinemaBooking.Group2.models.User;
 import CinemaBooking.Group2.security.AuthUserPrincipal;
 import CinemaBooking.Group2.service.SeatBookingFacade;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import CinemaBooking.Group2.service.UserService;
 import CinemaBooking.Group2.service.ShowtimeService;
 
@@ -31,12 +32,20 @@ import CinemaBooking.Group2.service.ShowtimeService;
 @RequestMapping("/api")
 public class SeatController {
 
-    @Autowired
-    private SeatBookingFacade seatBookingFacade;
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private ShowtimeService service;
+    private static final Logger logger = LoggerFactory.getLogger(SeatController.class);
+
+    private final SeatBookingFacade seatBookingFacade;
+    private final UserService userService;
+    private final ShowtimeService service;
+
+    public SeatController(
+            SeatBookingFacade seatBookingFacade,
+            UserService userService,
+            ShowtimeService service) {
+        this.seatBookingFacade = seatBookingFacade;
+        this.userService = userService;
+        this.service = service;
+    }
 
     @GetMapping("/showtimes/{id}/seats")
     public ResponseEntity<?> getSeats(
@@ -102,7 +111,7 @@ public class SeatController {
             return user != null ? user.getId() : null;
 
         } catch (Exception e) {
-            e.printStackTrace(); // In lỗi để debug nếu cần
+            logger.error("Lỗi khi lấy ID người dùng hiện tại: {}", e.getMessage());
             return null;
         }
     }

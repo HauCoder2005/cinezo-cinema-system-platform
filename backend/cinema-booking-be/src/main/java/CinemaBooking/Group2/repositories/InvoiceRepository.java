@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -14,8 +13,11 @@ import CinemaBooking.Group2.dtos.invoice.InvoiceListResponse;
 @Repository
 public class InvoiceRepository {
 
-    @Autowired
-    private JdbcTemplate jdbc;
+    private final JdbcTemplate jdbc;
+
+    public InvoiceRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
 
     /**
      * Lấy chi tiết hoá đơn theo booking_code
@@ -211,7 +213,6 @@ public class InvoiceRepository {
         }
     }
 
-    // ===== PRIVATE HELPERS =====
 
     private List<Object> buildWhereClause(StringBuilder sql, String keyword, String status,
                                            String startDate, String endDate, Integer cinemaId) {

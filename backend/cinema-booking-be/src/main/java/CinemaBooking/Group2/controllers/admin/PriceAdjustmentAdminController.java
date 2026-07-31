@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,8 +19,11 @@ import CinemaBooking.Group2.service.PriceAdjustmentAdminService;
 @RequestMapping("/api/admin/price-adjustments")
 public class PriceAdjustmentAdminController {
 
-    @Autowired
-    private PriceAdjustmentAdminService priceAdjustmentAdminService;
+    private final PriceAdjustmentAdminService priceAdjustmentAdminService;
+
+    public PriceAdjustmentAdminController(PriceAdjustmentAdminService priceAdjustmentAdminService) {
+        this.priceAdjustmentAdminService = priceAdjustmentAdminService;
+    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<AdminPriceAdjustmentDto>>> getAll(

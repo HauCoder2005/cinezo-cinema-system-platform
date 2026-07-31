@@ -22,7 +22,6 @@ import CinemaBooking.Group2.repositories.marketing.VoucherRepository;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -55,7 +54,6 @@ public class PaymentService {
     @Value("${vnpay.returnUrl:http://localhost:8000/payment/return}")
     private String vnpReturnUrl;
 
-    // ================ MOMO CONFIG ================
     @Value("${momo.partner-code:}")
     private String momoPartnerCode;
 
@@ -74,45 +72,46 @@ public class PaymentService {
     @Value("${momo.ipn-url:}")
     private String momoIpnUrl;
 
-    // simple RestTemplate for calling momo API
-    private org.springframework.web.client.RestTemplate rest = new org.springframework.web.client.RestTemplate();
+    private final org.springframework.web.client.RestTemplate rest = new org.springframework.web.client.RestTemplate();
 
-    @Autowired
-    private BookingRepository bookingRepository;
+    private final BookingRepository bookingRepository;
+    private final EmailService emailService;
+    private final ShowtimeRepository showtimeRepository;
+    private final MovieRepository movieRepository;
+    private final RoomRepository roomRepository;
+    private final CinemaRepository cinemaRepository;
+    private final UserRepository userRepository;
+    private final ComboRepository comboRepository;
+    private final VoucherRepository voucherRepository;
+    private final SeatHoldRepository seatHoldRepository;
+    private final CinemaBooking.Group2.repositories.SeatRepository seatRepository;
 
-    @Autowired
-    private EmailService emailService;
+    public PaymentService(
+            BookingRepository bookingRepository,
+            EmailService emailService,
+            ShowtimeRepository showtimeRepository,
+            MovieRepository movieRepository,
+            RoomRepository roomRepository,
+            CinemaRepository cinemaRepository,
+            UserRepository userRepository,
+            ComboRepository comboRepository,
+            VoucherRepository voucherRepository,
+            SeatHoldRepository seatHoldRepository,
+            CinemaBooking.Group2.repositories.SeatRepository seatRepository) {
+        this.bookingRepository = bookingRepository;
+        this.emailService = emailService;
+        this.showtimeRepository = showtimeRepository;
+        this.movieRepository = movieRepository;
+        this.roomRepository = roomRepository;
+        this.cinemaRepository = cinemaRepository;
+        this.userRepository = userRepository;
+        this.comboRepository = comboRepository;
+        this.voucherRepository = voucherRepository;
+        this.seatHoldRepository = seatHoldRepository;
+        this.seatRepository = seatRepository;
+    }
 
-    @Autowired
-    private ShowtimeRepository showtimeRepository;
-
-    @Autowired
-    private MovieRepository movieRepository;
-
-    @Autowired
-    private RoomRepository roomRepository;
-
-    @Autowired
-    private CinemaRepository cinemaRepository;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private ComboRepository comboRepository;
-
-    @Autowired
-    private VoucherRepository voucherRepository;
-
-    @Autowired
-    private SeatHoldRepository seatHoldRepository;
-
-    @Autowired
-    private CinemaBooking.Group2.repositories.SeatRepository seatRepository;
-
-    // =========================
     // PUBLIC API - Compatibility methods
-    // =========================
 
     /**
      * Method tương thích với BookingService - không cần HttpServletRequest
@@ -283,9 +282,7 @@ public class PaymentService {
         }
     }
 
-    // =========================
     // MOMO CORE
-    // =========================
 
     /**
      * Verify MoMo callback signature + update booking status.
@@ -366,7 +363,6 @@ public class PaymentService {
             return "OK";
         }
 
-        // 3) Update booking status: resultCode "0" = success in MoMo
         if ("0".equals(resultCode)) {
             LocalDateTime now = LocalDateTime.now();
             bookingRepository.updateBookingPaymentStatus(
@@ -376,7 +372,6 @@ public class PaymentService {
                     Booking.PaymentMethod.MOMO.name()
             );
 
-            // Increment voucher usage if applicable
             if (booking.getVoucherId() > 0) {
                 try {
                     voucherRepository.incrementUsageCount(booking.getVoucherId());
@@ -387,7 +382,7 @@ public class PaymentService {
 
             logger.info("MOMO Payment SUCCESS for booking {} (orderId={})", bookingId, orderId);
 
-            // ✅ Send detailed booking confirmation email after successful payment
+            // Gửi email xác nhận đặt vé sau khi thanh toán thành công
             try {
                 BookingEmailData emailData = buildBookingEmailData(bookingId);
                 if (emailData != null && emailData.getCustomerEmail() != null && !emailData.getCustomerEmail().isBlank()) {
@@ -432,9 +427,7 @@ public class PaymentService {
         }
     }
 
-    // =========================
     // VNPAY CORE
-    // =========================
 
     private String buildVnPayUrl(Booking booking, HttpServletRequest request) throws Exception {
         // 1) Validate config
@@ -500,8 +493,7 @@ public class PaymentService {
         // 9) Final URL
         String paymentUrl = vnpPayUrl + "?" + queryUrl + "&vnp_SecureHash=" + secureHash;
 
-        logger.info("VNPAY TxnRef={}, Amount={}, hashData={}", vnpTxnRef, amountVal, hashData);
-        logger.info("VNPAY paymentUrl={}", paymentUrl);
+        logger.info("Đã khởi tạo thông tin thanh toán VNPAY cho mã giao dịch {}", vnpTxnRef);
 
         return paymentUrl;
     }
@@ -520,7 +512,6 @@ public class PaymentService {
                 .filter(e -> !"vnp_SecureHashType".equals(e.getKey()))
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
-        // 2) Rebuild hashData giống lúc tạo URL (key raw + value encoded)
         String hashData = buildHashData(filtered);
         String calculated = hmacSHA512(vnpHashSecret, hashData);
 
@@ -529,13 +520,11 @@ public class PaymentService {
             return "INVALID_SIGNATURE";
         }
 
-        // 3) Business logic
-        String responseCode = params.get("vnp_ResponseCode"); // "00" = success
+        String responseCode = params.get("vnp_ResponseCode");
         String txnRef = params.get("vnp_TxnRef");
 
         if (txnRef == null || txnRef.isBlank()) return "MISSING_TXNREF";
 
-        // Nếu bạn dùng txnRef unique dạng "bookingId_timestamp"
         int bookingId = parseBookingIdFromTxnRef(txnRef);
 
         if ("00".equals(responseCode)) {
@@ -565,7 +554,7 @@ public class PaymentService {
             
             logger.info("VNPAY Payment SUCCESS for booking {}", bookingId);
 
-            // ✅ Send detailed booking confirmation email after successful payment
+            // Gửi email xác nhận đặt vé sau khi thanh toán thành công
             try {
                 BookingEmailData emailData = buildBookingEmailData(bookingId);
                 if (emailData != null && emailData.getCustomerEmail() != null && !emailData.getCustomerEmail().isBlank()) {
@@ -591,9 +580,7 @@ public class PaymentService {
         }
     }
 
-    // =========================
     // BUILDERS (HASH / QUERY)
-    // =========================
 
     /**
      * Query URL: encode cả key + value
@@ -647,9 +634,7 @@ public class PaymentService {
         return hashData.toString();
     }
 
-    // =========================
     // UTILS
-    // =========================
 
     private static String hmacSHA512(String key, String data) {
         try {
@@ -725,10 +710,8 @@ public class PaymentService {
         body.put("lang", "vi");
         body.put("signature", signature);
 
-        // Log the exact request body sent to MoMo for debugging
-        logger.info("MOMO request body: {}", body);
+        logger.info("Gửi yêu cầu tạo thanh toán MoMo cho đơn hàng {}", orderId);
 
-        // Set JSON headers explicitly
         org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
         headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
         org.springframework.http.HttpEntity<Map<String, Object>> req = new org.springframework.http.HttpEntity<>(body, headers);
@@ -736,8 +719,8 @@ public class PaymentService {
         try {
             @SuppressWarnings("unchecked")
             Map<String, Object> resp = rest.postForObject(momoEndpoint, req, Map.class);
-            if (resp != null) logger.info("Momo create payment response: {}", resp);
             if (resp != null && resp.get("payUrl") != null) {
+                logger.info("Đã tạo thành công URL thanh toán MoMo cho đơn hàng {}", orderId);
                 return resp.get("payUrl").toString();
             }
             String respStr = resp != null ? resp.toString() : "null";

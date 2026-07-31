@@ -34,7 +34,11 @@ import CinemaBooking.Group2.repositories.MovieRepository;
 @Service
 public class MovieService {
 
-    @Autowired private MovieRepository movieRepository;
+    private final MovieRepository movieRepository;
+
+    public MovieService(MovieRepository movieRepository) {
+        this.movieRepository = movieRepository;
+    }
 
     @Value("${app.upload.dir}")
     private String uploadDir;

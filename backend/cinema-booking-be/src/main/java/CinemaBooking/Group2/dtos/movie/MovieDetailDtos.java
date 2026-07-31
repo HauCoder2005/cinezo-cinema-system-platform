@@ -238,7 +238,6 @@ public class MovieDetailDtos {
 
 	public MovieDetailDtos() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
     

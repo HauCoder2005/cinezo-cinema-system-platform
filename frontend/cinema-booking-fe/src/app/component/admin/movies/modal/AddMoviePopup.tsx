@@ -1,9 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
+"use client";
+
 import React, { useEffect, useState } from "react";
-import { Modal, Fade, Backdrop } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import CloudUploadIcon from "@mui/icons-material/CloudUploadOutlined"; 
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline"; 
+import Box from "@mui/material/Box";
+import Grid from "@mui/material/Grid";
+import Typography from "@mui/material/Typography";
+import { UploadCloud, Trash2, Film } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { createMovieSchema } from "@/types/data/movie/schema/movie";
@@ -13,7 +15,12 @@ import {
   MovieGenreList,
   useCreateMovieMutation,
 } from "@/types/data/movie";
-import { useNotification } from "@/hooks/useNotification";
+import { notify } from "@/lib/notifications";
+import AppDialog from "@/components/common/AppDialog";
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppSelect from "@/components/common/AppSelect";
+import AppIconButton from "@/components/common/AppIconButton";
 
 export default function AddMovieModal({
   open,
@@ -24,7 +31,6 @@ export default function AddMovieModal({
   onClose: () => void;
   refetchMovies: () => void;
 }) {
-  const n = useNotification();
   const [previews, setPreviews] = useState<{
     poster: string | null;
     banner: string | null;
@@ -39,19 +45,15 @@ export default function AddMovieModal({
     resolver: yupResolver(createMovieSchema()),
   });
 
-  const { mutate: createMovie } = useCreateMovieMutation();
+  const { mutate: createMovie, isPending } = useCreateMovieMutation();
 
-  
   useEffect(() => {
     if (!open) {
-      setTimeout(() => {
-        setPreviews({ poster: null, banner: null });
-      }, 0);
+      setPreviews({ poster: null, banner: null });
       methods.reset();
     }
   }, [open, methods]);
 
-  
   useEffect(() => {
     return () => {
       if (previews.poster) URL.revokeObjectURL(previews.poster);
@@ -65,29 +67,29 @@ export default function AddMovieModal({
       durationMinutes: Number(data.durationMinutes),
     };
     const formData = new FormData();
-     Object.entries(payload).forEach(([key, value]) => {
-       if (key === "posterFile" && value instanceof FileList && value.length > 0) {
-         formData.append("posterFile", value[0]);
-       } else if (key === "bannerFile" && value instanceof FileList && value.length > 0) {
-         formData.append("bannerFile", value[0]);
-       } else if (value !== undefined && value !== null) {
-         if (typeof value === "object") {
-           formData.append(key, JSON.stringify(value));
-         } else {
-           formData.append(key, String(value));
-         }
-       }
-     });
+    Object.entries(payload).forEach(([key, value]) => {
+      if (key === "posterFile" && value instanceof FileList && value.length > 0) {
+        formData.append("posterFile", value[0]);
+      } else if (key === "bannerFile" && value instanceof FileList && value.length > 0) {
+        formData.append("bannerFile", value[0]);
+      } else if (value !== undefined && value !== null) {
+        if (typeof value === "object") {
+          formData.append(key, JSON.stringify(value));
+        } else {
+          formData.append(key, String(value));
+        }
+      }
+    });
 
     createMovie(formData, {
       onSuccess: () => {
         onClose();
-        n.success("Thêm phim thành công");
+        notify.success("Thêm bộ phim mới thành công");
         methods.reset();
         refetchMovies();
       },
-      onError: (error) => {
-        n.error(error.message);
+      onError: (error: any) => {
+        notify.error(error?.message || "Thêm phim thất bại");
       },
     });
   };
@@ -106,336 +108,312 @@ export default function AddMovieModal({
     }
   };
 
-  const removeImage = (
-    e: React.MouseEvent,
-    fieldName: "posterFile" | "bannerFile"
-  ) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setPreviews((prev) => ({
-      ...prev,
-      [fieldName === "posterFile" ? "poster" : "banner"]: null,
-    }));
-    methods.setValue(fieldName, null as any); 
+  const removeFile = (fieldName: "posterFile" | "bannerFile") => {
+    const previewKey = fieldName === "posterFile" ? "poster" : "banner";
+    if (previews[previewKey]) {
+      URL.revokeObjectURL(previews[previewKey]!);
+    }
+    setPreviews((prev) => ({ ...prev, [previewKey]: null }));
+    methods.setValue(fieldName, null);
   };
 
-  const inputClass =
-    "w-full rounded-lg bg-white border border-zinc-300 px-4 py-2.5 text-zinc-900 focus:border-[#ec131e] focus:ring-1 focus:ring-[#ec131e] focus:outline-none placeholder-zinc-400 transition-colors";
+  const genreOptions = MovieGenreList.map((g) => ({
+    value: g.value,
+    label: g.label,
+  }));
 
-  const labelClass = "block text-sm font-medium text-zinc-700 mb-1.5";
+  const statusOptions = [
+    { value: "NOW_SHOWING", label: "Đang chiếu" },
+    { value: "COMING_SOON", label: "Sắp chiếu" },
+    { value: "ENDED", label: "Ngừng chiếu" },
+  ];
+
+  const formatOptions = [
+    { value: "2D", label: "2D Phổ Thông" },
+    { value: "3D", label: "3D Nổi" },
+    { value: "IMAX", label: "IMAX 3D Super" },
+    { value: "4DX", label: "4DX Rung Lắc" },
+  ];
+
+  const ageOptions = [
+    { value: "P", label: "P - Phổ biến mọi lứa tuổi" },
+    { value: "K", label: "K - Dưới 13 tuổi xem cùng phụ huynh" },
+    { value: "T13", label: "T13 - Khán giả từ đủ 13 tuổi trở lên" },
+    { value: "T16", label: "T16 - Khán giả từ đủ 16 tuổi trở lên" },
+    { value: "T18", label: "T18 - Khán giả từ đủ 18 tuổi trở lên" },
+  ];
+
+  const actions = (
+    <>
+      <AppButton variantType="ghost" onClick={onClose} disabled={isPending}>
+        Hủy
+      </AppButton>
+      <AppButton
+        variantType="primary"
+        onClick={methods.handleSubmit(onSubmit)}
+        loading={isPending}
+        startIcon={<Film size={18} />}
+      >
+        Tạo Phim Mới
+      </AppButton>
+    </>
+  );
 
   return (
-    <Modal
+    <AppDialog
       open={open}
       onClose={onClose}
-      closeAfterTransition
-      slots={{ backdrop: Backdrop }}
-      slotProps={{
-        backdrop: {
-          timeout: 500,
-          className: "bg-black/60 backdrop-blur-sm",
-        },
-      }}
-      className="flex items-center justify-center p-4 overflow-y-auto"
+      title="THÊM BỘ PHIM MỚI"
+      subtitle="Nhập đầy đủ thông tin bộ phim, phân loại, thời gian khởi chiếu và tải lên hình ảnh poster/banner"
+      actions={actions}
+      maxWidth="lg"
     >
-      <Fade in={open}>
-        <div className="relative w-full max-w-4xl rounded-xl bg-white border border-zinc-200 shadow-2xl flex flex-col max-h-[90vh] outline-none font-sans">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-zinc-200 p-6 shrink-0">
-            <h3 className="text-xl font-bold text-zinc-900">Thêm Phim Mới</h3>
-            <button
-              onClick={onClose}
-              className="text-zinc-500 hover:text-zinc-900 transition-colors p-1 rounded-full hover:bg-zinc-100"
-            >
-              <CloseIcon />
-            </button>
-          </div>
+      <Box
+        component="form"
+        onSubmit={methods.handleSubmit(onSubmit)}
+        sx={{ display: "flex", flexDirection: "column", gap: 3, pt: 1 }}
+      >
+        {/* Section 1: Thông tin cơ bản */}
+        <Box>
+          <Typography variant="caption" sx={{ fontWeight: 800, color: "primary.main", textTransform: "uppercase", letterSpacing: "0.5px", mb: 1.5, display: "block" }}>
+            1. Thông Tin Cơ Bản
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <AppInput
+                label="Tên Phim"
+                placeholder="Ví dụ: Avatar: Dòng Máu Của Nước"
+                {...methods.register("title")}
+                error={!!methods.formState.errors.title}
+                helperText={methods.formState.errors.title?.message as string}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <AppSelect
+                label="Thể Loại Phim"
+                options={genreOptions}
+                {...methods.register("genre")}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 3 }}>
+              <AppInput
+                label="Thời Lượng (Phút)"
+                type="number"
+                placeholder="120"
+                {...methods.register("durationMinutes")}
+                error={!!methods.formState.errors.durationMinutes}
+                helperText={methods.formState.errors.durationMinutes?.message as string}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 3 }}>
+              <AppSelect
+                label="Trạng Thái Phát Hành"
+                options={statusOptions}
+                {...methods.register("status")}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 3 }}>
+              <AppSelect
+                label="Định Dạng Phim"
+                options={formatOptions}
+                {...methods.register("format")}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 3 }}>
+              <AppSelect
+                label="Phân Loại Độ Tuổi"
+                options={ageOptions}
+                {...methods.register("ageRating")}
+              />
+            </Grid>
+          </Grid>
+        </Box>
 
-          {/* Form Body */}
-          <div className="p-6 overflow-y-auto custom-scrollbar">
-            <form
-              id="add-movie-form"
-              onSubmit={methods.handleSubmit(onSubmit)}
-              className="grid grid-cols-1 md:grid-cols-2 gap-6"
-            >
-              {/* Title */}
-              <div className="col-span-1 md:col-span-2">
-                <label className={labelClass}>Tiêu đề phim</label>
-                <input
-                  name="title"
-                  {...methods.register("title")}
-                  type="text"
-                  placeholder="Nhập tên phim"
-                  className={inputClass}
-                />
-              </div>
+        {/* Section 2: Thông tin sản xuất & Trailer */}
+        <Box>
+          <Typography variant="caption" sx={{ fontWeight: 800, color: "primary.main", textTransform: "uppercase", letterSpacing: "0.5px", mb: 1.5, display: "block" }}>
+            2. Thông Tin Sản Xuất &amp; Trailer
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <AppInput
+                label="Đạo Diễn"
+                placeholder="Ví dụ: James Cameron"
+                {...methods.register("director")}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <AppInput
+                label="Diễn Viên Chính"
+                placeholder="Ví dụ: Sam Worthington, Zoe Saldana..."
+                {...methods.register("cast")}
+              />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <AppInput
+                label="Đường Dẫn Trailer (YouTube URL)"
+                placeholder="https://www.youtube.com/watch?v=..."
+                {...methods.register("trailerUrl")}
+              />
+            </Grid>
+          </Grid>
+        </Box>
 
-              {/* URL Poster & Banner Section (Custom UI) */}
-              <div className="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Poster Upload - Tỉ lệ dọc */}
-                <div>
-                  <label className={labelClass}>Poster (Dọc)</label>
-                  <div className="relative w-full h-64 border-2 border-dashed border-zinc-300 rounded-lg hover:bg-zinc-50 hover:border-[#ec131e] transition-all group cursor-pointer bg-zinc-50/50">
-                    {previews.poster ? (
-                      <div className="relative w-full h-full overflow-hidden rounded-lg">
-                        <img
-                          src={previews.poster}
-                          alt="Poster Preview"
-                          className="w-full h-full object-contain bg-zinc-900"
-                        />
-                        <button
-                          onClick={(e) => removeImage(e, "posterFile")}
-                          className="absolute top-2 right-2 bg-white/90 p-1.5 rounded-full text-red-600 hover:bg-red-50 shadow-sm transition-all"
-                          title="Xóa ảnh"
-                        >
-                          <DeleteOutlineIcon fontSize="small" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
-                        <div className="p-3 bg-white rounded-full shadow-sm mb-3 group-hover:scale-110 transition-transform">
-                          <CloudUploadIcon className="text-[#ec131e]" />
-                        </div>
-                        <span className="text-sm text-zinc-600 font-medium">
-                          Tải Poster lên
-                        </span>
-                        <span className="text-xs text-zinc-400 mt-1">
-                          JPEG, PNG, WEBP
-                        </span>
+        {/* Section 3: Thời gian phát hành */}
+        <Box>
+          <Typography variant="caption" sx={{ fontWeight: 800, color: "primary.main", textTransform: "uppercase", letterSpacing: "0.5px", mb: 1.5, display: "block" }}>
+            3. Thời Gian Khởi Chiếu
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <AppInput
+                label="Ngày Khởi Chiếu"
+                type="date"
+                InputLabelProps={{ shrink: true }}
+                {...methods.register("releaseDate")}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <AppInput
+                label="Ngày Kết Thúc Dự Kiến"
+                type="date"
+                InputLabelProps={{ shrink: true }}
+                {...methods.register("endDate")}
+              />
+            </Grid>
+          </Grid>
+        </Box>
 
-                        {/* Hidden Input */}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          {...methods.register("posterFile", {
-                            onChange: (e) => handleFileChange(e, "posterFile"),
-                          })}
-                        />
-                      </label>
-                    )}
-                  </div>
-                </div>
+        {/* Section 4: Nội dung mô tả */}
+        <Box>
+          <Typography variant="caption" sx={{ fontWeight: 800, color: "primary.main", textTransform: "uppercase", letterSpacing: "0.5px", mb: 1.5, display: "block" }}>
+            4. Nội Dung Tóm Tắt &amp; Chi Tiết
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12 }}>
+              <AppInput
+                label="Tóm Tắt Nội Dung Phim"
+                multiline
+                rows={3}
+                placeholder="Viết tóm tắt nội dung bộ phim thu hút người xem đặt vé..."
+                {...methods.register("description")}
+              />
+            </Grid>
+          </Grid>
+        </Box>
 
-                {/* Banner Upload - Tỉ lệ ngang */}
-                <div>
-                  <label className={labelClass}>Banner (Ngang)</label>
-                  <div className="relative w-full h-64 border-2 border-dashed border-zinc-300 rounded-lg hover:bg-zinc-50 hover:border-[#ec131e] transition-all group cursor-pointer bg-zinc-50/50">
-                    {previews.banner ? (
-                      <div className="relative w-full h-full overflow-hidden rounded-lg">
-                        <img
-                          src={previews.banner}
-                          alt="Banner Preview"
-                          className="w-full h-full object-cover"
-                        />
-                        <button
-                          onClick={(e) => removeImage(e, "bannerFile")}
-                          className="absolute top-2 right-2 bg-white/90 p-1.5 rounded-full text-red-600 hover:bg-red-50 shadow-sm transition-all"
-                          title="Xóa ảnh"
-                        >
-                          <DeleteOutlineIcon fontSize="small" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
-                        <div className="p-3 bg-white rounded-full shadow-sm mb-3 group-hover:scale-110 transition-transform">
-                          <CloudUploadIcon className="text-[#ec131e]" />
-                        </div>
-                        <span className="text-sm text-zinc-600 font-medium">
-                          Tải Banner lên
-                        </span>
-                        <span className="text-xs text-zinc-400 mt-1">
-                          JPEG, PNG, WEBP
-                        </span>
-
-                        {/* Hidden Input */}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          {...methods.register("bannerFile", {
-                            onChange: (e) => handleFileChange(e, "bannerFile"),
-                          })}
-                        />
-                      </label>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Trailer URL - Đưa xuống dưới hoặc để riêng */}
-              <div className="col-span-1 md:col-span-2">
-                <label className={labelClass}>
-                  URL Trailer (Youtube/Video)
-                </label>
-                <div className="relative">
-                  <input
-                    name="trailerUrl"
-                    {...methods.register("trailerUrl")}
-                    type="url"
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    className={`${inputClass} pl-10`}
-                  />
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <span className="text-zinc-400 text-lg">📺</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Short Description */}
-              <div className="col-span-1 md:col-span-2">
-                <label className={labelClass}>Mô tả ngắn</label>
-                <textarea
-                  name="shortDescription"
-                  {...methods.register("shortDescription")}
-                  rows={2}
-                  placeholder="Mô tả ngắn gọn về phim..."
-                  className={`${inputClass} resize-none`}
-                />
-              </div>
-
-              {/* Full Description */}
-              <div className="col-span-1 md:col-span-2">
-                <label className={labelClass}>Mô tả chi tiết</label>
-                <textarea
-                  name="description"
-                  {...methods.register("description")}
-                  rows={4}
-                  placeholder="Nội dung chi tiết..."
-                  className={`${inputClass} resize-none`}
-                />
-              </div>
-
-              {/* Other inputs... */}
-              <div>
-                <label className={labelClass}>Thời lượng (phút)</label>
-                <input
-                  name="durationMinutes"
-                  {...methods.register("durationMinutes")}
-                  type="number"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Thể loại</label>
-                <select
-                  name="genre"
-                  {...methods.register("genre")}
-                  className={inputClass}
-                >
-                  <option value=""></option>
-                  {MovieGenreList.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelClass}>Ngôn ngữ</label>
-                <input
-                  name="language"
-                  {...methods.register("language")}
-                  type="text"
-                  placeholder="Tiếng Việt, Tiếng Anh..."
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Định dạng</label>
-                <input
-                  name="format"
-                  {...methods.register("format")}
-                  type="text"
-                  placeholder="2D, 3D, IMAX..."
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Đạo diễn</label>
-                <input
-                  name="director"
-                  {...methods.register("director")}
-                  type="text"
-                  placeholder="Tên đạo diễn"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Diễn viên</label>
-                <input
-                  name="cast"
-                  {...methods.register("cast")}
-                  type="text"
-                  placeholder="Danh sách diễn viên"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Ngày khởi chiếu</label>
-                <input
-                  name="releaseDate"
-                  {...methods.register("releaseDate")}
-                  type="date"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Ngày kết thúc</label>
-                <input
-                  name="endDate"
-                  {...methods.register("endDate")}
-                  type="date"
-                  className={inputClass}
-                />
-              </div>
-
-              {/* Status Select */}
-              <div className="col-span-1 md:col-span-2">
-                <label className={labelClass}>Trạng thái</label>
-                <div className="relative">
-                  <select
-                    name="status"
-                    {...methods.register("status")}
-                    className={`${inputClass} appearance-none cursor-pointer`}
+        {/* Section 5: Tải hình ảnh Poster & Banner */}
+        <Box>
+          <Typography variant="caption" sx={{ fontWeight: 800, color: "primary.main", textTransform: "uppercase", letterSpacing: "0.5px", mb: 1.5, display: "block" }}>
+            5. Hình Ảnh Poster (2:3) &amp; Banner (16:9)
+          </Typography>
+          <Grid container spacing={2}>
+            {/* Poster Upload Box 2:3 */}
+            <Grid size={{ xs: 12, md: 5 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, mb: 1, display: "block" }}>
+                Poster Phim (Tỉ lệ chuẩn 2:3)
+              </Typography>
+              <Box
+                sx={{
+                  height: 180,
+                  borderRadius: "2px",
+                  border: "2px dashed",
+                  borderColor: "divider",
+                  bgcolor: "background.default",
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  overflow: "hidden",
+                }}
+              >
+                {previews.poster ? (
+                  <Box sx={{ width: "100%", height: "100%", position: "relative" }}>
+                    <img src={previews.poster} alt="Poster preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <Box sx={{ position: "absolute", top: 8, right: 8 }}>
+                      <AppIconButton title="Xóa ảnh poster" color="error" onClick={() => removeFile("posterFile")}>
+                        <Trash2 size={18} />
+                      </AppIconButton>
+                    </Box>
+                  </Box>
+                ) : (
+                  <Box
+                    component="label"
+                    sx={{
+                      width: "100%",
+                      height: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      gap: 1,
+                      color: "text.secondary",
+                      "&:hover": { color: "primary.main" },
+                    }}
                   >
-                    <option value="COMING_SOON">Sắp chiếu</option>
-                    <option value="NOW_SHOWING">Đang chiếu</option>
-                    <option value="ENDED">Ngừng chiếu</option>
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-500">
-                    <svg
-                      className="h-4 w-4 fill-current"
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 20 20"
-                    >
-                      <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
-            </form>
-          </div>
+                    <UploadCloud size={28} />
+                    <Typography variant="caption" sx={{ fontWeight: 700 }}>Tải ảnh Poster 2:3</Typography>
+                    <input type="file" accept="image/*" hidden {...methods.register("posterFile", { onChange: (e) => handleFileChange(e, "posterFile") })} />
+                  </Box>
+                )}
+              </Box>
+            </Grid>
 
-          {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-3 border-t border-zinc-200 p-6 bg-zinc-50 shrink-0 rounded-b-xl">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg px-5 py-2.5 text-sm font-medium text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900 transition-colors"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              form="add-movie-form"
-              className="rounded-lg bg-[#ec131e] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#ec131e]/90 transition-colors shadow-lg shadow-red-500/30 cursor-pointer"
-            >
-              Thêm Phim
-            </button>
-          </div>
-        </div>
-      </Fade>
-    </Modal>
+            {/* Banner Upload Box 16:9 */}
+            <Grid size={{ xs: 12, md: 7 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, mb: 1, display: "block" }}>
+                Banner Phim (Tỉ lệ chuẩn 16:9)
+              </Typography>
+              <Box
+                sx={{
+                  height: 180,
+                  borderRadius: "2px",
+                  border: "2px dashed",
+                  borderColor: "divider",
+                  bgcolor: "background.default",
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  overflow: "hidden",
+                }}
+              >
+                {previews.banner ? (
+                  <Box sx={{ width: "100%", height: "100%", position: "relative" }}>
+                    <img src={previews.banner} alt="Banner preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <Box sx={{ position: "absolute", top: 8, right: 8 }}>
+                      <AppIconButton title="Xóa ảnh banner" color="error" onClick={() => removeFile("bannerFile")}>
+                        <Trash2 size={18} />
+                      </AppIconButton>
+                    </Box>
+                  </Box>
+                ) : (
+                  <Box
+                    component="label"
+                    sx={{
+                      width: "100%",
+                      height: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      gap: 1,
+                      color: "text.secondary",
+                      "&:hover": { color: "primary.main" },
+                    }}
+                  >
+                    <UploadCloud size={28} />
+                    <Typography variant="caption" sx={{ fontWeight: 700 }}>Tải ảnh Banner 16:9</Typography>
+                    <input type="file" accept="image/*" hidden {...methods.register("bannerFile", { onChange: (e) => handleFileChange(e, "bannerFile") })} />
+                  </Box>
+                )}
+              </Box>
+            </Grid>
+          </Grid>
+        </Box>
+      </Box>
+    </AppDialog>
   );
 }

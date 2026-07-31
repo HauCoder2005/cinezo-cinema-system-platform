@@ -1,21 +1,20 @@
-import { toast } from "sonner";
+import { notify } from "@/lib/notifications";
 import { useState, createElement } from "react";
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Typography } from "@mui/material";
 
 interface ConfirmOptions {
-  onConfirm?: () => void
-  onCancel?: () => void
-  title?: string
-  confirmText?: string
-  cancelText?: string
+  onConfirm?: () => void;
+  onCancel?: () => void;
+  title?: string;
+  confirmText?: string;
+  cancelText?: string;
 }
 
 export function useNotification() {
-
   const [confirmState, setConfirmState] = useState<{
-    open: boolean
-    message: string
-    options: ConfirmOptions
+    open: boolean;
+    message: string;
+    options: ConfirmOptions;
   }>({
     open: false,
     message: "",
@@ -42,22 +41,22 @@ export function useNotification() {
 
   const ConfirmDialog = () => {
     return createElement(
-        Dialog,
-        {
-          open: confirmState.open,
-          onClose: handleCancel,
-          maxWidth: "sm" as const,
-          fullWidth: true,
-        },
+      Dialog,
+      {
+        open: confirmState.open,
+        onClose: handleCancel,
+        maxWidth: "sm" as const,
+        fullWidth: true,
+      },
       createElement(
         DialogTitle,
         { className: "text-[18px] font-medium" },
-        confirmState.options.title || "Confirmation"
+        confirmState.options.title || "Xác nhận"
       ),
       createElement(
         DialogContent,
         null,
-        createElement(Typography, { className: "text-[15px] leading-[22px] text-[#2F2B3D99]" }, confirmState.message)
+        createElement(Typography, { className: "text-[15px] leading-[22px]" }, confirmState.message)
       ),
       createElement(
         DialogActions,
@@ -67,29 +66,29 @@ export function useNotification() {
           {
             variant: "outlined" as const,
             onClick: handleCancel,
-            className: "rounded-full",
+            className: "rounded-md",
           },
-          confirmState.options.cancelText || "Cancel"
+          confirmState.options.cancelText || "Hủy"
         ),
         createElement(
           Button,
           {
             variant: "contained" as const,
             onClick: handleConfirm,
-            className: "bg-[#3651f2] text-white rounded-full",
+            className: "bg-[#6366f1] text-white rounded-md",
             color: "primary" as const,
           },
-          confirmState.options.confirmText || "Confirm"
+          confirmState.options.confirmText || "Xác nhận"
         )
       )
     );
   };
 
   return {
-    success: (message: string) => toast.success(message),
-    error: (message: string) => toast.error(message),
-    info: (message: string) => toast.info(message),
-    warning: (message: string) => toast.warning(message),
+    success: (message: string) => notify.success(message),
+    error: (message: string) => notify.error(message),
+    info: (message: string) => notify.info(message),
+    warning: (message: string) => notify.warning(message),
     confirm,
     ConfirmDialog,
   };

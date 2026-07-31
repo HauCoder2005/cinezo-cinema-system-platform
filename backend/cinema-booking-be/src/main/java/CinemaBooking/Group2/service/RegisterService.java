@@ -3,7 +3,6 @@ package CinemaBooking.Group2.service;
 import java.time.LocalDateTime;
 import java.util.Random;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -15,17 +14,21 @@ import CinemaBooking.Group2.repositories.UserRepository;
 @Service
 public class RegisterService {
 
-    @Autowired 
-    private UserRepository userRepo;
-    
-    @Autowired 
-    private OtpRepository otpRepo;
-    
-    @Autowired 
-    private EmailService emailService;
-    
-    @Autowired 
-    private PasswordEncoder encoder;
+    private final UserRepository userRepo;
+    private final OtpRepository otpRepo;
+    private final EmailService emailService;
+    private final PasswordEncoder encoder;
+
+    public RegisterService(
+            UserRepository userRepo,
+            OtpRepository otpRepo,
+            EmailService emailService,
+            PasswordEncoder encoder) {
+        this.userRepo = userRepo;
+        this.otpRepo = otpRepo;
+        this.emailService = emailService;
+        this.encoder = encoder;
+    }
 
     /**
      * Gửi OTP đăng ký (không tạo user trước)

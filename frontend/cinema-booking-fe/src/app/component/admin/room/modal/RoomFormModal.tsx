@@ -1,25 +1,14 @@
 "use client";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
-  Button,
-  MenuItem,
-  Box,
-  Typography,
-} from "@mui/material";
-import { Roboto } from "next/font/google";
-import { useState } from "react";
+
+import React, { useState } from "react";
+import Box from "@mui/material/Box";
 import { Room, useCreateRoomMutation } from "../room";
 import { IRoom, IRoomRequest } from "../type";
-import { toast } from "sonner";
-
-const roboto = Roboto({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "700", "900"],
-});
+import { notify } from "@/lib/notifications";
+import AppDialog from "@/components/common/AppDialog";
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppSelect from "@/components/common/AppSelect";
 
 interface Cinema {
   id: number;
@@ -33,7 +22,12 @@ interface Props {
   onCreated?: (_room: IRoom) => void;
 }
 
-const roomTypes = ["2D", "3D", "IMAX", "4DX"];
+const roomTypes = [
+  { value: "2D", label: "2D Standard" },
+  { value: "3D", label: "3D Premium" },
+  { value: "IMAX", label: "IMAX Laser" },
+  { value: "4DX", label: "4DX Dynamic" },
+];
 
 export default function RoomFormModal({
   open,
@@ -43,7 +37,7 @@ export default function RoomFormModal({
 }: Props) {
   const [cinemaId, setCinemaId] = useState<number | "">("");
   const [name, setName] = useState("");
-  const [type, setType] = useState(roomTypes[0]);
+  const [type, setType] = useState("2D");
 
   const createMutation = useCreateRoomMutation();
 
@@ -66,11 +60,14 @@ export default function RoomFormModal({
       }
     }
 
-    throw new Error("Room detail is not ready yet.");
+    throw new Error("Dữ liệu phòng chiếu chưa sẵn sàng.");
   };
 
   const handleSubmit = () => {
-    if (!cinemaId) return;
+    if (!cinemaId || !name) {
+      notify.error("Vui lòng điền đầy đủ rạp chiếu và tên phòng");
+      return;
+    }
 
     const payload: IRoomRequest = {
       cinemaId: Number(cinemaId),
@@ -83,9 +80,7 @@ export default function RoomFormModal({
 
     createMutation.mutate(payload, {
       onSuccess: async (res) => {
-        toast.success("Tạo phòng chiếu thành công", {
-          description: `Phòng "${name}" đã được tạo và sẵn sàng thiết lập sơ đồ ghế.`,
-        });
+        notify.success(`Tạo phòng "${name}" thành công`);
         const createdRoomId = Number((res as Partial<IRoom>)?.id);
         let roomForDetail = res;
 
@@ -93,178 +88,69 @@ export default function RoomFormModal({
           try {
             roomForDetail = await waitForRoomDetail(createdRoomId);
           } catch (error: any) {
-            toast.warning(
-              "PhÃ²ng Ä‘Ã£ táº¡o, nhÆ°ng dá»¯ liá»‡u chi tiáº¿t chÆ°a sáºµn sÃ ng",
-              {
-                description:
-                  error?.message ||
-                  "Báº¡n cÃ³ thá»ƒ Ä‘Ã³ng modal vÃ  má»Ÿ láº¡i phÃ²ng sau vÃ i giÃ¢y.",
-              },
-            );
+            notify.warning("Phòng đã tạo, dữ liệu chi tiết chưa sẵn sàng");
           }
         }
 
-        if (onCreated) {
-          onCreated(roomForDetail);
-        }
+        onCreated?.(roomForDetail);
       },
-      onError: (error: any) => {
-        toast.error("Tạo phòng chiếu thất bại", {
-          description: error?.message || "Không thể tạo phòng chiếu mới.",
-        });
+      onError: (err: any) => {
+        notify.error(err?.message || "Tạo phòng chiếu thất bại");
       },
     });
   };
 
-  const isDisabled = !name.trim() || !cinemaId;
+  const cinemaOptions = cinemas.map((c) => ({
+    value: String(c.id),
+    label: c.name,
+  }));
+
+  const actions = (
+    <>
+      <AppButton variantType="ghost" onClick={onClose} disabled={createMutation.isPending}>
+        Hủy
+      </AppButton>
+      <AppButton
+        variantType="primary"
+        onClick={handleSubmit}
+        loading={createMutation.isPending}
+      >
+        Tạo Phòng
+      </AppButton>
+    </>
+  );
 
   return (
-    <Dialog
+    <AppDialog
       open={open}
       onClose={onClose}
-      maxWidth="sm"
-      fullWidth
-      PaperProps={{
-        className: roboto.className,
-        sx: {
-          borderRadius: "28px",
-          border: "1px solid #ececf2",
-          background:
-            "linear-gradient(160deg,#ffffff 0%,#fbfdff 45%,#f8fafc 100%)",
-          boxShadow: "0 30px 90px rgba(15,23,42,0.16)",
-        },
-      }}
+      title="THÊM PHÓNG CHIẾU MỚI"
+      subtitle="Tạo mới phòng chiếu và chuyển sang màn hình xếp sơ đồ ghế"
+      actions={actions}
+      maxWidth="xs"
     >
-      <DialogTitle sx={{ px: 3, pt: 3, pb: 1.5 }}>
-        <Typography
-          sx={{
-            fontSize: 11,
-            fontWeight: 900,
-            textTransform: "uppercase",
-            letterSpacing: "0.18em",
-            color: "#ef4444",
-          }}
-        >
-          Quản lý phòng chiếu
-        </Typography>
-        <Typography
-          sx={{
-            mt: 1,
-            fontSize: 28,
-            fontWeight: 900,
-            letterSpacing: "-0.04em",
-            color: "#18181b",
-          }}
-        >
-          Tạo phòng chiếu mới
-        </Typography>
-      </DialogTitle>
-      <DialogContent sx={{ px: 3, pb: 1 }}>
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 3,
-            mt: 1,
-          }}
-        >
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ fontWeight: 500, lineHeight: 1.8 }}
-          >
-            Tạo phòng chiếu trước, sau đó bạn sẽ thiết lập sơ đồ ghế.
-          </Typography>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, pt: 1 }}>
+        <AppSelect
+          label="Chọn rạp chiếu"
+          value={cinemaId ? String(cinemaId) : ""}
+          onChange={(e) => setCinemaId(Number(e.target.value))}
+          options={[{ value: "", label: "-- Chọn Rạp Chiếu --" }, ...cinemaOptions]}
+        />
 
-          <TextField
-            select
-            label="Rạp chiếu"
-            value={cinemaId}
-            onChange={(e) => setCinemaId(Number(e.target.value))}
-            fullWidth
-            InputLabelProps={{ sx: { fontWeight: 700 } }}
-            sx={{
-              "& .MuiOutlinedInput-root": {
-                borderRadius: "18px",
-                backgroundColor: "#fff",
-                fontWeight: 700,
-              },
-            }}
-          >
-            {cinemas.map((cinema) => (
-              <MenuItem key={cinema.id} value={cinema.id}>
-                {cinema.name}
-              </MenuItem>
-            ))}
-          </TextField>
+        <AppInput
+          label="Tên phòng chiếu"
+          placeholder="Ví dụ: Phòng 01 (IMAX)"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
 
-          <TextField
-            label="Tên phòng"
-            placeholder="Ví dụ: Phòng 1, IMAX Hall..."
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            fullWidth
-            InputLabelProps={{ sx: { fontWeight: 700 } }}
-            sx={{
-              "& .MuiOutlinedInput-root": {
-                borderRadius: "18px",
-                backgroundColor: "#fff",
-                fontWeight: 700,
-              },
-            }}
-          />
-
-          <TextField
-            select
-            label="Loại phòng"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            fullWidth
-            InputLabelProps={{ sx: { fontWeight: 700 } }}
-            sx={{
-              "& .MuiOutlinedInput-root": {
-                borderRadius: "18px",
-                backgroundColor: "#fff",
-                fontWeight: 700,
-              },
-            }}
-          >
-            {roomTypes.map((t) => (
-              <MenuItem key={t} value={t}>
-                {t}
-              </MenuItem>
-            ))}
-          </TextField>
-        </Box>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 3, pt: 2 }}>
-        <Button
-          onClick={onClose}
-          color="inherit"
-          sx={{ fontWeight: 900, borderRadius: "16px", px: 2.5 }}
-        >
-          Hủy
-        </Button>
-
-        <Button
-          variant="contained"
-          onClick={handleSubmit}
-          disabled={isDisabled}
-          sx={{
-            background: "linear-gradient(135deg,#ec131e,#ff6548)",
-            fontWeight: 900,
-            px: 3,
-            borderRadius: "16px",
-            boxShadow: "0 18px 40px rgba(236,19,30,0.24)",
-            "&:hover": {
-              opacity: 0.95,
-              background: "linear-gradient(135deg,#ec131e,#ff6548)",
-            },
-          }}
-        >
-          Tạo phòng
-        </Button>
-      </DialogActions>
-    </Dialog>
+        <AppSelect
+          label="Loại phòng"
+          value={type}
+          onChange={(e) => setType(String(e.target.value))}
+          options={roomTypes}
+        />
+      </Box>
+    </AppDialog>
   );
 }

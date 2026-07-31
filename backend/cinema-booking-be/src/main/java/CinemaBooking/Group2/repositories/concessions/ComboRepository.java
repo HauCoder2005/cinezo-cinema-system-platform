@@ -1,6 +1,5 @@
 package CinemaBooking.Group2.repositories.concessions;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -8,10 +7,12 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-import javax.sql.DataSource;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import CinemaBooking.Group2.models.Combo;
@@ -21,16 +22,19 @@ import CinemaBooking.Group2.ultis.StringValue;
 @Repository
 public class ComboRepository implements Icrud<Combo> {
 
-    private final DataSource dataSource;
+    private final JdbcTemplate db;
 
-    @Autowired
-    public ComboRepository(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public ComboRepository(JdbcTemplate db) {
+        this.db = db;
+    }
+
+        public List<Combo> getAll() {
+        return findAllActive();
     }
 
     @Override
-    public List<Combo> getAll() {
-        return findAllActive();
+    public List<Combo> getAll(int limit, int offset) {
+        return getAll();
     }
 
     public List<Combo> findAllIncludingInactive() {
@@ -39,20 +43,7 @@ public class ComboRepository implements Icrud<Combo> {
             "FROM " + StringValue.tbl_combo + " " +
             "ORDER BY created_at DESC, id DESC";
 
-        List<Combo> combos = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                combos.add(mapCombo(rs));
-            }
-
-            return combos;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch combos.", e);
-        }
+        return db.query(sql, (rs, rowNum) -> mapCombo(rs));
     }
 
     public List<Combo> findAllActive() {
@@ -62,20 +53,7 @@ public class ComboRepository implements Icrud<Combo> {
             "WHERE is_active = 1 " +
             "ORDER BY created_at DESC, id DESC";
 
-        List<Combo> combos = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                combos.add(mapCombo(rs));
-            }
-
-            return combos;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch active combos.", e);
-        }
+        return db.query(sql, (rs, rowNum) -> mapCombo(rs));
     }
 
     public List<Combo> Paging(int page, int size) {
@@ -90,60 +68,26 @@ public class ComboRepository implements Icrud<Combo> {
             "ORDER BY created_at DESC, id DESC " +
             "LIMIT ? OFFSET ?";
 
-        List<Combo> combos = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, size);
-            ps.setInt(2, offset);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    combos.add(mapCombo(rs));
-                }
-            }
-
-            return combos;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch paged combos.", e);
-        }
+        return db.query(sql, (rs, rowNum) -> mapCombo(rs), size, offset);
     }
 
     public long countActive() {
         String sql = "SELECT COUNT(*) AS total FROM " + StringValue.tbl_combo + " WHERE is_active = 1";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            if (rs.next()) {
-                return rs.getLong("total");
-            }
-            return 0L;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to count active combos.", e);
-        }
+        Long total = db.queryForObject(sql, Long.class);
+        return total != null ? total : 0L;
     }
 
     public long countAll() {
         String sql = "SELECT COUNT(*) AS total FROM " + StringValue.tbl_combo;
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            if (rs.next()) {
-                return rs.getLong("total");
-            }
-            return 0L;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to count combos.", e);
-        }
+        Long total = db.queryForObject(sql, Long.class);
+        return total != null ? total : 0L;
+    }
+    @Override
+    public Optional<Combo> findById(int id) {
+        return Optional.ofNullable(findByIdValue(id));
     }
 
-    @Override
-    public Combo findById(int id) {
+    private Combo findByIdValue(int id) {
         String sql =
             "SELECT id, name, description, price, image_url, is_active, created_at " +
             "FROM " + StringValue.tbl_combo + " " +
@@ -168,31 +112,24 @@ public class ComboRepository implements Icrud<Combo> {
             "(name, description, price, image_url, is_active, created_at) " +
             "VALUES (?, ?, ?, ?, ?, ?)";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        int affectedRows = db.update(con -> {
+            PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, item.getName());
             ps.setString(2, item.getDescription());
             ps.setBigDecimal(3, item.getPrice());
             ps.setString(4, item.getImageUrl());
             ps.setInt(5, item.getIsActive());
             ps.setTimestamp(6, toTimestamp(item.getCreatedAt()));
+            return ps;
+        }, keyHolder);
 
-            int affectedRows = ps.executeUpdate();
-            if (affectedRows == 0) {
-                return 0;
-            }
-
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    return keys.getInt(1);
-                }
-            }
-
+        if (affectedRows == 0) {
             return 0;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to create combo.", e);
         }
+
+        Number key = keyHolder.getKey();
+        return key != null ? key.intValue() : 0;
     }
 
     @Override
@@ -206,26 +143,20 @@ public class ComboRepository implements Icrud<Combo> {
             "is_active = ?, created_at = ? " +
             "WHERE id = ?";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        List<Object> params = new ArrayList<>();
+        params.add(item.getName());
+        params.add(item.getDescription());
+        params.add(item.getPrice());
 
-            int idx = 1;
-            ps.setString(idx++, item.getName());
-            ps.setString(idx++, item.getDescription());
-            ps.setBigDecimal(idx++, item.getPrice());
-
-            if (hasImage) {
-                ps.setString(idx++, item.getImageUrl());
-            }
-
-            ps.setInt(idx++, item.getIsActive());
-            ps.setTimestamp(idx++, toTimestamp(item.getCreatedAt()));
-            ps.setInt(idx, item.getId());
-
-            return ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to update combo.", e);
+        if (hasImage) {
+            params.add(item.getImageUrl());
         }
+
+        params.add(item.getIsActive());
+        params.add(toTimestamp(item.getCreatedAt()));
+        params.add(item.getId());
+
+        return db.update(sql, params.toArray());
     }
 
     public int updateComboPartial(Combo combo) {
@@ -260,45 +191,18 @@ public class ComboRepository implements Icrud<Combo> {
         sql.append(" WHERE id = ?");
         params.add(combo.getId());
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
-
-            for (int i = 0; i < params.size(); i++) {
-                ps.setObject(i + 1, params.get(i));
-            }
-
-            return ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to update combo partially.", e);
-        }
+        return db.update(sql.toString(), params.toArray());
     }
 
     @Override
     public int delete(int id) {
         String sql = "DELETE FROM " + StringValue.tbl_combo + " WHERE id = ?";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-            return ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to delete combo.", e);
-        }
+        return db.update(sql, id);
     }
 
     public int ChangeActive(int id, int active) {
         String sql = "UPDATE " + StringValue.tbl_combo + " SET is_active = ? WHERE id = ?";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, active);
-            ps.setInt(2, id);
-            return ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to change combo active state.", e);
-        }
+        return db.update(sql, active, id);
     }
 
     public int compareComboItem(int id, CinemaBooking.Group2.models.ComboItem item) {
@@ -307,74 +211,46 @@ public class ComboRepository implements Icrud<Combo> {
             "FROM " + StringValue.tbl_comboItem + " " +
             "WHERE combo_id = ?";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        List<Integer> result = db.query(sql, (rs, rowNum) -> {
+            int itemId = rs.getInt("id");
+            int quantity = rs.getInt("quantity");
 
-            ps.setInt(1, id);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    int itemId = rs.getInt("id");
-                    int quantity = rs.getInt("quantity");
-
-                    if (item.getId() == itemId) {
-                        return item.getQuantity() == quantity ? 2 : 1;
-                    }
-
-                    if (item.getId() == 0) {
-                        return 0;
-                    }
-                }
+            if (item.getId() == itemId) {
+                return item.getQuantity() == quantity ? 2 : 1;
             }
+            return null;
+        }, id);
 
-            return 0;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to compare combo item.", e);
+        for (Integer code : result) {
+            if (code != null) {
+                return code;
+            }
         }
+
+        return 0;
     }
 
-    @Override
-    public List<Combo> search(String key) {
+        public List<Combo> search(String key) {
         String sql =
             "SELECT id, name, description, price, image_url, is_active, created_at " +
             "FROM " + StringValue.tbl_combo + " " +
             "WHERE name LIKE CONCAT('%', ?, '%') " +
             "ORDER BY created_at DESC, id DESC";
 
-        List<Combo> combos = new ArrayList<>();
+        String searchKey = key == null ? "" : key.trim();
+        return db.query(sql, (rs, rowNum) -> mapCombo(rs), searchKey);
+    }
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, key == null ? "" : key.trim());
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    combos.add(mapCombo(rs));
-                }
-            }
-
-            return combos;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to search combos.", e);
-        }
+    @Override
+    public List<Combo> search(String key, int limit, int offset) {
+        return search(key);
     }
 
     private Combo findSingle(String sql, int id) {
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return mapCombo(rs);
-                }
-            }
-
+        try {
+            return db.queryForObject(sql, (rs, rowNum) -> mapCombo(rs), id);
+        } catch (EmptyResultDataAccessException e) {
             return null;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch combo by id.", e);
         }
     }
 

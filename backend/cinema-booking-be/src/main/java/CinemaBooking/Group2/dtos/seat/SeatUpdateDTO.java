@@ -105,7 +105,6 @@ public class SeatUpdateDTO {
 	 */
 	public SeatUpdateDTO() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 	
 	

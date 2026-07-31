@@ -1,36 +1,34 @@
+"use client";
+
 import React, { useState } from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  IconButton,
-  Chip,
-  Box,
-  Link,
-} from "@mui/material";
-import { Edit, Delete } from "@mui/icons-material";
-import { IMovie, useDeleteMovieMutation } from "@/types/data/movie";
-import DeletePopup from "../../popup/DeletePopup";
-import { useNotification } from "@/hooks/useNotification";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import Paper from "@mui/material/Paper";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "next/link";
+import { Pencil, Trash2, Eye } from "lucide-react";
 import dayjs from "dayjs";
+import { IMovie, useDeleteMovieMutation } from "@/types/data/movie";
+import AppStatusBadge from "@/components/common/AppStatusBadge";
+import AppIconButton from "@/components/common/AppIconButton";
+import AppConfirmDialog from "@/components/common/AppConfirmDialog";
+import { notify } from "@/lib/notifications";
 
 interface MovieTableProps {
   movies: IMovie[];
-  refetchMovies: () => void; 
+  refetchMovies: () => void;
 }
 
 export default function MovieTable({ movies, refetchMovies }: MovieTableProps) {
-  const n = useNotification();
   const [openDeletePopup, setOpenDeletePopup] = useState(false);
-
-  // 1. Thêm state để lưu ID phim cần xoá
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
-  const { mutate: deleteMovie } = useDeleteMovieMutation();
+  const { mutate: deleteMovie, isPending } = useDeleteMovieMutation();
 
   const handleClickIconDelete = (id: number) => {
     setSelectedId(id);
@@ -44,42 +42,28 @@ export default function MovieTable({ movies, refetchMovies }: MovieTableProps) {
           setOpenDeletePopup(false);
           setSelectedId(null);
           refetchMovies();
-          n.success('Xoá phim thành công');
+          notify.success("Xoá phim thành công");
         },
-        onError: (error) => {
-          n.error(error.message);
+        onError: (error: any) => {
+          notify.error(error.message || "Không thể xoá phim");
         },
       });
     }
   };
-  const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL;
 
-  const renderStatusChip = (status: string) => {
-    let color: "success" | "primary" | "default" = "default";
-    let label = "";
+  const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL || "";
+
+  const renderStatusBadge = (status: string) => {
     switch (status) {
       case "NOW_SHOWING":
-        color = "success";
-        label = "Đang chiếu";
-        break;
+        return <AppStatusBadge status="success" label="Đang chiếu" />;
       case "COMING_SOON":
-        color = "primary";
-        label = "Sắp chiếu";
-        break;
+        return <AppStatusBadge status="warning" label="Sắp chiếu" />;
       case "ENDED":
-        color = "default";
-        label = "Ngừng chiếu";
-        break;
+        return <AppStatusBadge status="info" label="Ngừng chiếu" />;
+      default:
+        return <AppStatusBadge status="info" label={status} />;
     }
-    return (
-      <Chip
-        label={label}
-        color={color}
-        size="small"
-        variant="filled"
-        sx={{ fontWeight: 500 }}
-      />
-    );
   };
 
   return (
@@ -87,107 +71,101 @@ export default function MovieTable({ movies, refetchMovies }: MovieTableProps) {
       <TableContainer
         component={Paper}
         elevation={0}
-        sx={{ border: "1px solid #e4e4e7", borderRadius: 2 }}
+        sx={{
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: "2px",
+          bgcolor: "background.paper",
+        }}
       >
-        <Table sx={{ minWidth: 650 }} aria-label="movie table">
-          <TableHead sx={{ backgroundColor: "#f4f4f5" }}>
+        <Table sx={{ minWidth: 650 }}>
+          <TableHead sx={{ bgcolor: "action.hover" }}>
             <TableRow>
-              <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                Poster
-              </TableCell>
-              <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                Tên Phim
-              </TableCell>
-              <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                Thể Loại
-              </TableCell>
-              <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                Thời Lượng
-              </TableCell>
-              <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                Ngày Khởi Chiếu
-              </TableCell>
-              <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                Ngày Kết Thúc
-              </TableCell>
-              <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                Trạng Thái
-              </TableCell>
-              <TableCell
-                align="center"
-                sx={{ fontWeight: "bold", color: "#3f3f46" }}
-              >
-                Hành Động
-              </TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Poster</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Tên Phim</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Thể Loại</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Thời Lượng</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Ngày Khởi Chiếu</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Trạng Thái</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }}>Thao Tác</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {movies.map((movie) => (
-              <TableRow
-                key={movie.id}
-                sx={{
-                  "&:last-child td, &:last-child th": { border: 0 },
-                  "&:hover": { backgroundColor: "#fafafa" },
-                }}
-              >
-                <TableCell component="th" scope="row">
-                  <Box
-                    component="div"
-                    sx={{
-                      width: 48,
-                      height: 64,
-                      backgroundImage: `url(${urlImage}${movie.posterUrl})`,
-                      backgroundSize: "cover",
-                      backgroundPosition: "center",
-                      borderRadius: 1,
-                      backgroundColor: "#e4e4e7",
-                    }}
-                  />
-                </TableCell>
-                <TableCell sx={{ fontWeight: 500 }}>{movie.title}</TableCell>
-                <TableCell>
-                  {movie.genre ? (
-                    <Chip label={movie.genre} size="small" variant="filled" />
-                  ) : (
-                    ""
-                  )}
-                </TableCell>
-                <TableCell>{movie.durationMinutes} Phút</TableCell>
-                <TableCell>
-                  {dayjs(movie.createdAt).format("DD/MM/YYYY")}
-                </TableCell>
-                <TableCell>
-                  {dayjs(movie.endDate).format("DD/MM/YYYY")}
-                </TableCell>
-                <TableCell>{renderStatusChip(movie.status)}</TableCell>
-                <TableCell align="center">
-                  <Box display="flex" justifyContent="center" gap={1}>
-                    <Link href={`/admin/movies/${movie.id}`}>
-                      <IconButton size="small" sx={{ color: "#52525b" }}>
-                        <Edit fontSize="small" />
-                      </IconButton>
-                    </Link>
-
-                    <IconButton
-                      onClick={() => handleClickIconDelete(movie.id)}
-                      size="small"
-                      color="error"
-                    >
-                      <Delete fontSize="small" />
-                    </IconButton>
-                  </Box>
+            {movies.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} align="center" sx={{ py: 4, color: "text.secondary" }}>
+                  Chưa có phim nào trong danh sách.
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              movies.map((movie) => (
+                <TableRow key={movie.id} hover sx={{ "&:last-child td, &:last-child th": { border: 0 } }}>
+                  <TableCell>
+                    <Box
+                      sx={{
+                        width: 48,
+                        height: 64,
+                        borderRadius: "2px",
+                        overflow: "hidden",
+                        border: "1px solid",
+                        borderColor: "divider",
+                        bgcolor: "background.default",
+                      }}
+                    >
+                      <img
+                        src={movie.posterUrl ? `${urlImage}${movie.posterUrl}` : "/poster/placeholder.jpg"}
+                        alt={movie.title}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    </Box>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      {movie.title}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>{movie.genre || "N/A"}</TableCell>
+                  <TableCell>{movie.durationMinutes} phút</TableCell>
+                  <TableCell>
+                    {movie.releaseDate ? dayjs(movie.releaseDate).format("DD/MM/YYYY") : "--"}
+                  </TableCell>
+                  <TableCell>{renderStatusBadge(movie.status)}</TableCell>
+                  <TableCell align="right">
+                    <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.5 }}>
+                      <Link href={`/admin/movies/${movie.id}`}>
+                        <AppIconButton title="Xem chi tiết">
+                          <Eye size={16} />
+                        </AppIconButton>
+                      </Link>
+                      <Link href={`/admin/movies/${movie.id}`}>
+                        <AppIconButton title="Chỉnh sửa" color="primary">
+                          <Pencil size={16} />
+                        </AppIconButton>
+                      </Link>
+                      <AppIconButton
+                        title="Xóa"
+                        color="error"
+                        onClick={() => handleClickIconDelete(movie.id)}
+                      >
+                        <Trash2 size={16} />
+                      </AppIconButton>
+                    </Box>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </TableContainer>
 
-      <DeletePopup
+      <AppConfirmDialog
         open={openDeletePopup}
         onClose={() => setOpenDeletePopup(false)}
         onConfirm={handleConfirmDelete}
-        description={"Bạn có chắc muốn xoá Phim này không?"}
+        title="Xác nhận xóa phim"
+        message="Bạn có chắc chắn muốn xóa bộ phim này khỏi hệ thống? Thao tác này không thể hoàn tác."
+        severity="danger"
+        loading={isPending}
       />
     </>
   );

@@ -126,7 +126,6 @@ public class VoucherResponseDTO {
 	 */
 	public VoucherResponseDTO() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
 }

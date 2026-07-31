@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Toaster, toast } from "sonner";
+import { notify } from "@/lib/notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
@@ -122,13 +122,13 @@ export default function PricingAdminPage() {
     mutationFn: (params: IAdminPriceAdjustmentUpsertParams) =>
       PricingAdmin.create(params).queryFn(),
     onSuccess: async () => {
-      toast.success("Tạo rule thành công");
+      notify.success("Tạo rule thành công");
       await refreshList();
       setOpenForm(false);
       setForm(createEmptyForm());
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error));
+      notify.error(getErrorMessage(error));
     },
   });
 
@@ -142,13 +142,13 @@ export default function PricingAdminPage() {
       params: IAdminPriceAdjustmentUpsertParams;
     }) => PricingAdmin.update(id, params).queryFn(),
     onSuccess: async () => {
-      toast.success("Cập nhật rule thành công");
+      notify.success("Cập nhật rule thành công");
       await refreshList();
       setOpenForm(false);
       setForm(createEmptyForm());
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error));
+      notify.error(getErrorMessage(error));
     },
   });
 
@@ -156,11 +156,11 @@ export default function PricingAdminPage() {
     mutationKey: [PricingAdmin.queryKeys.toggle],
     mutationFn: (id: number) => PricingAdmin.toggleActive(id).queryFn(),
     onSuccess: async () => {
-      toast.success("Đổi trạng thái thành công");
+      notify.success("Đã lưu bảng giá thành công!");
       await refreshList();
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error));
+      notify.error(getErrorMessage(error));
     },
   });
 
@@ -168,12 +168,12 @@ export default function PricingAdminPage() {
     mutationKey: [PricingAdmin.queryKeys.delete],
     mutationFn: (id: number) => PricingAdmin.delete(id).queryFn(),
     onSuccess: async () => {
-      toast.success("Xóa rule thành công");
+      notify.success("Xóa rule thành công");
       setDeleteTarget(null);
       await refreshList();
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error));
+      notify.error(getErrorMessage(error));
     },
   });
 
@@ -206,28 +206,28 @@ export default function PricingAdminPage() {
 
   const validateForm = () => {
     if (!form.name.trim()) {
-      toast.error("Tên rule không được để trống");
+      notify.error("Tên rule không được để trống");
       return false;
     }
 
     if (form.value === "" || Number.isNaN(Number(form.value))) {
-      toast.error("Giá trị value không hợp lệ");
+      notify.error("Giá trị value không hợp lệ");
       return false;
     }
 
     if (form.mode === "days" && form.days.length === 0) {
-      toast.error("Bạn phải chọn ít nhất 1 ngày áp dụng");
+      notify.error("Bạn phải chọn ít nhất 1 ngày áp dụng");
       return false;
     }
 
     if (form.mode === "range") {
       if (!form.startDate || !form.endDate) {
-        toast.error("Bạn phải chọn đầy đủ ngày bắt đầu và ngày kết thúc");
+        notify.error("Bạn phải chọn đầy đủ ngày bắt đầu và ngày kết thúc");
         return false;
       }
 
       if (form.startDate > form.endDate) {
-        toast.error("Ngày bắt đầu không được lớn hơn ngày kết thúc");
+        notify.error("Ngày bắt đầu không được lớn hơn ngày kết thúc");
         return false;
       }
     }
@@ -264,7 +264,6 @@ export default function PricingAdminPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Toaster richColors closeButton position="top-right" />
 
       <div className="mx-auto w-full max-w-[1500px] px-4 py-6 md:px-6 xl:px-8">
         <motion.div

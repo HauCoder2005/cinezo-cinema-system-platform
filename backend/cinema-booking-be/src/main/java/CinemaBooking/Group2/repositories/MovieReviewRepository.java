@@ -1,16 +1,13 @@
 package CinemaBooking.Group2.repositories;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
-import java.util.ArrayList;
 import java.util.List;
 
-import javax.sql.DataSource;
-
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import CinemaBooking.Group2.dtos.movie_review.admin.MovieReviewDtos;
@@ -19,10 +16,10 @@ import CinemaBooking.Group2.dtos.movie_review.client.MovieReviewClientDtos;
 @Repository
 public class MovieReviewRepository {
 
-    private final DataSource dataSource;
+    private final JdbcTemplate db;
 
-    public MovieReviewRepository(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public MovieReviewRepository(JdbcTemplate db) {
+        this.db = db;
     }
 
     /**
@@ -62,32 +59,20 @@ public class MovieReviewRepository {
             "JOIN `user` AS u ON u.id = mr.user_id " +
             "ORDER BY mr.created_at DESC, mr.id DESC";
 
-        List<MovieReviewDtos> movieReviews = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                MovieReviewDtos dto = new MovieReviewDtos();
-                dto.setEmail(rs.getString("email"));
-                dto.setFull_name(rs.getString("full_name"));
-                dto.setTitle(rs.getString("title"));
-                dto.setShort_description(rs.getString("short_description"));
-                dto.setDuration_minutes(rs.getInt("duration_minutes"));
-                dto.setGenre(rs.getString("genre"));
-                dto.setId(rs.getInt("review_id"));
-                dto.setRating(rs.getString("rating"));
-                dto.setComment(rs.getString("comment"));
-                dto.setCreated_at(rs.getTimestamp("created_at"));
-                movieReviews.add(dto);
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Lỗi khi lấy danh sách movie review từ database role -> admin", e);
-        }
-
-        return movieReviews;
+        return db.query(sql, (rs, rowNum) -> {
+            MovieReviewDtos dto = new MovieReviewDtos();
+            dto.setEmail(rs.getString("email"));
+            dto.setFull_name(rs.getString("full_name"));
+            dto.setTitle(rs.getString("title"));
+            dto.setShort_description(rs.getString("short_description"));
+            dto.setDuration_minutes(rs.getInt("duration_minutes"));
+            dto.setGenre(rs.getString("genre"));
+            dto.setId(rs.getInt("review_id"));
+            dto.setRating(rs.getString("rating"));
+            dto.setComment(rs.getString("comment"));
+            dto.setCreated_at(rs.getTimestamp("created_at"));
+            return dto;
+        });
     }
 
     public long countByRoleId() {
@@ -97,15 +82,8 @@ public class MovieReviewRepository {
             "JOIN `user` u ON u.id = mr.user_id " +
             "WHERE u.role_id = 2";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            return rs.next() ? rs.getLong(1) : 0L;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Lỗi khi count movie_review theo role_id=2", e);
-        }
+        Long count = db.queryForObject(sql, Long.class);
+        return count != null ? count : 0L;
     }
 
     public List<MovieReviewClientDtos> getAllRating(int limit, int offset) {
@@ -118,34 +96,18 @@ public class MovieReviewRepository {
             "ORDER BY mr.created_at DESC, mr.id DESC " +
             "LIMIT ? OFFSET ?";
 
-        List<MovieReviewClientDtos> listMr = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, limit);
-            ps.setInt(2, offset);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    MovieReviewClientDtos dto = new MovieReviewClientDtos();
-                    dto.setId(rs.getInt("id"));
-                    dto.setUserId(rs.getInt("user_id"));
-                    dto.setMovieId(rs.getInt("movie_id"));
-                    dto.setRating(rs.getInt("rating"));
-                    dto.setComment(rs.getString("comment"));
-                    dto.setCreatedAt(rs.getTimestamp("created_at"));
-                    dto.setFull_name(rs.getString("full_name"));
-                    dto.setRole_id(rs.getInt("role_id"));
-                    listMr.add(dto);
-                }
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Lỗi khi lấy danh sách movie review từ database role -> users", e);
-        }
-
-        return listMr;
+        return db.query(sql, (rs, rowNum) -> {
+            MovieReviewClientDtos dto = new MovieReviewClientDtos();
+            dto.setId(rs.getInt("id"));
+            dto.setUserId(rs.getInt("user_id"));
+            dto.setMovieId(rs.getInt("movie_id"));
+            dto.setRating(rs.getInt("rating"));
+            dto.setComment(rs.getString("comment"));
+            dto.setCreatedAt(rs.getTimestamp("created_at"));
+            dto.setFull_name(rs.getString("full_name"));
+            dto.setRole_id(rs.getInt("role_id"));
+            return dto;
+        }, limit, offset);
     }
 
     public float countRatingAverage(int movieId) {
@@ -154,20 +116,8 @@ public class MovieReviewRepository {
             "FROM movie_review " +
             "WHERE movie_id = ? AND is_hidden = 0";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, movieId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getFloat("avg_rating") : 0f;
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException(
-                "Lỗi khi tính trung bình cộng của review từ database -> kiểm tra lại query", e
-            );
-        }
+        Float avg = db.queryForObject(sql, Float.class, movieId);
+        return avg != null ? avg : 0f;
     }
 
     public boolean existsByUserAndMovie(int userId, int movieId) {
@@ -180,19 +130,8 @@ public class MovieReviewRepository {
             "  LIMIT 1 " +
             ") AS existed";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, userId);
-            ps.setInt(2, movieId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() && rs.getBoolean("existed");
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Lỗi khi kiểm tra review đã tồn tại (user_id, movie_id)", e);
-        }
+        Boolean existed = db.queryForObject(sql, Boolean.class, userId, movieId);
+        return Boolean.TRUE.equals(existed);
     }
 
     public boolean canReview(int userId, int movieId) {
@@ -209,22 +148,8 @@ public class MovieReviewRepository {
             "  THEN 1 ELSE 0 " +
             "END AS eligible";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            int i = 1;
-            ps.setInt(i++, userId);
-            ps.setInt(i++, movieId);
-            ps.setInt(i++, userId);
-            ps.setInt(i++, movieId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() && rs.getBoolean("eligible");
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Lỗi khi kiểm tra điều kiện được review", e);
-        }
+        Integer eligible = db.queryForObject(sql, Integer.class, userId, movieId, userId, movieId);
+        return eligible != null && eligible == 1;
     }
 
     public Integer createReviewAtomic(int userId, int movieId, int rating, String comment) {
@@ -242,40 +167,31 @@ public class MovieReviewRepository {
             "  ) " +
             "  AND EXISTS ( " + ELIGIBLE_REVIEW_SUBQUERY + " )";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try {
+            KeyHolder keyHolder = new GeneratedKeyHolder();
+            int rows = db.update(con -> {
+                PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+                int i = 1;
+                ps.setInt(i++, userId);
+                ps.setInt(i++, movieId);
+                ps.setInt(i++, rating);
+                ps.setString(i++, comment);
+                ps.setInt(i++, rating);
+                ps.setInt(i++, userId);
+                ps.setInt(i++, movieId);
+                ps.setInt(i++, userId);
+                ps.setInt(i++, movieId);
+                return ps;
+            }, keyHolder);
 
-            int i = 1;
-            ps.setInt(i++, userId);
-            ps.setInt(i++, movieId);
-            ps.setInt(i++, rating);
-            ps.setString(i++, comment);
-
-            ps.setInt(i++, rating);
-
-            ps.setInt(i++, userId);
-            ps.setInt(i++, movieId);
-
-            ps.setInt(i++, userId);
-            ps.setInt(i++, movieId);
-
-            int rows = ps.executeUpdate();
             if (rows != 1) {
                 return null;
             }
 
-            try (ResultSet rs = ps.getGeneratedKeys()) {
-                if (rs.next()) {
-                    return rs.getInt(1);
-                }
-            }
-
+            Number key = keyHolder.getKey();
+            return key != null ? key.intValue() : null;
+        } catch (DataIntegrityViolationException e) {
             return null;
-
-        } catch (SQLIntegrityConstraintViolationException e) {
-            return null;
-        } catch (SQLException e) {
-            throw new RuntimeException("Lỗi khi tạo review (atomic insert)", e);
         }
     }
 
@@ -291,33 +207,22 @@ public class MovieReviewRepository {
             "WHERE mr.id = ? " +
             "LIMIT 1";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        List<MovieReviewDtos> results = db.query(sql, (rs, rowNum) -> {
+            MovieReviewDtos dto = new MovieReviewDtos();
+            dto.setEmail(rs.getString("email"));
+            dto.setFull_name(rs.getString("full_name"));
+            dto.setTitle(rs.getString("title"));
+            dto.setShort_description(rs.getString("short_description"));
+            dto.setDuration_minutes(rs.getInt("duration_minutes"));
+            dto.setGenre(rs.getString("genre"));
+            dto.setId(rs.getInt("review_id"));
+            dto.setRating(rs.getString("rating"));
+            dto.setComment(rs.getString("comment"));
+            dto.setCreated_at(rs.getTimestamp("created_at"));
+            return dto;
+        }, reviewId);
 
-            ps.setInt(1, reviewId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    return null;
-                }
-
-                MovieReviewDtos dto = new MovieReviewDtos();
-                dto.setEmail(rs.getString("email"));
-                dto.setFull_name(rs.getString("full_name"));
-                dto.setTitle(rs.getString("title"));
-                dto.setShort_description(rs.getString("short_description"));
-                dto.setDuration_minutes(rs.getInt("duration_minutes"));
-                dto.setGenre(rs.getString("genre"));
-                dto.setId(rs.getInt("review_id"));
-                dto.setRating(rs.getString("rating"));
-                dto.setComment(rs.getString("comment"));
-                dto.setCreated_at(rs.getTimestamp("created_at"));
-                return dto;
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Lỗi khi lấy MovieReviewDtos theo review_id", e);
-        }
+        return results.isEmpty() ? null : results.get(0);
     }
 
     public List<MovieReviewClientDtos> getAllCommnetByMovieId(int movieId, int limit, int offset) {
@@ -333,34 +238,17 @@ public class MovieReviewRepository {
             "ORDER BY mr.created_at DESC, mr.id DESC " +
             "LIMIT ? OFFSET ?";
 
-        List<MovieReviewClientDtos> out = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, movieId);
-            ps.setInt(2, limit);
-            ps.setInt(3, offset);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    MovieReviewClientDtos dto = new MovieReviewClientDtos();
-                    dto.setId(rs.getInt("id"));
-                    dto.setUserId(rs.getInt("user_id"));
-                    dto.setMovieId(rs.getInt("movie_id"));
-                    dto.setFull_name(rs.getString("full_name"));
-                    dto.setRating(rs.getInt("rating"));
-                    dto.setComment(rs.getString("comment"));
-                    dto.setCreatedAt(rs.getTimestamp("created_at"));
-                    out.add(dto);
-                }
-            }
-
-            return out;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch reviews by movieId with pagination.", e);
-        }
+        return db.query(sql, (rs, rowNum) -> {
+            MovieReviewClientDtos dto = new MovieReviewClientDtos();
+            dto.setId(rs.getInt("id"));
+            dto.setUserId(rs.getInt("user_id"));
+            dto.setMovieId(rs.getInt("movie_id"));
+            dto.setFull_name(rs.getString("full_name"));
+            dto.setRating(rs.getInt("rating"));
+            dto.setComment(rs.getString("comment"));
+            dto.setCreatedAt(rs.getTimestamp("created_at"));
+            return dto;
+        }, movieId, limit, offset);
     }
 
     public long countAllCommentByMovieId(int movieId) {
@@ -370,17 +258,7 @@ public class MovieReviewRepository {
             "WHERE movie_id = ? " +
             "  AND is_hidden = 0";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, movieId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getLong("total") : 0L;
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to count reviews by movieId.", e);
-        }
+        Long total = db.queryForObject(sql, Long.class, movieId);
+        return total != null ? total : 0L;
     }
 }

@@ -1819,7 +1819,7 @@ public class StaffScheduleService {
     }
 
     private WorkShift requireShift(int shiftId) {
-        WorkShift shift = shiftRepository.findById(shiftId);
+        WorkShift shift = shiftRepository.findById(shiftId).orElse(null);
         if (shift == null) {
             notFound("Không tìm thấy ca làm");
         }
@@ -1827,7 +1827,7 @@ public class StaffScheduleService {
     }
 
     private StaffSchedule requireSchedule(int scheduleId) {
-        StaffSchedule schedule = scheduleRepository.findById(scheduleId);
+        StaffSchedule schedule = scheduleRepository.findById(scheduleId).orElse(null);
         if (schedule == null) {
             notFound("Không tìm thấy lịch làm");
         }

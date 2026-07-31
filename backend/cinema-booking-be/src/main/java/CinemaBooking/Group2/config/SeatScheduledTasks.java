@@ -2,7 +2,6 @@ package CinemaBooking.Group2.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -16,8 +15,11 @@ public class SeatScheduledTasks {
 
     private static final Logger logger = LoggerFactory.getLogger(SeatScheduledTasks.class);
 
-    @Autowired
-    private SeatBookingFacade seatBookingFacade;
+    private final SeatBookingFacade seatBookingFacade;
+
+    public SeatScheduledTasks(SeatBookingFacade seatBookingFacade) {
+        this.seatBookingFacade = seatBookingFacade;
+    }
 
     /**
      * Clean up expired seat holds every minute

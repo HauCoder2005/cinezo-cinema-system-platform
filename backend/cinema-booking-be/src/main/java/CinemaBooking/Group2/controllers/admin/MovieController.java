@@ -37,8 +37,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @RequestMapping("/api/movies")
 public class MovieController {
 
-    @Autowired
-    private MovieService movieService;
+    private final MovieService movieService;
+
+    public MovieController(MovieService movieService) {
+        this.movieService = movieService;
+    }
 
     @GetMapping("")
     public ResponseEntity<ApiResponse<List<MoviePublicDtos>>> getAllMovie(

@@ -1,133 +1,138 @@
 "use client";
 
-import { useNotification } from "@/hooks/useNotification";
-import { IPost } from "@/types/data/post/post";
-import { Delete, Edit } from "@mui/icons-material";
-import { Box, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
+import React, { useState } from "react";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import Paper from "@mui/material/Paper";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { Pencil } from "lucide-react";
 import dayjs from "dayjs";
-import Link from "next/link";
+import { IPost } from "@/types/data/post/post";
 import EditPostModal from "./modal/EditPostModal";
-import { useState } from "react";
+import AppStatusBadge from "@/components/common/AppStatusBadge";
+import AppIconButton from "@/components/common/AppIconButton";
 
 interface PostTableProp {
-    post: IPost[],
-    refetchPost: () => void
+  post: IPost[];
+  refetchPost: () => void;
 }
 
 export default function PostTable({ post, refetchPost }: PostTableProp) {
-    const n = useNotification();
-    const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL;
-    const [openEditPostModal, setEditPostModal] = useState(false);
-    const [openDeletePopup, setOpenDeletePopup] = useState(false);
-    const [selectedPost, setSelectedPost] = useState<IPost | null>(null);
-    const handleClickIconDelete = (post: IPost) => {
-        setSelectedPost(post);
-        setOpenDeletePopup(true);
-    };
-    const handleClickIconEdit = (post: IPost) => {
-        setSelectedPost(post);
-        setEditPostModal(true);
-    }
+  const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL || "";
+  const [openEditPostModal, setEditPostModal] = useState(false);
+  const [selectedPost, setSelectedPost] = useState<IPost | null>(null);
 
-    return (
-        <>
-            <TableContainer component={Paper}
-                elevation={0}
-                sx={{ border: "1px solid #e4e4e7", borderRadius: 2 }}>
-                <Table sx={{ minWidth: 650 }} aria-label="post table">
-                    <TableHead sx={{ backgroundColor: "#f4f4f5" }}>
-                        <TableRow sx={{ backgroundColor: "#f4f4f5" }}>
-                            <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                                Title
-                            </TableCell>
-                            <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                                Slug
-                            </TableCell>
-                            <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                                excerpt
-                            </TableCell>
-                            <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                                content
-                            </TableCell >
-                            <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                                Category
-                            </TableCell>
-                            <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                                Cover
-                            </TableCell>
-                            <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                                Status
-                            </TableCell>
-                            <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                                Published At
-                            </TableCell>
-                            <TableCell sx={{ fontWeight: "bold", color: "#3f3f46" }}>
-                                Function
-                            </TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody >
-                        {post.map(item => (
-                            <TableRow key={"row" + item.id}
-                                sx={{
-                                    "&:last-child td, &:last-child th": { border: 0 },
-                                    "&:hover": { backgroundColor: "#fafafa" },
-                                }}>
-                                <TableCell>
-                                    {item.title}
-                                </TableCell>
-                                <TableCell>
-                                    {item.slug}
-                                </TableCell>
-                                <TableCell>
-                                    {item.excerpt}
-                                </TableCell>
-                                <TableCell>
-                                    {item.content}
-                                </TableCell>
-                                <TableCell>
-                                    {item.category}
-                                </TableCell>
-                                <TableCell>
-                                    <Box
-                                        component="div"
-                                        sx={{
-                                            width: 48,
-                                            height: 64,
-                                            backgroundImage: `url(${urlImage}${item.coverUrl})`,
-                                            backgroundSize: "cover",
-                                            backgroundPosition: "center",
-                                            borderRadius: 1,
-                                            backgroundColor: "#e4e4e7",
-                                        }}
-                                    />
-                                </TableCell>
-                                <TableCell>
-                                    {item.published}
-                                </TableCell>
-                                <TableCell>
-                                    {dayjs(item.publishedAt).format("DD/MM/YYYY")}
-                                </TableCell>
-                                <TableCell>
-                                    <Box display="flex" justifyContent="center" gap={1}>
-                                        <button onClick={() => handleClickIconEdit(item)} >
-                                            <Edit fontSize="small" />
-                                        </button>
+  const handleClickIconEdit = (p: IPost) => {
+    setSelectedPost(p);
+    setEditPostModal(true);
+  };
 
-                                        <IconButton
-                                            size="small"
-                                            color="error"
-                                        >
-                                            <Delete fontSize="small" />
-                                        </IconButton>
-                                    </Box>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </TableContainer>
-            <EditPostModal open={openEditPostModal} onClose={() => setEditPostModal(false)} refetchPost={refetchPost} post={selectedPost}></EditPostModal>
-        </>
-    );
+  return (
+    <>
+      <TableContainer
+        component={Paper}
+        elevation={0}
+        sx={{
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: "2px",
+          bgcolor: "background.paper",
+        }}
+      >
+        <Table sx={{ minWidth: 700 }}>
+          <TableHead sx={{ bgcolor: "action.hover" }}>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 700 }}>Ảnh bìa</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Tiêu đề</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Danh mục</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Ngày xuất bản</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }}>Thao tác</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {post.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ py: 6, color: "text.secondary" }}>
+                  Chưa có bài viết nào.
+                </TableCell>
+              </TableRow>
+            ) : (
+              post.map((item) => {
+                const isPublished = item.published === true || item.published === 1;
+
+                return (
+                  <TableRow key={item.id} hover sx={{ "&:last-child td, &:last-child th": { border: 0 } }}>
+                    <TableCell>
+                      <Box
+                        sx={{
+                          width: 56,
+                          height: 38,
+                          backgroundImage: `url(${urlImage}${item.coverUrl})`,
+                          backgroundSize: "cover",
+                          backgroundPosition: "center",
+                          borderRadius: "2px",
+                          bgcolor: "background.default",
+                          border: "1px solid",
+                          borderColor: "divider",
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        {item.title}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                        {item.excerpt ? `${item.excerpt.slice(0, 60)}...` : "--"}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="caption" sx={{ fontWeight: 700, color: "primary.main" }}>
+                        {item.category || "TIN TỨC"}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <AppStatusBadge
+                        status={isPublished ? "success" : "neutral"}
+                        label={isPublished ? "Đã xuất bản" : "Bản nháp"}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      {item.publishedAt ? dayjs(item.publishedAt).format("DD/MM/YYYY") : "--"}
+                    </TableCell>
+                    <TableCell align="right">
+                      <AppIconButton
+                        title="Chỉnh sửa"
+                        color="primary"
+                        onClick={() => handleClickIconEdit(item)}
+                      >
+                        <Pencil size={16} />
+                      </AppIconButton>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      {selectedPost && openEditPostModal && (
+        <EditPostModal
+          open={openEditPostModal}
+          onClose={() => {
+            setEditPostModal(false);
+            setSelectedPost(null);
+          }}
+          refetchPost={refetchPost}
+          post={selectedPost}
+        />
+      )}
+    </>
+  );
 }

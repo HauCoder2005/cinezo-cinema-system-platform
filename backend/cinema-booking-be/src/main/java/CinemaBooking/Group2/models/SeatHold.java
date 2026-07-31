@@ -78,7 +78,6 @@ public class SeatHold {
 	 */
 	public SeatHold() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
     

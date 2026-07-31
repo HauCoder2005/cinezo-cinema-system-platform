@@ -3,14 +3,9 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
-import {
-  LockOutlined,
-  PasswordOutlined,
-  MarkEmailReadOutlined,
-  ShieldOutlined,
-} from "@mui/icons-material";
+import { Lock, KeyRound, ShieldCheck, MailCheck } from "lucide-react";
 import { Be_Vietnam_Pro } from "next/font/google";
-import { Toaster, toast } from "sonner";
+import { notify } from "@/lib/notifications";
 
 import AccountSidebar from "@/app/component/account-sidebar/AccountSidebar";
 import { ChangePassword } from "@/types/data/user/changePassword";
@@ -38,11 +33,11 @@ export default function ChangePasswordPage() {
   const { mutate: sendOtp } = useMutation({
     mutationFn: () => ChangePassword.sendOtp(),
     onSuccess: () => {
-      toast.success("OTP đã được gửi tới email!");
+      notify.success("OTP đã được gửi tới email!");
       setOtpSent(true);
       setResendCountdown(60);
     },
-    onError: () => toast.error("Gửi OTP thất bại, vui lòng thử lại"),
+    onError: () => notify.error("Gửi OTP thất bại, vui lòng thử lại"),
   });
 
   const handleSendOtp = () => {
@@ -60,19 +55,19 @@ export default function ChangePasswordPage() {
     mutationFn: (data: { otp: string; newPassword: string }) =>
       ChangePassword.verify(data),
     onSuccess: () => {
-      toast.success("Đổi mật khẩu thành công!");
+      notify.success("Đổi mật khẩu thành công!");
       form.reset();
       setOtpSent(false);
     },
-    onError: () => toast.error("Đổi mật khẩu thất bại, vui lòng thử lại"),
+    onError: () => notify.error("Đổi mật khẩu thất bại, vui lòng thử lại"),
   });
 
   const onSubmit = (data: FormData) => {
-    if (!otpSent) return toast.error("Vui lòng gửi OTP trước khi đổi mật khẩu");
+    if (!otpSent) return notify.error("Vui lòng gửi OTP trước khi đổi mật khẩu");
     if (data.newPassword !== data.confirmNewPassword)
-      return toast.error("Mật khẩu mới không khớp");
+      return notify.error("Mật khẩu mới không khớp");
     if (data.newPassword.length < 6)
-      return toast.error("Mật khẩu phải có ít nhất 6 ký tự");
+      return notify.error("Mật khẩu phải có ít nhất 6 ký tự");
 
     changePassword({ otp: data.otp, newPassword: data.newPassword });
   };
@@ -85,32 +80,7 @@ export default function ChangePasswordPage() {
 
   return (
     <main className={`${beVietnam.className} min-h-screen bg-[#121212] px-4 py-6 text-slate-100`}>
-      <Toaster
-        position="top-right"
-        closeButton
-        expand={false}
-        visibleToasts={4}
-        toastOptions={{
-          unstyled: true,
-          classNames: {
-            toast:
-              "flex w-full items-start gap-3 rounded-2xl border border-[#2f2f2f] bg-[#171717] px-4 py-3 text-white shadow-[0_18px_40px_rgba(0,0,0,0.42)]",
-            success: "border-[#275b39] bg-[#141a16]",
-            error: "border-[#5b1d22] bg-[#1a1415]",
-            warning: "border-[#6b4d1f] bg-[#1b1813]",
-            info: "border-[#3b3b3b] bg-[#171717]",
-            title: "text-sm font-bold leading-5 text-white",
-            description: "text-sm leading-5 text-[#d4d4d4]",
-            icon: "mt-0.5 shrink-0",
-            closeButton:
-              "rounded-lg border border-[#303030] bg-[#202020] text-[#d4d4d4] transition-colors hover:bg-[#2a2a2a] hover:text-white",
-            actionButton:
-              "rounded-lg bg-[#b91c1c] px-3 py-2 text-sm font-semibold text-white",
-            cancelButton:
-              "rounded-lg border border-[#303030] bg-[#202020] px-3 py-2 text-sm font-semibold text-white",
-          },
-        }}
-      />
+      
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 md:flex-row">
         <AccountSidebar />
@@ -121,7 +91,7 @@ export default function ChangePasswordPage() {
               <div className="border-b border-[#242424] px-6 py-6 sm:px-8 xl:border-b-0 xl:border-r">
                 <div className="flex items-start gap-4">
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px] border border-[#3a2a2c] bg-[#1b1415] text-[#f87171]">
-                    <ShieldOutlined sx={{ fontSize: 28 }} />
+                    <ShieldCheck size={28} />
                   </div>
 
                   <div className="min-w-0">
@@ -189,7 +159,7 @@ export default function ChangePasswordPage() {
                       : "border-[#7b222a] bg-[#b91c1c] text-white hover:bg-[#991b1b]"
                   }`}
                 >
-                  <MarkEmailReadOutlined sx={{ fontSize: 18 }} />
+                  <MailCheck size={18} />
                   {sendingOtp
                     ? "Đang gửi OTP..."
                     : otpSent && resendCountdown > 0
@@ -205,7 +175,7 @@ export default function ChangePasswordPage() {
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
                 <div>
                   <label className={labelClass}>
-                    <PasswordOutlined sx={{ fontSize: 16 }} />
+                    <KeyRound size={16} />
                     Mã xác nhận OTP
                   </label>
                   <input {...form.register("otp")} className={inputClass} />
@@ -213,7 +183,7 @@ export default function ChangePasswordPage() {
 
                 <div>
                   <label className={labelClass}>
-                    <LockOutlined sx={{ fontSize: 16 }} />
+                    <Lock size={16} />
                     Mật khẩu mới
                   </label>
                   <input
@@ -225,7 +195,7 @@ export default function ChangePasswordPage() {
 
                 <div>
                   <label className={labelClass}>
-                    <LockOutlined sx={{ fontSize: 16 }} />
+                    <Lock size={16} />
                     Xác nhận mật khẩu mới
                   </label>
                   <input
@@ -241,7 +211,7 @@ export default function ChangePasswordPage() {
                     disabled={isChanging}
                     className="inline-flex items-center justify-center gap-2 rounded-[16px] border border-[#7b222a] bg-[#b91c1c] px-6 py-3 text-sm font-black text-white transition-all duration-200 hover:bg-[#991b1b] disabled:cursor-not-allowed disabled:opacity-70"
                   >
-                    <ShieldOutlined sx={{ fontSize: 18 }} />
+                    <ShieldCheck size={18} />
                     {isChanging ? "Đang xử lý..." : "Đổi mật khẩu"}
                   </button>
                 </div>

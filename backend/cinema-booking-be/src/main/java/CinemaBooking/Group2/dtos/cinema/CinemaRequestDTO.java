@@ -10,7 +10,6 @@ public class CinemaRequestDTO {
     private Integer isActive;
     private MultipartFile imageUrl;  
 
-    // ===== GETTERS & SETTERS =====
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
@@ -29,7 +28,6 @@ public class CinemaRequestDTO {
     public MultipartFile getImageUrl() { return imageUrl; }
     public void setImageUrl(MultipartFile imageUrl) { this.imageUrl = imageUrl; }
 
-    // ===== CONSTRUCTORS =====
     public CinemaRequestDTO() { super(); }
 
     public CinemaRequestDTO(String name, String address, String phone, String description, Integer isActive,

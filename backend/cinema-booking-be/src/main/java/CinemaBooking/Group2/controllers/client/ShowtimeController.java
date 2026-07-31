@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +16,8 @@ import CinemaBooking.Group2.service.ShowtimeService;
 @RestController
 @RequestMapping("/api/showtimes/public")
 public class ShowtimeController {
+
+    private static final Logger logger = LoggerFactory.getLogger(ShowtimeController.class);
 
     private final ShowtimeService stServices;
 
@@ -46,7 +50,7 @@ public class ShowtimeController {
                     .body(e.getMessage());
 
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Lỗi hệ thống khi lấy danh sách suất chiếu công khai: {}", e.getMessage());
             return ResponseEntity
                     .status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("INTERNAL_SERVER_ERROR.");

@@ -8,9 +8,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 
 public class BookingDetailResponse {
 
-    // ==========================================
     // 1. THÔNG TIN VÉ & QR (Phần bên phải UI)
-    // ==========================================
 	private int id;
     private String bookingCode;      // VD: "MAVE123456"
     private String qrData;           // Dữ liệu để tạo QR Code (thường là bookingCode)
@@ -18,9 +16,7 @@ public class BookingDetailResponse {
     private String statusLabel;      // VD: "CHƯA SỬ DỤNG", "ĐÃ SỬ DỤNG" (Hiển thị UI)
     private boolean isCheckin;       // Để đổi màu tag trạng thái (xanh/xám)
 
-    // ==========================================
     // 2. THÔNG TIN PHIM (Phần header bên trái)
-    // ==========================================
     private String movieTitle;       // "Oppenheimer"
     private String posterUrl;        // Link ảnh poster
     private String tagline;          // "Thế giới sẽ nhớ mãi..." (Lấy từ short_description)
@@ -28,9 +24,7 @@ public class BookingDetailResponse {
     private String format;           // "IMAX 2D" (Lấy từ bảng movie.format hoặc screen type)
     private int durationMinutes;     // 180 phút
 
-    // ==========================================
     // 3. THÔNG TIN RẠP & SUẤT CHIẾU
-    // ==========================================
     private String cinemaName;       // "CinemaHub Quận 1"
     private String cinemaAddress;    // "Tầng 3, Bitexco..."
     private String roomName;         // "PHÒNG CHIẾU 04 (IMAX)"
@@ -46,9 +40,7 @@ public class BookingDetailResponse {
 
     private String seatCodes;        // "G7, G8" (Chuỗi danh sách ghế)
 
-    // ==========================================
     // 4. CHI TIẾT THANH TOÁN (Phần dưới cùng)
-    // ==========================================
     private Long remainingSeconds;   // Thời gian giữ ghế còn lại (giây)
     
     @JsonFormat(pattern = "HH:mm - dd/MM/yyyy")
@@ -65,9 +57,7 @@ public class BookingDetailResponse {
     // Constructor rỗng
     public BookingDetailResponse() {}
 
-    // ==========================================
     // INNER CLASS CHO DANH SÁCH VÉ (Ticket Info)
-    // ==========================================
     public static class TicketInfo {
         private String seatName;      // "A10" - Ghế
         private String ticketType;    // "COUPLE", "VIP", "STANDARD" - Loại ghế
@@ -98,9 +88,7 @@ public class BookingDetailResponse {
         public void setPrinted(boolean isPrinted) { this.isPrinted = isPrinted; }
     }
 
-    // ==========================================
     // INNER CLASS CHO DANH SÁCH MÓN (Bill Item)
-    // ==========================================
     public static class BillItem {
         private String name;       // "Combo Bắp Rang Bơ...", "Vé Người Lớn (G7, G8)"
         private int quantity;      // 1, 2

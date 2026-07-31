@@ -1,23 +1,26 @@
 import React from "react";
-import { Outfit } from "next/font/google";
+import { Inter, Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
 import "@tabler/icons-webfont/dist/tabler-icons.min.css";
-import "react-toastify/dist/ReactToastify.css";
-import { ToastContainer } from "react-toastify";
 import { Toaster as SonnerToaster } from "sonner";
 import ClientLayoutWrapper from "./component/layout/ClientLayoutWrapper";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { AuthProvider } from "@/contexts/AuthContext";
 import StoreProvider from "@/providers/StoreProvider";
+import AppThemeProvider from "@/providers/AppThemeProvider";
 import { GlobalRouteGuard } from "@/guards";
 import { Metadata } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
 
-const outfit = Outfit({ subsets: ["latin"] });
-
+const inter = Inter({
+  variable: "--font-heading",
+  display: "swap",
+  subsets: ["latin", "vietnamese"],
+});
 
 const beVietnamPro = Be_Vietnam_Pro({
-  subsets: ["vietnamese", "latin"],
+  variable: "--font-body",
+  display: "swap",
+  subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700"],
 });
 
@@ -31,30 +34,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html >
-      <body className={`${beVietnamPro.className} `}>
+    <html lang="vi" suppressHydrationWarning>
+      <body className={`${inter.variable} ${beVietnamPro.variable}`}>
         <QueryProvider>
           <StoreProvider>
-            <AuthProvider>
-              <GlobalRouteGuard>
-                <ClientLayoutWrapper>
-                  {children}
-                </ClientLayoutWrapper>
-                <ToastContainer
-                  position="top-right"
-                  autoClose={5000}
-                  hideProgressBar={false}
-                  newestOnTop={false}
-                  closeOnClick
-                  rtl={false}
-                  pauseOnFocusLoss
-                  draggable
-                  pauseOnHover
-                  theme="light"
-                />
-                <SonnerToaster richColors closeButton position="top-right" />
-              </GlobalRouteGuard>
-            </AuthProvider>
+            <AppThemeProvider>
+              <AuthProvider>
+                <GlobalRouteGuard>
+                  <ClientLayoutWrapper>
+                    {children}
+                  </ClientLayoutWrapper>
+                  <SonnerToaster richColors closeButton position="top-right" />
+                </GlobalRouteGuard>
+              </AuthProvider>
+            </AppThemeProvider>
           </StoreProvider>
         </QueryProvider>
       </body>

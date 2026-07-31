@@ -1,6 +1,5 @@
 package CinemaBooking.Group2.repositories;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -10,9 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import javax.sql.DataSource;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import CinemaBooking.Group2.dtos.movie.MovieMediaDtos;
@@ -23,11 +23,10 @@ import CinemaBooking.Group2.models.Movie.MovieGenre;
 @Repository
 public class MovieRepository {
 
-    private final DataSource dataSource;
+    private final JdbcTemplate db;
 
-    @Autowired
-    public MovieRepository(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public MovieRepository(JdbcTemplate db) {
+        this.db = db;
     }
 
     private String effectiveStatusExpr(String alias) {
@@ -71,25 +70,7 @@ public class MovieRepository {
             "  m.id DESC " +
             "LIMIT ? OFFSET ?";
 
-        List<Movie> movies = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, perPage);
-            ps.setInt(2, offset);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    movies.add(mapFullMovie(rs));
-                }
-            }
-
-            return movies;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch movies from database.", e);
-        }
+        return db.query(sql, (rs, rowNum) -> mapFullMovie(rs), perPage, offset);
     }
 
     public long countMoviesAdmin(String keyword, Movie.MovieGenre genre) {
@@ -111,27 +92,16 @@ public class MovieRepository {
                 ? "  AND REPLACE(UPPER(genre), '-', '_') = ? "
                 : "");
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            int idx = 1;
-
-            if (hasKeyword) {
-                ps.setString(idx++, q);
-            }
-
-            if (genre != null) {
-                ps.setString(idx++, genre.name());
-            }
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return rs.getLong("total");
-                return 0L;
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to count movies (ADMIN) with filters.", e);
+        List<Object> params = new ArrayList<>();
+        if (hasKeyword) {
+            params.add(q);
         }
+        if (genre != null) {
+            params.add(genre.name());
+        }
+
+        Long total = db.queryForObject(sql, Long.class, params.toArray());
+        return total != null ? total : 0L;
     }
 
     public List<Movie> getAllMovieAdmin(int page, int perPage, String keyword, Movie.MovieGenre genre) {
@@ -164,56 +134,40 @@ public class MovieRepository {
             "ORDER BY m.created_at DESC, m.id DESC " +
             "LIMIT ? OFFSET ?;";
 
-        List<Movie> movies = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            int idx = 1;
-
-            if (hasKeyword) {
-                ps.setString(idx++, q);
-            }
-
-            if (genre != null) {
-                ps.setString(idx++, genre.name());
-            }
-
-            ps.setInt(idx++, perPage);
-            ps.setInt(idx++, offset);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Movie movie = new Movie();
-                    movie.setId(rs.getInt("id"));
-                    movie.setTitle(rs.getString("title"));
-                    movie.setShortDescription(rs.getString("short_description"));
-                    movie.setDescription(rs.getString("description"));
-                    movie.setDurationMinutes(rs.getInt("duration_minutes"));
-                    movie.setGenre(parseMovieGenre(rs.getString("genre")));
-                    movie.setLanguage(rs.getString("language"));
-                    movie.setFormat(rs.getString("format"));
-                    movie.setDirector(rs.getString("director"));
-                    movie.setCast(rs.getString("cast"));
-                    movie.setPosterUrl(rs.getString("poster_url"));
-                    movie.setBannerUrl(rs.getString("banner_url"));
-                    movie.setTrailerUrl(rs.getString("trailer_url"));
-                    movie.setAgeRating(rs.getString("agerating"));
-                    movie.setReleaseDate(rs.getTimestamp("release_date"));
-                    movie.setEndDate(rs.getTimestamp("end_date"));
-                    movie.setStatus(parseMovieStatus(rs.getString("status")));
-                    movie.setCreatedAt(rs.getTimestamp("created_at"));
-                    movies.add(movie);
-                }
-            }
-
-            return movies;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch movies (ADMIN) with filters + pagination.", e);
+        List<Object> params = new ArrayList<>();
+        if (hasKeyword) {
+            params.add(q);
         }
+        if (genre != null) {
+            params.add(genre.name());
+        }
+        params.add(perPage);
+        params.add(offset);
+
+        return db.query(sql, (rs, rowNum) -> {
+            Movie movie = new Movie();
+            movie.setId(rs.getInt("id"));
+            movie.setTitle(rs.getString("title"));
+            movie.setShortDescription(rs.getString("short_description"));
+            movie.setDescription(rs.getString("description"));
+            movie.setDurationMinutes(rs.getInt("duration_minutes"));
+            movie.setGenre(parseMovieGenre(rs.getString("genre")));
+            movie.setLanguage(rs.getString("language"));
+            movie.setFormat(rs.getString("format"));
+            movie.setDirector(rs.getString("director"));
+            movie.setCast(rs.getString("cast"));
+            movie.setPosterUrl(rs.getString("poster_url"));
+            movie.setBannerUrl(rs.getString("banner_url"));
+            movie.setTrailerUrl(rs.getString("trailer_url"));
+            movie.setAgeRating(rs.getString("agerating"));
+            movie.setReleaseDate(rs.getTimestamp("release_date"));
+            movie.setEndDate(rs.getTimestamp("end_date"));
+            movie.setStatus(parseMovieStatus(rs.getString("status")));
+            movie.setCreatedAt(rs.getTimestamp("created_at"));
+            return movie;
+        }, params.toArray());
     }
-    
+
     public List<Movie> getAllMovieCommingSoon(
             int page,
             int perPage,
@@ -241,21 +195,9 @@ public class MovieRepository {
             "  m.created_at " +
             "FROM movie m " +
             "WHERE (" + effectiveStatus + ") IN (?, ?) " +
-
-            (hasStatus
-                ? " AND (" + effectiveStatus + ") = ? "
-                : "") +
-
-            (hasKeyword
-                ? " AND ( " +
-                  "   m.title LIKE CONCAT(?, '%') COLLATE utf8mb4_0900_ai_ci " +
-                  " ) "
-                : "") +
-
-            (genre != null
-                ? " AND REPLACE(UPPER(m.genre), '-', '_') = ? "
-                : "") +
-
+            (hasStatus ? " AND (" + effectiveStatus + ") = ? " : "") +
+            (hasKeyword ? " AND ( m.title LIKE CONCAT(?, '%') COLLATE utf8mb4_0900_ai_ci ) " : "") +
+            (genre != null ? " AND REPLACE(UPPER(m.genre), '-', '_') = ? " : "") +
             "ORDER BY " +
             " CASE (" + effectiveStatus + ") " +
             "   WHEN 'NOW_SHOWING' THEN 0 " +
@@ -267,61 +209,43 @@ public class MovieRepository {
             " m.id DESC " +
             "LIMIT ? OFFSET ?;";
 
-        List<Movie> movies = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            int idx = 1;
-
-            ps.setString(idx++, Movie.MovieStatus.COMING_SOON.name());
-            ps.setString(idx++, Movie.MovieStatus.NOW_SHOWING.name());
-
-            if (hasStatus) {
-                ps.setString(idx++, status.name());
-            }
-
-            if (hasKeyword) {
-                ps.setString(idx++, q);
-            }
-
-            if (genre != null) {
-                ps.setString(idx++, genre.name());
-            }
-
-            ps.setInt(idx++, perPage);
-            ps.setInt(idx++, offset);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Movie movie = new Movie();
-                    movie.setId(rs.getInt("id"));
-                    movie.setTitle(rs.getString("title"));
-                    movie.setShortDescription(rs.getString("short_description"));
-                    movie.setDescription(rs.getString("description"));
-                    movie.setDurationMinutes(rs.getInt("duration_minutes"));
-                    movie.setGenre(parseMovieGenre(rs.getString("genre")));
-                    movie.setLanguage(rs.getString("language"));
-                    movie.setFormat(rs.getString("format"));
-                    movie.setDirector(rs.getString("director"));
-                    movie.setCast(rs.getString("cast"));
-                    movie.setPosterUrl(rs.getString("poster_url"));
-                    movie.setBannerUrl(rs.getString("banner_url"));
-                    movie.setTrailerUrl(rs.getString("trailer_url"));
-                    movie.setAgeRating(rs.getString("agerating"));
-                    movie.setReleaseDate(rs.getTimestamp("release_date"));
-                    movie.setEndDate(rs.getTimestamp("end_date"));
-                    movie.setStatus(parseMovieStatus(rs.getString("status")));
-                    movie.setCreatedAt(rs.getTimestamp("created_at"));
-                    movies.add(movie);
-                }
-            }
-
-            return movies;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch movies (COMING_SOON, NOW_SHOWING) with filters + pagination.", e);
+        List<Object> params = new ArrayList<>();
+        params.add(Movie.MovieStatus.COMING_SOON.name());
+        params.add(Movie.MovieStatus.NOW_SHOWING.name());
+        if (hasStatus) {
+            params.add(status.name());
         }
+        if (hasKeyword) {
+            params.add(q);
+        }
+        if (genre != null) {
+            params.add(genre.name());
+        }
+        params.add(perPage);
+        params.add(offset);
+
+        return db.query(sql, (rs, rowNum) -> {
+            Movie movie = new Movie();
+            movie.setId(rs.getInt("id"));
+            movie.setTitle(rs.getString("title"));
+            movie.setShortDescription(rs.getString("short_description"));
+            movie.setDescription(rs.getString("description"));
+            movie.setDurationMinutes(rs.getInt("duration_minutes"));
+            movie.setGenre(parseMovieGenre(rs.getString("genre")));
+            movie.setLanguage(rs.getString("language"));
+            movie.setFormat(rs.getString("format"));
+            movie.setDirector(rs.getString("director"));
+            movie.setCast(rs.getString("cast"));
+            movie.setPosterUrl(rs.getString("poster_url"));
+            movie.setBannerUrl(rs.getString("banner_url"));
+            movie.setTrailerUrl(rs.getString("trailer_url"));
+            movie.setAgeRating(rs.getString("agerating"));
+            movie.setReleaseDate(rs.getTimestamp("release_date"));
+            movie.setEndDate(rs.getTimestamp("end_date"));
+            movie.setStatus(parseMovieStatus(rs.getString("status")));
+            movie.setCreatedAt(rs.getTimestamp("created_at"));
+            return movie;
+        }, params.toArray());
     }
 
     public List<Movie> getMoviesComingSoonAndNowShowing() {
@@ -342,30 +266,18 @@ public class MovieRepository {
             "  m.created_at DESC, " +
             "  m.id DESC";
 
-        List<Movie> movies = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                Movie m = new Movie();
-                m.setId(rs.getInt("id"));
-                m.setTitle(rs.getString("title"));
-                m.setDurationMinutes(rs.getInt("duration_minutes"));
-                m.setGenre(parseMovieGenre(rs.getString("genre")));
-                m.setPosterUrl(rs.getString("poster_url"));
-                m.setReleaseDate(rs.getTimestamp("release_date"));
-                m.setAgeRating(rs.getString("agerating"));
-                m.setStatus(parseMovieStatus(rs.getString("status")));
-                movies.add(m);
-            }
-
-            return movies;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch movies (COMING_SOON, NOW_SHOWING).", e);
-        }
+        return db.query(sql, (rs, rowNum) -> {
+            Movie m = new Movie();
+            m.setId(rs.getInt("id"));
+            m.setTitle(rs.getString("title"));
+            m.setDurationMinutes(rs.getInt("duration_minutes"));
+            m.setGenre(parseMovieGenre(rs.getString("genre")));
+            m.setPosterUrl(rs.getString("poster_url"));
+            m.setReleaseDate(rs.getTimestamp("release_date"));
+            m.setAgeRating(rs.getString("agerating"));
+            m.setStatus(parseMovieStatus(rs.getString("status")));
+            return m;
+        });
     }
 
     public long countMoviesComingSoonNowShowing(
@@ -384,41 +296,24 @@ public class MovieRepository {
             "FROM movie m " +
             "WHERE (" + effectiveStatus + ") IN (?, ?) " +
             (hasStatus ? " AND (" + effectiveStatus + ") = ? " : "") +
-            (hasKeyword
-                ? " AND m.title LIKE CONCAT(?, '%') COLLATE utf8mb4_0900_ai_ci "
-                : "") +
-            (genre != null
-                ? " AND REPLACE(UPPER(m.genre), '-', '_') = ? "
-                : "");
+            (hasKeyword ? " AND m.title LIKE CONCAT(?, '%') COLLATE utf8mb4_0900_ai_ci " : "") +
+            (genre != null ? " AND REPLACE(UPPER(m.genre), '-', '_') = ? " : "");
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            int idx = 1;
-
-            ps.setString(idx++, Movie.MovieStatus.COMING_SOON.name());
-            ps.setString(idx++, Movie.MovieStatus.NOW_SHOWING.name());
-
-            if (hasStatus) {
-                ps.setString(idx++, status.name());
-            }
-
-            if (hasKeyword) {
-                ps.setString(idx++, q);
-            }
-
-            if (genre != null) {
-                ps.setString(idx++, genre.name());
-            }
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return rs.getLong("total");
-                return 0L;
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to count movies (COMING_SOON, NOW_SHOWING) with filters.", e);
+        List<Object> params = new ArrayList<>();
+        params.add(Movie.MovieStatus.COMING_SOON.name());
+        params.add(Movie.MovieStatus.NOW_SHOWING.name());
+        if (hasStatus) {
+            params.add(status.name());
         }
+        if (hasKeyword) {
+            params.add(q);
+        }
+        if (genre != null) {
+            params.add(genre.name());
+        }
+
+        Long total = db.queryForObject(sql, Long.class, params.toArray());
+        return total != null ? total : 0L;
     }
 
     public Movie getMovieDetailById(int id) {
@@ -435,18 +330,10 @@ public class MovieRepository {
             "FROM movie m " +
             "WHERE m.id = ?";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-                return mapFullMovie(rs);
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch movie detail by id=" + id, e);
+        try {
+            return db.queryForObject(sql, (rs, rowNum) -> mapFullMovie(rs), id);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
         }
     }
 
@@ -457,22 +344,17 @@ public class MovieRepository {
             "director, `cast`, poster_url, banner_url, trailer_url, agerating, release_date, end_date, status) " +
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        int affected = db.update(con -> {
+            PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             bindMovieForInsert(ps, movie);
+            return ps;
+        }, keyHolder);
 
-            int affected = ps.executeUpdate();
-            if (affected <= 0) return 0;
+        if (affected <= 0) return 0;
 
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) return keys.getInt(1);
-            }
-            return 0;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to insert new movie and return id.", e);
-        }
+        Number key = keyHolder.getKey();
+        return key != null ? key.intValue() : 0;
     }
 
     public void updateMovieImages(int movieId, String posterPath, String bannerPath) {
@@ -497,41 +379,20 @@ public class MovieRepository {
         sql.append(" WHERE id = ?;");
         params.add(movieId);
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
-
-            for (int i = 0; i < params.size(); i++) {
-                ps.setObject(i + 1, params.get(i));
-            }
-            ps.executeUpdate();
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to update movie images for id=" + movieId, e);
-        }
+        db.update(sql.toString(), params.toArray());
     }
 
     public boolean deleteMovieById(int id) {
         String sql = "DELETE FROM movie WHERE id = ?";
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            return ps.executeUpdate() == 1;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to delete movie by id.", e);
-        }
+        return db.update(sql, id) == 1;
     }
 
     public MovieMediaDtos getMediaPathById(int id) {
         String sql = "SELECT poster_url, banner_url FROM movie WHERE id = ?";
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-                return new MovieMediaDtos(rs.getString("poster_url"), rs.getString("banner_url"));
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to load media paths for movie id=" + id, e);
+        try {
+            return db.queryForObject(sql, (rs, rowNum) -> new MovieMediaDtos(rs.getString("poster_url"), rs.getString("banner_url")), id);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
         }
     }
 
@@ -547,28 +408,19 @@ public class MovieRepository {
                 "release_date = ?, end_date = ?, status = ? " +
             "WHERE id = ?;";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        int affected = db.update(con -> {
+            PreparedStatement ps = con.prepareStatement(sql);
             bindMovieForUpdate(ps, id, movie);
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to update movie by id=" + id, e);
-        }
+            return ps;
+        });
+
+        return affected > 0;
     }
 
     public boolean existsById(int id) {
         String sql = "SELECT 1 FROM movie WHERE id = ? LIMIT 1;";
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to check movie existence by id=" + id, e);
-        }
+        List<Integer> list = db.query(sql, (rs, rowNum) -> rs.getInt(1), id);
+        return !list.isEmpty();
     }
 
     public List<RelatedMovieItemDtos> getRelatedMoviesByGenre(String genre, int limit) {
@@ -583,34 +435,19 @@ public class MovieRepository {
             "ORDER BY m.created_at DESC, m.id DESC " +
             "LIMIT ?";
 
-        List<RelatedMovieItemDtos> out = new ArrayList<>();
+        return db.query(sql, (rs, rowNum) -> {
+            Integer durationMinutes = rs.getObject("duration_minutes") == null
+                    ? null : ((Number) rs.getObject("duration_minutes")).intValue();
 
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setString(1, genre);
-            ps.setInt(2, limit);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Integer durationMinutes = rs.getObject("duration_minutes") == null
-                            ? null : ((Number) rs.getObject("duration_minutes")).intValue();
-
-                    out.add(new RelatedMovieItemDtos(
-                            rs.getInt("id"),
-                            rs.getString("title"),
-                            rs.getString("poster_url"),
-                            durationMinutes,
-                            rs.getString("genre"),
-                            rs.getString("status")
-                    ));
-                }
-            }
-            return out;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("FAILED TO FETCH RELATED MOVIES BY GENRE: " + genre, e);
-        }
+            return new RelatedMovieItemDtos(
+                    rs.getInt("id"),
+                    rs.getString("title"),
+                    rs.getString("poster_url"),
+                    durationMinutes,
+                    rs.getString("genre"),
+                    rs.getString("status")
+            );
+        }, genre, limit);
     }
 
     private Movie mapFullMovie(ResultSet rs) throws SQLException {
@@ -790,17 +627,8 @@ public class MovieRepository {
 
     public long countMovies() {
         String sql = "SELECT COUNT(*) AS total FROM movie";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            rs.next();
-            return rs.getLong("total");
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to count movies.", e);
-        }
+        Long count = db.queryForObject(sql, Long.class);
+        return count != null ? count : 0L;
     }
 
     public Movie findById(int id) {
@@ -811,14 +639,8 @@ public class MovieRepository {
             "release_date, end_date, status, created_at " +
             "FROM movie WHERE id = ?";
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-
+        try {
+            return db.queryForObject(sql, (rs, rowNum) -> {
                 Movie m = new Movie();
                 m.setId(rs.getInt("id"));
                 m.setTitle(rs.getString("title"));
@@ -859,15 +681,13 @@ public class MovieRepository {
                 m.setCreatedAt(createdTs != null ? new java.util.Date(createdTs.getTime()) : null);
 
                 return m;
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to find movie by id=" + id, e);
+            }, id);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
         }
     }
 
     public int countMoviesComingSoonNowShowing(String keyword, Movie.MovieGenre genre) {
-
         String q = (keyword == null) ? null : keyword.trim();
         boolean hasKeyword = (q != null && !q.isEmpty());
 
@@ -877,40 +697,20 @@ public class MovieRepository {
             "SELECT COUNT(*) AS total " +
             "FROM movie m " +
             "WHERE (" + effectiveStatus + ") IN (?, ?) " +
+            (hasKeyword ? " AND ( m.title LIKE CONCAT(?, '%') COLLATE utf8mb4_0900_as_ci ) " : "") +
+            (genre != null ? " AND REPLACE(UPPER(m.genre), '-', '_') = ? " : "");
 
-            (hasKeyword
-                ? " AND ( " +
-                  "   m.title LIKE CONCAT(?, '%') COLLATE utf8mb4_0900_as_ci " +
-                  " ) "
-                : "") +
-
-            (genre != null
-                ? " AND REPLACE(UPPER(m.genre), '-', '_') = ? "
-                : "");
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            int idx = 1;
-
-            ps.setString(idx++, Movie.MovieStatus.COMING_SOON.name());
-            ps.setString(idx++, Movie.MovieStatus.NOW_SHOWING.name());
-
-            if (hasKeyword) {
-                ps.setString(idx++, q);
-            }
-
-            if (genre != null) {
-                ps.setString(idx++, genre.name());
-            }
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return rs.getInt("total");
-                return 0;
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to count movies (COMING_SOON, NOW_SHOWING).", e);
+        List<Object> params = new ArrayList<>();
+        params.add(Movie.MovieStatus.COMING_SOON.name());
+        params.add(Movie.MovieStatus.NOW_SHOWING.name());
+        if (hasKeyword) {
+            params.add(q);
         }
+        if (genre != null) {
+            params.add(genre.name());
+        }
+
+        Integer total = db.queryForObject(sql, Integer.class, params.toArray());
+        return total != null ? total : 0;
     }
 }

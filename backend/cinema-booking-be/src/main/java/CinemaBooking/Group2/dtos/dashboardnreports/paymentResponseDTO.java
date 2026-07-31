@@ -90,6 +90,5 @@ public class paymentResponseDTO {
 	 */
 	public paymentResponseDTO() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 }

@@ -93,7 +93,6 @@ public class PriceAdjustment {
 	 */
 	public PriceAdjustment() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 
     

@@ -59,7 +59,6 @@ public class WorkShift {
 	 */
 	public WorkShift() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
     

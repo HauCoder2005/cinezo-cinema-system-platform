@@ -3,9 +3,10 @@ package CinemaBooking.Group2.controllers.client;
 import java.util.HashMap;
 import java.util.Map;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
@@ -32,11 +33,13 @@ public class PaymentController {
 
     private static final Logger logger = LoggerFactory.getLogger(PaymentController.class);
 
-    @Autowired
-    private PaymentService paymentService;
+    private final PaymentService paymentService;
+    private final BookingRepository bookingRepository;
 
-    @Autowired
-    private BookingRepository bookingRepository;
+    public PaymentController(PaymentService paymentService, BookingRepository bookingRepository) {
+        this.paymentService = paymentService;
+        this.bookingRepository = bookingRepository;
+    }
 
     public static class CreateUrlRequest {
         public int bookingId;
@@ -93,16 +96,13 @@ public class PaymentController {
         Map<String, String> params = new HashMap<>();
         request.getParameterMap().forEach((k, v) -> { if (v != null && v.length > 0) params.put(k, v[0]); });
 
-        // Let PaymentService verify signature and update booking (server-to-server verification)
-        String result = paymentService.handleIpn(params); // expects "OK" on success
+        String result = paymentService.handleIpn(params);
         boolean isSuccess = "OK".equalsIgnoreCase(result);
 
-        // Frontend URL (React chạy port 3000)
         String frontendUrl = "http://localhost:3000/payment-result";
 
         String txnRef = request.getParameter("vnp_TxnRef");
 
-        // If caller asked for JSON response, return booking details JSON on success
         String responseType = request.getParameter("responseType");
         boolean wantJson = "json".equalsIgnoreCase(responseType) || request.getHeader("Accept") != null && request.getHeader("Accept").contains("application/json");
 
@@ -202,7 +202,7 @@ public class PaymentController {
                     }
                     response.sendRedirect(redirectUrl.toString());
                 } catch (java.io.IOException e) {
-                    // ignore
+                    logger.warn("Không thể chuyển hướng phản hồi VNPAY thất bại", e);
                 }
             }
         }
@@ -225,7 +225,7 @@ public class PaymentController {
         boolean wantJson = "json".equalsIgnoreCase(responseType) || 
             (request.getHeader("Accept") != null && request.getHeader("Accept").contains("application/json"));
 
-        // First check the resultCode from MoMo directly (0 = success, others = failed/cancelled)
+        // Kiểm tra mã kết quả phản hồi từ cổng MoMo
         boolean isSuccess = "0".equals(resultCode);
         
         // If successful, also verify through PaymentService and update DB

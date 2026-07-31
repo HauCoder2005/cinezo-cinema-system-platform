@@ -4,22 +4,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import DashboardIcon from "@mui/icons-material/Dashboard";
-import NavigateNextIcon from "@mui/icons-material/NavigateNext";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import DescriptionIcon from "@mui/icons-material/Description";
-import ImageIcon from "@mui/icons-material/Image";
-import MovieCreationIcon from "@mui/icons-material/MovieCreation";
-import PlayCircleIcon from "@mui/icons-material/PlayCircle";
-import LinkIcon from "@mui/icons-material/Link";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import { useForm } from "react-hook-form";
-import { Movie, MovieFormData, MovieGenreList, useUpdateMovieMutation } from "@/types/data/movie";
+import { LayoutDashboard, ChevronRight, ArrowLeft, FileText, Image, Film, Play, Link2, UploadCloud, ChevronDown, Trash2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
 import dayjs from "dayjs";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import { Movie, MovieFormData, MovieGenreList, useUpdateMovieMutation } from "@/types/data/movie";
 import { useNotification } from "@/hooks/useNotification";
 
 export default function MovieDetailPage() {
@@ -203,14 +193,14 @@ export default function MovieDetailPage() {
   return (
     <div className="min-h-screen  font-sans text-gray-900">
       {/* HEADER BREADCRUMB (Thay thế Header cũ) */}
-      <div className="bg-white border-b border-gray-200  py-4 mb-8">
-        <div className=" flex items-center gap-2 text-sm text-gray-500">
+      <div className="bg-white border-b border-gray-200 py-4 mb-8">
+        <div className="flex items-center gap-2 text-sm text-gray-500">
           <span className="hover:text-red-600 cursor-pointer flex items-center gap-1">
-            <DashboardIcon fontSize="small" /> Dashboard
+            <LayoutDashboard size={16} /> Dashboard
           </span>
-          <NavigateNextIcon fontSize="small" />
+          <ChevronRight size={16} />
           <span className="hover:text-red-600 cursor-pointer">Phim</span>
-          <NavigateNextIcon fontSize="small" />
+          <ChevronRight size={16} />
           <span className="text-gray-900 font-semibold">
             Chi tiết & Chỉnh sửa
           </span>
@@ -218,8 +208,8 @@ export default function MovieDetailPage() {
       </div>
 
       {/* MAIN CONTENT */}
-      <div className=" pb-10">
-        <form className=" w-full" onSubmit={method.handleSubmit(onSubmit)}>
+      <div className="pb-10">
+        <form className="w-full" onSubmit={method.handleSubmit(onSubmit)}>
           {/* TITLE & ACTIONS */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
             <div className="flex items-center gap-5">
@@ -227,7 +217,7 @@ export default function MovieDetailPage() {
                 href="/admin/movies"
                 className="size-12 rounded-xl bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-100 transition-colors text-gray-600"
               >
-                <ArrowBackIcon />
+                <ArrowLeft size={20} />
               </a>
               <div>
                 <h2 className="text-3xl font-black text-gray-900 tracking-tight">
@@ -258,7 +248,7 @@ export default function MovieDetailPage() {
               <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
                 <h3 className="text-xl font-bold mb-8 flex items-center gap-3 text-gray-900">
                   <span className="size-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
-                    <DescriptionIcon fontSize="small" />
+                    <FileText size={18} />
                   </span>
                   Thông tin chi tiết
                 </h3>
@@ -311,7 +301,7 @@ export default function MovieDetailPage() {
                         ))}
                       </select>
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                        <ExpandMoreIcon />
+                        <ChevronDown size={18} />
                       </span>
                     </div>
                   </div>
@@ -339,7 +329,7 @@ export default function MovieDetailPage() {
                         </option>
                       </select>
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                        <ExpandMoreIcon />
+                        <ChevronDown size={18} />
                       </span>
                     </div>
                   </div>
@@ -388,7 +378,7 @@ export default function MovieDetailPage() {
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-lg font-bold flex items-center gap-2 text-gray-900">
                     <span className="text-gray-500">
-                      <ImageIcon fontSize="small" />
+                      <Image size={18} />
                     </span>
                     Poster Phim
                   </h3>
@@ -406,7 +396,7 @@ export default function MovieDetailPage() {
                         className="absolute top-2 right-2 bg-white/90 p-1.5 rounded-full text-red-600 hover:bg-red-50 shadow-sm transition-all"
                         title="Xóa ảnh"
                       >
-                        <DeleteOutlineIcon fontSize="small" />
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   ) : (
@@ -418,7 +408,7 @@ export default function MovieDetailPage() {
                       />
                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-all duration-300">
                         <span className="text-white mb-2">
-                          <CloudUploadIcon fontSize="large" />
+                          <UploadCloud size={32} />
                         </span>
                         <span className="text-sm font-bold text-white uppercase tracking-tighter">
                           Tải ảnh mới
@@ -443,7 +433,7 @@ export default function MovieDetailPage() {
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-lg font-bold flex items-center gap-2 text-gray-900">
                     <span className="text-gray-500">
-                      <MovieCreationIcon fontSize="small" />
+                      <Film size={18} />
                     </span>
                     Banner Ngang
                   </h3>
@@ -461,7 +451,7 @@ export default function MovieDetailPage() {
                         className="absolute top-2 right-2 bg-white/90 p-1.5 rounded-full text-red-600 hover:bg-red-50 shadow-sm transition-all"
                         title="Xóa ảnh"
                       >
-                        <DeleteOutlineIcon fontSize="small" />
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   ) : (
@@ -473,7 +463,7 @@ export default function MovieDetailPage() {
                       />
                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-all duration-300">
                         <span className="text-white mb-1">
-                          <CloudUploadIcon fontSize="large" />
+                          <UploadCloud size={32} />
                         </span>
                         <span className="text-xs font-bold text-white uppercase">
                           Tải banner mới
@@ -494,14 +484,14 @@ export default function MovieDetailPage() {
               <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
                 <h3 className="text-lg font-bold mb-6 flex items-center gap-2 text-gray-900">
                   <span className="text-gray-500">
-                    <PlayCircleIcon fontSize="small" />
+                    <Play size={18} />
                   </span>
                   Link Trailer
                 </h3>
                 <div className="space-y-4">
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                      <LinkIcon fontSize="small" />
+                      <Link2 size={16} />
                     </span>
                     <input
                       className={`${inputClass} pl-10 text-sm py-2.5`}
@@ -521,7 +511,7 @@ export default function MovieDetailPage() {
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
                         <div className="flex flex-col items-center gap-3 text-gray-400">
-                          <PlayCircleIcon fontSize="large" />
+                          <Play size={32} />
                           <p className="text-sm font-medium">
                             {trailerUrl
                               ? "URL không hợp lệ"

@@ -1,6 +1,5 @@
 package CinemaBooking.Group2.controllers.admin;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -28,12 +27,18 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Admin - Invoice", description = "Quản lý hoá đơn")
 public class InvoiceController {
 
-    @Autowired
-    private InvoiceService invoiceService;
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private StaffScheduleService staffScheduleService;
+    private final InvoiceService invoiceService;
+    private final UserService userService;
+    private final StaffScheduleService staffScheduleService;
+
+    public InvoiceController(
+            InvoiceService invoiceService,
+            UserService userService,
+            StaffScheduleService staffScheduleService) {
+        this.invoiceService = invoiceService;
+        this.userService = userService;
+        this.staffScheduleService = staffScheduleService;
+    }
 
     /**
      * GET /api/admin/invoices

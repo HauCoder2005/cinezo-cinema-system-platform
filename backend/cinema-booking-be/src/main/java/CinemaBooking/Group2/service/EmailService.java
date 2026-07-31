@@ -8,7 +8,6 @@ import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import CinemaBooking.Group2.dtos.booking.BookingEmailData;
@@ -21,8 +20,11 @@ public class EmailService {
 
     private static final Logger logger = LoggerFactory.getLogger(EmailService.class);
 
-    @Autowired
-    private ResendClient resendClient;
+    private final ResendClient resendClient;
+
+    public EmailService(ResendClient resendClient) {
+        this.resendClient = resendClient;
+    }
 
     public void sendOtp(String to, String otp) {
         String html = "<h3>Mã OTP của bạn là:</h3>" +

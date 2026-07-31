@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -41,14 +42,21 @@ public class ShiftRepository implements Icrud<WorkShift> {
         }
     }
 
-    @Override
-    public List<WorkShift> getAll() {
+        public List<WorkShift> getAll() {
         String sql = "select * from " + StringValue.tbl_shift + " order by start_time asc, id asc";
         return jdbcTemplate.query(sql, new ShiftMapper());
     }
 
     @Override
-    public WorkShift findById(int id) {
+    public List<WorkShift> getAll(int limit, int offset) {
+        return getAll();
+    }
+    @Override
+    public Optional<WorkShift> findById(int id) {
+        return Optional.ofNullable(findByIdValue(id));
+    }
+
+    private WorkShift findByIdValue(int id) {
         String sql = "select * from " + StringValue.tbl_shift + " where id = ?";
         List<WorkShift> rows = jdbcTemplate.query(sql, new ShiftMapper(), id);
         return rows.isEmpty() ? null : rows.get(0);
@@ -91,8 +99,7 @@ public class ShiftRepository implements Icrud<WorkShift> {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    @Override
-    public List<WorkShift> search(String key) {
+        public List<WorkShift> search(String key) {
         if (key == null || key.isBlank()) {
             return getAll();
         }
@@ -100,6 +107,11 @@ public class ShiftRepository implements Icrud<WorkShift> {
         String sql = "select * from " + StringValue.tbl_shift
                 + " where lower(name) like lower(?) order by start_time asc, id asc";
         return jdbcTemplate.query(sql, new ShiftMapper(), "%" + key.trim() + "%");
+    }
+
+    @Override
+    public List<WorkShift> search(String key, int limit, int offset) {
+        return search(key);
     }
 
     @Override

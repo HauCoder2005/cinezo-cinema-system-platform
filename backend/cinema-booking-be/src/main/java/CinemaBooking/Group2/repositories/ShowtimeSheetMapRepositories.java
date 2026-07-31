@@ -1,16 +1,12 @@
 package CinemaBooking.Group2.repositories;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
-
-import java.util.ArrayList;
 import java.util.List;
 
-import javax.sql.DataSource;
-
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import CinemaBooking.Group2.dtos.showtime.ShowtimeDetailDtos;
@@ -19,10 +15,10 @@ import CinemaBooking.Group2.dtos.showtime.ShowtimeSeatItemDtos;
 @Repository
 public class ShowtimeSheetMapRepositories {
 
-    private final DataSource dataSource;
+    private final JdbcTemplate db;
 
-    public ShowtimeSheetMapRepositories(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public ShowtimeSheetMapRepositories(JdbcTemplate db) {
+        this.db = db;
     }
 
     private static final String SQL_HEADER =
@@ -89,52 +85,21 @@ public class ShowtimeSheetMapRepositories {
             throw new IllegalArgumentException("showtimeId invalid.");
         }
 
-        try (Connection conn = dataSource.getConnection()) {
-            conn.setReadOnly(true);
-
-            ShowtimeDetailDtos header = fetchHeader(conn, showtimeId);
-            if (header == null) {
-                return null;
-            }
-
-            List<ShowtimeSeatItemDtos> seats = fetchSeats(conn, showtimeId);
-            header.setSeats(seats);
-
-            return header;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch showtime detail + seat map.", e);
-        }
-    }
-
-    private ShowtimeDetailDtos fetchHeader(Connection conn, int showtimeId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(SQL_HEADER)) {
-            ps.setInt(1, showtimeId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-                return mapHeader(rs);
-            }
-        }
-    }
-
-    private List<ShowtimeSeatItemDtos> fetchSeats(Connection conn, int showtimeId) throws SQLException {
-        List<ShowtimeSeatItemDtos> seats = new ArrayList<>();
-
-        try (PreparedStatement ps = conn.prepareStatement(SQL_SEATS)) {
-            int idx = 1;
-            ps.setInt(idx++, showtimeId); // booked subquery: b.showtime_id = ?
-            ps.setInt(idx++, showtimeId); // held  subquery: sh.showtime_id = ?
-            ps.setInt(idx++, showtimeId); // WHERE s.id = ?
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    seats.add(mapSeat(rs));
-                }
-            }
+        ShowtimeDetailDtos header;
+        try {
+            header = db.queryForObject(SQL_HEADER, (rs, rowNum) -> mapHeader(rs), showtimeId);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
         }
 
-        return seats;
+        if (header == null) {
+            return null;
+        }
+
+        List<ShowtimeSeatItemDtos> seats = db.query(SQL_SEATS, (rs, rowNum) -> mapSeat(rs), showtimeId, showtimeId, showtimeId);
+        header.setSeats(seats);
+
+        return header;
     }
 
     private ShowtimeDetailDtos mapHeader(ResultSet rs) throws SQLException {

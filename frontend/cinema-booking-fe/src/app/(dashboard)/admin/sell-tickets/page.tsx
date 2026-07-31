@@ -1,12 +1,15 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
-import PaymentsIcon from "@mui/icons-material/Payments";
-import QrCode2Icon from "@mui/icons-material/QrCode2";
-import PrintIcon from "@mui/icons-material/Print";
-import AddIcon from "@mui/icons-material/Add";
-import RemoveIcon from "@mui/icons-material/Remove";
+import { ShoppingCart, CreditCard, QrCode, Printer, Plus, Minus } from "lucide-react";
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Grid from "@mui/material/Grid";
+import Typography from "@mui/material/Typography";
+import Divider from "@mui/material/Divider";
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppSelect from "@/components/common/AppSelect";
 import MovieSelection from "@/app/component/Selection/MovieSelection";
 import { useRouteQuery } from "@/hooks/useRouteQuery";
 import CinemasSelection from "@/app/component/Selection/CinemasSelection";
@@ -329,486 +332,300 @@ export default function AdminSellTicketsPage() {
 
   if (isLoadingAccess) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white px-6 py-6 text-sm text-slate-600">
-        Đang kiểm tra quyền truy cập chức năng bán vé...
-      </div>
+      <Paper
+        elevation={0}
+        sx={{
+          p: 3,
+          borderRadius: "2px",
+          border: "1px solid",
+          borderColor: "divider",
+          bgcolor: "background.paper",
+        }}
+      >
+        <Typography variant="body2" color="text.secondary">
+          Đang kiểm tra quyền truy cập chức năng bán vé...
+        </Typography>
+      </Paper>
     );
   }
 
   if (!canAccessTicketSelling) {
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50 px-6 py-6 text-sm text-amber-800">
-        Chỉ nhân viên `TICKET_SELLER` đang trong ca làm hiện tại mới được mở màn hình bán vé.
-      </div>
+      <Paper
+        elevation={0}
+        sx={{
+          p: 3,
+          borderRadius: "2px",
+          border: "1px solid",
+          borderColor: "warning.main",
+          bgcolor: "background.paper",
+        }}
+      >
+        <Typography variant="body2" color="warning.main" sx={{ fontWeight: 700 }}>
+          Chỉ nhân viên `TICKET_SELLER` đang trong ca làm hiện tại mới được mở màn hình bán vé.
+        </Typography>
+      </Paper>
     );
   }
 
   return (
-    <div className="flex flex-col text-gray-900 overflow-hidden min-h-0">
-      <header className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 shrink-0 shadow-sm z-10">
-        <MovieSelection onMovieChange={resetShowtimeAndSeats} />
-        <CinemasSelection
-          value={selectedCinemaId}
-          onChange={handleCinemaChange}
-        />
-
-        <div className="w-full sm:w-40 lg:w-48 shrink-0">
-          <label className="block text-[10px] uppercase font-bold text-gray-500 mb-1 ml-1">
-            Ngày chiếu
-          </label>
-          <input
-            type="date"
-            value={dateValue}
-            onChange={handleDateChange}
-            className="w-full bg-gray-100 border border-gray-200 rounded-lg text-sm text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 h-10 px-3 outline-none cursor-pointer scheme-light"
-          />
-        </div>
-
-        <div className="w-full sm:flex-1 min-w-0">
-          <label className="block text-[10px] uppercase font-bold text-gray-500 mb-1 ml-1">
-            Suất chiếu
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {showtimes.length === 0 && showtimeParams && (
-              <span className="text-sm text-gray-500 py-2">
-                Không có suất chiếu
-              </span>
-            )}
-            {showtimes.map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => handleSelectShowtime(st)}
-                className={`px-3 sm:px-4 py-2 rounded-lg cursor-pointer text-xs font-bold transition-transform active:scale-95 ${
-                  selectedShowtime?.id === st.id
-                    ? "bg-indigo-600 text-white"
-                    : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
-                }`}
-              >
-                {st.startTime}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="sm:ml-auto text-left sm:text-right shrink-0">
-          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wide">
-            Phòng chiếu
-          </p>
-          <p className="text-indigo-600 font-bold text-base sm:text-lg">
-            {selectedShowtime?.roomName ?? "—"}
-          </p>
-        </div>
-      </header>
-
-      {/* MAIN: Sơ đồ ghế + Tóm tắt (mobile: stack dọc, desktop: 2 cột) */}
-      <div className="flex flex-col lg:flex-row flex-1 overflow-hidden min-h-0">
-        {/* KHU VỰC SƠ ĐỒ GHẾ */}
-        <section className="flex-1 p-4 sm:p-6 lg:p-8 overflow-auto flex flex-col items-center min-h-0">
-          <div className="w-full max-w-full min-w-0">
-            {/* Màn hình cong */}
-            <div className="text-center mb-6 sm:mb-12">
-              <div
-                className="h-2 sm:h-3 w-4/5 max-w-md mx-auto bg-linear-to-b from-indigo-500 to-transparent rounded-t-[50%] mb-2 sm:mb-4"
-                style={{
-                  boxShadow: "0 -10px 20px -5px rgba(79, 70, 229, 0.4)",
-                }}
-              />
-              <p className="text-gray-400 text-[10px] font-bold tracking-[0.2em] sm:tracking-[0.3em] uppercase">
-                MÀN HÌNH CHIẾU
-              </p>
-            </div>
-
-            {/* Grid Ghế - dữ liệu từ API theo showtimeId */}
-            <div className="flex flex-col gap-2 sm:gap-3 items-center overflow-x-auto w-full">
-              {!selectedShowtime && (
-                <p className="text-gray-500 text-sm py-8">
-                  Chọn suất chiếu để xem sơ đồ ghế
-                </p>
+    <Box sx={{ display: "flex", flexDirection: "column", bgcolor: "background.default", color: "text.primary", minHeight: "100vh" }}>
+      {/* Top Selection Bar */}
+      <Paper
+        elevation={0}
+        sx={{
+          p: 2.5,
+          borderRadius: "2px",
+          border: "1px solid",
+          borderColor: "divider",
+          bgcolor: "background.paper",
+          mb: 3,
+        }}
+      >
+        <Grid container spacing={2} alignItems="center">
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <MovieSelection onMovieChange={resetShowtimeAndSeats} />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <CinemasSelection value={selectedCinemaId} onChange={handleCinemaChange} />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <AppInput type="date" label="Ngày chiếu" value={dateValue} onChange={handleDateChange} />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
+              Suất Chiếu
+            </Typography>
+            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mt: 0.5 }}>
+              {showtimes.length === 0 && showtimeParams && (
+                <Typography variant="caption" color="text.secondary">
+                  Không có suất chiếu
+                </Typography>
               )}
-              {selectedShowtime && !dataSeatMap?.seatMap?.length && (
-                <p className="text-gray-500 text-sm py-8">
-                  Đang tải sơ đồ ghế...
-                </p>
-              )}
-              {dataSeatMap?.seatMap && dataSeatMap.seatMap.length > 0 && (
-                <>
-                  <div className="grid gap-1.5 sm:gap-2.5 min-w-max">
-                    {dataSeatMap.seatMap.map((row, rowIndex) => {
-                      const standardSeats = row.seats?.filter(
-                        (s) => (s.type ?? "").toUpperCase() !== "COUPLE",
-                      );
-                      if (!standardSeats?.length) return null;
-                      return (
-                        <div
-                          key={`row-${rowIndex}`}
-                          className="flex gap-1 sm:gap-2 items-center"
-                        >
-                          <span className="w-3 sm:w-4 text-[9px] sm:text-[10px] font-bold text-gray-400 shrink-0">
-                            {row.rowLabel}
-                          </span>
-                          {standardSeats.map((seat) => {
-                            const seatId =
-                              seat.code || `${row.rowLabel}${seat.number}`;
-                            const isAvailable =
-                              String(seat.status ?? "").toUpperCase() ===
-                              "AVAILABLE";
-                            const isSelected = selectedSeats.includes(seatId);
-                            const isVip =
-                              (seat.type ?? "").toUpperCase() === "VIP";
-                            let seatClasses =
-                              "w-6 h-5 sm:w-8 sm:h-7 rounded-t-md sm:rounded-t-lg flex items-center justify-center text-[8px] sm:text-[9px] font-bold border-b-2 sm:border-b-4 transition-all";
-                            if (!isAvailable) {
-                              seatClasses +=
-                                " bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed";
-                            } else {
-                              seatClasses +=
-                                " cursor-pointer hover:-translate-y-0.5 sm:hover:-translate-y-1";
-                              if (isSelected) {
-                                seatClasses +=
-                                  " bg-indigo-600 text-white border-indigo-800 shadow-[0_0_8px_rgba(79,70,229,0.5)]";
-                              } else if (isVip) {
-                                seatClasses +=
-                                  " bg-rose-100 text-rose-700 border-rose-300 hover:bg-rose-200";
-                              } else {
-                                seatClasses +=
-                                  " bg-white text-gray-500 border-gray-200 hover:bg-gray-100";
-                              }
-                            }
-                            return (
-                              <button
-                                key={seat.id}
-                                type="button"
-                                disabled={!isAvailable}
-                                onClick={() =>
-                                  isAvailable && toggleSeat(seatId)
-                                }
-                                className={seatClasses}
-                              >
-                                {seat.code || seat.number}
-                              </button>
-                            );
-                          })}
-                          <span className="w-3 sm:w-4 text-[9px] sm:text-[10px] font-bold text-gray-400 text-right shrink-0">
-                            {row.rowLabel}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {/* Ghế đôi (Couple) */}
-                  <div className="mt-4 sm:mt-8 flex flex-wrap gap-2 sm:gap-4 justify-center">
-                    {dataSeatMap.seatMap.map((row, rowIndex) => {
-                      const coupleSeats = row.seats?.filter(
-                        (s) => (s.type ?? "").toUpperCase() === "COUPLE",
-                      );
-                      if (!coupleSeats?.length) return null;
-                      return (
-                        <div
-                          key={`couple-row-${rowIndex}`}
-                          className="flex gap-2 sm:gap-4"
-                        >
-                          {coupleSeats.map((seat) => {
-                            const seatId =
-                              seat.code || `${row.rowLabel}${seat.number}`;
-                            const isAvailable =
-                              String(seat.status ?? "").toUpperCase() ===
-                              "AVAILABLE";
-                            const isSelected = selectedSeats.includes(seatId);
-                            let seatClasses =
-                              "w-12 h-7 sm:w-16 sm:h-9 rounded-t-lg sm:rounded-t-xl flex items-center justify-center text-[9px] sm:text-[10px] font-bold border-b-2 sm:border-b-4 transition-all";
-                            if (!isAvailable) {
-                              seatClasses +=
-                                " bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed";
-                            } else {
-                              seatClasses +=
-                                " cursor-pointer hover:-translate-y-0.5 sm:hover:-translate-y-1 ";
-                              seatClasses += isSelected
-                                ? "bg-pink-200 text-pink-800 border-pink-400 shadow-[0_0_8px_rgba(236,72,153,0.4)]"
-                                : "bg-pink-50 text-pink-600 border-pink-200 hover:bg-pink-100";
-                            }
-                            return (
-                              <button
-                                key={seat.id}
-                                type="button"
-                                disabled={!isAvailable}
-                                onClick={() =>
-                                  isAvailable && toggleSeat(seatId)
-                                }
-                                className={seatClasses}
-                              >
-                                {seat.code || seatId}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
+              {showtimes.map((st) => (
+                <AppButton
+                  key={st.id}
+                  variantType={selectedShowtime?.id === st.id ? "primary" : "outline"}
+                  size="small"
+                  onClick={() => handleSelectShowtime(st)}
+                  sx={{ borderRadius: "2px", py: 0.5, px: 1.5 }}
+                >
+                  {st.startTime}
+                </AppButton>
+              ))}
+            </Box>
+          </Grid>
+        </Grid>
+      </Paper>
 
-            {/* Chú thích màu ghế */}
-            <div className="mt-6 sm:mt-12 flex flex-wrap justify-center gap-4 sm:gap-8 py-4 border-t border-gray-200">
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded bg-white border border-gray-200"></div>
-                <span className="text-[10px] font-bold text-gray-500 uppercase">
-                  Thường
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded bg-rose-100 border border-rose-200"></div>
-                <span className="text-[10px] font-bold text-gray-500 uppercase">
-                  VIP
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-4 rounded bg-pink-50 border border-pink-200"></div>
-                <span className="text-[10px] font-bold text-gray-500 uppercase">
-                  Đôi
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded bg-indigo-600"></div>
-                <span className="text-[10px] font-bold text-gray-500 uppercase">
-                  Đang chọn
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded bg-gray-200 border border-gray-300"></div>
-                <span className="text-[10px] font-bold text-gray-500 uppercase">
-                  Đã bán
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
+      {/* Main Seat Map & Order Summary */}
+      <Grid container spacing={3}>
+        {/* Seat Map */}
+        <Grid size={{ xs: 12, lg: 8 }}>
+          <Paper
+            elevation={0}
+            sx={{
+              p: 3,
+              borderRadius: "2px",
+              border: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.paper",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+            }}
+          >
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: 2, mb: 3, textTransform: "uppercase" }}>
+              MÀN HÌNH CHIẾU
+            </Typography>
 
-        {/* CỘT PHẢI: TÓM TẮT ĐƠN HÀNG - mobile full width dưới sơ đồ */}
-        <aside className="w-full lg:w-[400px] lg:border-l border-gray-200 flex flex-col shrink-0 bg-white lg:shadow-[-4px_0_15px_-5px_rgba(0,0,0,0.05)] z-10 border-t lg:border-t-0 overflow-hidden">
-          <div className="p-4 sm:p-6 border-b border-gray-200 flex justify-between items-center bg-gray-50">
-            <h3 className="font-bold text-gray-800 flex items-center gap-2">
-              <ShoppingCartIcon className="text-indigo-600" fontSize="small" />
-              TÓM TẮT ĐƠN HÀNG
-            </h3>
-          </div>
+            <Box sx={{ width: "80%", height: 6, bgcolor: "primary.main", borderRadius: "2px", mb: 4 }} />
 
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
-            {/* Box: Danh sách ghế */}
-            <div>
-              <div className="flex justify-between items-end mb-3">
-                <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Danh sách ghế
-                </h4>
-                <span className="text-xs font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded">
-                  {selectedSeats.length} vé
-                </span>
-              </div>
-              {selectedSeats.length === 0 ? (
-                <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
-                  <p className="text-sm text-gray-500">Chọn ghế trên sơ đồ</p>
-                </div>
-              ) : (
-                <div className="flex justify-between items-center bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
-                  <div>
-                    <p className="text-sm font-bold text-gray-900">
-                      {selectedSeats.join(", ")}
-                    </p>
-                    <p className="text-[11px] text-gray-500 mt-0.5">
-                      Tổng: {selectedSeats.length} ghế
-                    </p>
-                  </div>
-                  <span className="text-base font-bold text-indigo-600">
-                    {seatsSubtotal.toLocaleString("vi-VN")}đ
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Box: Combo Bắp Nước */}
-            <div>
-              <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
-                Combo
-              </h4>
-              <div className="space-y-3">
-                {/* Item Combo 1 */}
-                {dataCombo?.map((combo, comboIndex) => {
-                  const qty = selectedComboQtys[combo.id] ?? 0;
+            {!selectedShowtime ? (
+              <Typography variant="body2" color="text.secondary" sx={{ py: 6 }}>
+                Vui lòng chọn suất chiếu để hiển thị sơ đồ ghế
+              </Typography>
+            ) : !dataSeatMap?.seatMap?.length ? (
+              <Typography variant="body2" color="text.secondary" sx={{ py: 6 }}>
+                Đang tải sơ đồ ghế...
+              </Typography>
+            ) : (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, alignItems: "center" }}>
+                {dataSeatMap.seatMap.map((row, rowIndex) => {
+                  const standardSeats = row.seats?.filter(
+                    (s) => (s.type ?? "").toUpperCase() !== "COUPLE"
+                  );
+                  if (!standardSeats?.length) return null;
                   return (
-                    <div
-                      key={`combo-${combo.id}-${comboIndex}`}
-                      className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-white border border-gray-200 rounded-xl hover:border-indigo-200 transition-colors"
-                    >
-                      <img
-                        alt={combo.name}
-                        className="w-12 h-12 sm:w-14 sm:h-14 object-cover rounded-lg bg-gray-100 shrink-0"
-                        src={`${imgUrl}${combo.imageUrl}`}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-gray-800 leading-tight">
-                          {combo.name}
-                        </p>
-                        <p className="text-[11px] font-semibold text-indigo-600 mt-1">
-                          {combo.price.toLocaleString("vi-VN")}đ
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 sm:gap-3 bg-gray-50 rounded-lg p-1 border border-gray-200 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => updateComboQty(combo.id, -1)}
-                          disabled={qty <= 0}
-                          className="w-6 h-6 rounded bg-white border border-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-100 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          <RemoveIcon sx={{ fontSize: 14 }} />
-                        </button>
-                        <span className="text-xs font-bold w-3 text-center text-gray-800 min-w-[12px]">
-                          {qty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateComboQty(combo.id, 1)}
-                          className="w-6 h-6 rounded bg-indigo-600 text-white flex items-center justify-center hover:bg-indigo-700 shadow-sm"
-                        >
-                          <AddIcon sx={{ fontSize: 14 }} />
-                        </button>
-                      </div>
-                    </div>
+                    <Box key={`row-${rowIndex}`} sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+                      <Typography variant="caption" sx={{ width: 20, fontWeight: 700, color: "text.secondary" }}>
+                        {row.rowLabel}
+                      </Typography>
+                      {standardSeats.map((seat) => {
+                        const seatId = seat.code || `${row.rowLabel}${seat.number}`;
+                        const isAvailable = String(seat.status ?? "").toUpperCase() === "AVAILABLE";
+                        const isSelected = selectedSeats.includes(seatId);
+                        const isVip = (seat.type ?? "").toUpperCase() === "VIP";
+
+                        return (
+                          <Box
+                            key={seat.id}
+                            component="button"
+                            type="button"
+                            disabled={!isAvailable}
+                            onClick={() => isAvailable && toggleSeat(seatId)}
+                            sx={{
+                              width: 32,
+                              height: 28,
+                              borderRadius: "2px",
+                              border: "1px solid",
+                              borderColor: isSelected ? "primary.main" : isVip ? "warning.main" : "divider",
+                              bgcolor: !isAvailable
+                                ? "action.disabledBackground"
+                                : isSelected
+                                ? "primary.main"
+                                : isVip
+                                ? "warning.light"
+                                : "background.paper",
+                              color: !isAvailable
+                                ? "text.disabled"
+                                : isSelected
+                                ? "#ffffff"
+                                : isVip
+                                ? "warning.contrastText"
+                                : "text.primary",
+                              fontWeight: 700,
+                              fontSize: "0.75rem",
+                              cursor: isAvailable ? "pointer" : "not-allowed",
+                            }}
+                          >
+                            {seat.code || seat.number}
+                          </Box>
+                        );
+                      })}
+                    </Box>
                   );
                 })}
-              </div>
-            </div>
-
-            {/* Box: Sản phẩm lẻ */}
-            <div>
-              <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
-                Sản phẩm lẻ
-              </h4>
-              <div className="space-y-3">
-                {dataProducts?.map((product, productIndex) => {
-                  const qty = selectedProductQtys[product.id] ?? 0;
-                  return (
-                    <div
-                      key={`product-${product.id}-${productIndex}`}
-                      className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-white border border-gray-200 rounded-xl hover:border-indigo-200 transition-colors"
-                    >
-                      <img
-                        alt={product.name}
-                        className="w-12 h-12 sm:w-14 sm:h-14 object-cover rounded-lg bg-gray-100 shrink-0"
-                        src={`${imgUrl}${product.imageUrl}`}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-gray-800 leading-tight">
-                          {product.name}
-                        </p>
-                        <p className="text-[11px] font-semibold text-indigo-600 mt-1">
-                          {product.price.toLocaleString("vi-VN")}đ
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 sm:gap-3 bg-gray-50 rounded-lg p-1 border border-gray-200 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => updateProductQty(product.id, -1)}
-                          disabled={qty <= 0}
-                          className="w-6 h-6 rounded bg-white border border-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-100 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          <RemoveIcon sx={{ fontSize: 14 }} />
-                        </button>
-                        <span className="text-xs font-bold w-3 text-center text-gray-800 min-w-[12px]">
-                          {qty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateProductQty(product.id, 1)}
-                          className="w-6 h-6 rounded bg-indigo-600 text-white flex items-center justify-center hover:bg-indigo-700 shadow-sm"
-                        >
-                          <AddIcon sx={{ fontSize: 14 }} />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* KHU VỰC THANH TOÁN */}
-          <div className="p-4 sm:p-6 bg-gray-50 border-t border-gray-200 space-y-4 sm:space-y-5">
-            <div className="flex justify-between items-center text-gray-500">
-              <span className="text-xs uppercase font-bold tracking-wider">
-                Tạm tính (vé)
-              </span>
-              <span className="text-sm font-bold text-gray-700">
-                {seatsSubtotal.toLocaleString("vi-VN")}đ
-              </span>
-            </div>
-            {(combosSubtotal > 0 || productsSubtotal > 0) && (
-              <>
-                {combosSubtotal > 0 && (
-                  <div className="flex justify-between items-center text-gray-500">
-                    <span className="text-xs uppercase font-bold tracking-wider">
-                      Combo
-                    </span>
-                    <span className="text-sm font-bold text-gray-700">
-                      {combosSubtotal.toLocaleString("vi-VN")}đ
-                    </span>
-                  </div>
-                )}
-                {productsSubtotal > 0 && (
-                  <div className="flex justify-between items-center text-gray-500">
-                    <span className="text-xs uppercase font-bold tracking-wider">
-                      Sản phẩm lẻ
-                    </span>
-                    <span className="text-sm font-bold text-gray-700">
-                      {productsSubtotal.toLocaleString("vi-VN")}đ
-                    </span>
-                  </div>
-                )}
-              </>
+              </Box>
             )}
+          </Paper>
+        </Grid>
 
-            <div className="flex justify-between items-end border-b border-gray-200 pb-4 sm:pb-5">
-              <span className="text-xs sm:text-sm uppercase font-bold text-gray-800">
-                Tổng thanh toán
-              </span>
-              <span className="text-2xl sm:text-3xl font-black text-indigo-600 leading-none">
+        {/* Order Summary */}
+        <Grid size={{ xs: 12, lg: 4 }}>
+          <Paper
+            elevation={0}
+            sx={{
+              p: 3,
+              borderRadius: "2px",
+              border: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.paper",
+              display: "flex",
+              flexDirection: "column",
+              gap: 2.5,
+            }}
+          >
+            <Typography variant="h6" sx={{ fontWeight: 800, pb: 1, borderBottom: "1px solid", borderColor: "divider" }}>
+              Tóm Tắt Đơn Hàng
+            </Typography>
+
+            <Box>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
+                Ghế đã chọn ({selectedSeats.length})
+              </Typography>
+              <Typography variant="body1" sx={{ fontWeight: 800, mt: 0.5, color: "primary.main" }}>
+                {selectedSeats.length > 0 ? selectedSeats.join(", ") : "Chưa chọn ghế nào"}
+              </Typography>
+            </Box>
+
+            {/* Combos */}
+            <Box>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase", mb: 1, display: "block" }}>
+                Combo &amp; Bắp Nước
+              </Typography>
+              {dataCombo.map((combo) => {
+                const qty = selectedComboQtys[combo.id] ?? 0;
+                return (
+                  <Box
+                    key={combo.id}
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      p: 1.5,
+                      mb: 1,
+                      borderRadius: "2px",
+                      border: "1px solid",
+                      borderColor: "divider",
+                      bgcolor: "background.default",
+                    }}
+                  >
+                    <Box>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        {combo.name}
+                      </Typography>
+                      <Typography variant="caption" color="primary.main" sx={{ fontWeight: 700 }}>
+                        {combo.price.toLocaleString("vi-VN")}đ
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <AppButton size="small" variantType="outline" onClick={() => updateComboQty(combo.id, -1)} disabled={qty <= 0}>
+                        -
+                      </AppButton>
+                      <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 16, textAlign: "center" }}>
+                        {qty}
+                      </Typography>
+                      <AppButton size="small" variantType="primary" onClick={() => updateComboQty(combo.id, 1)}>
+                        +
+                      </AppButton>
+                    </Box>
+                  </Box>
+                );
+              })}
+            </Box>
+
+            <Divider />
+
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+                Tổng Thanh Toán
+              </Typography>
+              <Typography variant="h5" color="primary.main" sx={{ fontWeight: 800 }}>
                 {totalSubtotal.toLocaleString("vi-VN")}đ
-              </span>
-            </div>
+              </Typography>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-2 sm:gap-3 pt-1">
-              <button
+            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
+              <AppButton
+                variantType={selectedPaymentMethod === "CASH" ? "primary" : "outline"}
                 onClick={() => setSelectedPaymentMethod("CASH")}
-                className={`flex ${selectedPaymentMethod === "CASH" ? "bg-indigo-50 border-indigo-200 text-indigo-600" : "bg-white border-gray-200 text-gray-600"} cursor-pointer flex-col items-center justify-center py-3 px-2 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-600 rounded-xl border transition-all shadow-sm group`}
+                startIcon={<CreditCard size={18} />}
               >
-                <PaymentsIcon className="mb-1 group-hover:scale-110 transition-transform" />
-                <span className="text-[11px] font-bold uppercase tracking-wide mt-1">
-                  Tiền mặt
-                </span>
-              </button>
-              <button
+                Tiền mặt
+              </AppButton>
+              <AppButton
+                variantType={selectedPaymentMethod === "MOMO" ? "primary" : "outline"}
                 onClick={() => setSelectedPaymentMethod("MOMO")}
-                className={`flex ${selectedPaymentMethod === "MOMO" ? "bg-indigo-50 border-indigo-200 text-indigo-600" : "bg-white border-gray-200 text-gray-600"} cursor-pointer flex-col items-center justify-center py-3 px-2 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-600 rounded-xl border transition-all shadow-sm group`}
+                startIcon={<QrCode size={18} />}
               >
-                <QrCode2Icon className="mb-1 group-hover:scale-110 transition-transform" />
-                <span className="text-[11px] font-bold uppercase tracking-wide mt-1">
-                  Chuyển khoản
-                </span>
-              </button>
-            </div>
+                Chuyển khoản
+              </AppButton>
+            </Box>
 
-            <button
-              type="button"
+            <AppButton
+              variantType="primary"
+              size="large"
+              startIcon={<Printer size={18} />}
               onClick={onSubmit}
               disabled={selectedSeats.length === 0}
-              className="w-full bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-indigo-700 text-white font-bold py-3 sm:py-4 rounded-xl text-sm sm:text-base shadow-[0_8px_20px_-6px_rgba(79,70,229,0.5)] transition-all active:scale-[0.98] flex items-center justify-center gap-2 mt-2"
+              fullWidth
             >
-              <PrintIcon fontSize="small" />
-              XUẤT VÉ & THANH TOÁN
-            </button>
-          </div>
-        </aside>
-      </div>
-    </div>
+              Xuất Vé &amp; Thanh Toán
+            </AppButton>
+          </Paper>
+        </Grid>
+      </Grid>
+    </Box>
   );
 }

@@ -1,9 +1,5 @@
 package CinemaBooking.Group2.repositories;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -12,9 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.sql.DataSource;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -27,11 +21,11 @@ import CinemaBooking.Group2.models.Showtime;
 @Repository
 public class ShowtimeRepository {
 
-    @Autowired
-    private DataSource dataSource;
+    private final JdbcTemplate jdbc;
 
-    @Autowired
-    private JdbcTemplate jdbc;
+    public ShowtimeRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
 
     // Tạo biểu thức SQL xác định trạng thái thực tế của phim (NOW_SHOWING, COMING_SOON, ENDED, v.v.)
     private String effectiveMovieStatusExpr(String alias) {
@@ -137,50 +131,37 @@ public class ShowtimeRepository {
                 + "ORDER BY m.id ASC, s.start_time ASC, r.name ASC, s.id ASC;";
 
         Map<Integer, MovieShowtimeGroupDtos> map = new LinkedHashMap<>();
-
-        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            conn.setReadOnly(true);
-
-            int idx = 1;
-            ps.setInt(idx++, cinemaId);
-
-            if (hasMovie) {
-                ps.setInt(idx++, movieId);
-            }
-
-            ps.setTimestamp(idx++, Timestamp.valueOf(startOfDay));
-            ps.setTimestamp(idx++, Timestamp.valueOf(endOfDay));
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    int mid = rs.getInt("movie_id");
-
-                    MovieShowtimeGroupDtos group = map.get(mid);
-                    if (group == null) {
-                        group = new MovieShowtimeGroupDtos();
-                        group.setMovieId(mid);
-                        group.setMovieTitle(rs.getString("movie_title"));
-                        group.setCoverUrl(rs.getString("cover_url"));
-                        group.setShowtimes(new ArrayList<>());
-                        map.put(mid, group);
-                    }
-
-                    ShowtimePublicDtos item = new ShowtimePublicDtos();
-                    item.setId(rs.getInt("showtime_id"));
-                    item.setStartTime(rs.getString("start_time"));
-                    item.setPrice(rs.getBigDecimal("price"));
-                    item.setRoomName(rs.getString("room_name"));
-
-                    group.getShowtimes().add(item);
-                }
-            }
-
-            return new ArrayList<>(map.values());
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch showtimes (PUBLIC GROUPED) with filters.", e);
+        List<Object> params = new ArrayList<>();
+        params.add(cinemaId);
+        if (hasMovie) {
+            params.add(movieId);
         }
+        params.add(Timestamp.valueOf(startOfDay));
+        params.add(Timestamp.valueOf(endOfDay));
+
+        jdbc.query(sql, rs -> {
+            int mid = rs.getInt("movie_id");
+
+            MovieShowtimeGroupDtos group = map.get(mid);
+            if (group == null) {
+                group = new MovieShowtimeGroupDtos();
+                group.setMovieId(mid);
+                group.setMovieTitle(rs.getString("movie_title"));
+                group.setCoverUrl(rs.getString("cover_url"));
+                group.setShowtimes(new ArrayList<>());
+                map.put(mid, group);
+            }
+
+            ShowtimePublicDtos item = new ShowtimePublicDtos();
+            item.setId(rs.getInt("showtime_id"));
+            item.setStartTime(rs.getString("start_time"));
+            item.setPrice(rs.getBigDecimal("price"));
+            item.setRoomName(rs.getString("room_name"));
+
+            group.getShowtimes().add(item);
+        }, params.toArray());
+
+        return new ArrayList<>(map.values());
     }
 
     // Lấy danh sách thực thể lịch chiếu thô dựa trên các bộ lọc mở rộng
@@ -208,187 +189,145 @@ public class ShowtimeRepository {
                 + (hasDate ? " AND s.start_time >= ? AND s.start_time < ? " : "")
                 + "ORDER BY s.start_time ASC, s.id ASC;";
 
-        List<Showtime> items = new ArrayList<>();
+        List<Object> params = new ArrayList<>();
+        if (hasCinema) {
+            params.add(cinemaId);
+        }
+        if (hasMovie) {
+            params.add(movieId);
+        }
+        if (hasDate) {
+            params.add(Timestamp.valueOf(startOfDay));
+            params.add(Timestamp.valueOf(endOfDay));
+        }
 
-        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            int idx = 1;
-
-            if (hasCinema) {
-                ps.setInt(idx++, cinemaId);
-            }
-
-            if (hasMovie) {
-                ps.setInt(idx++, movieId);
-            }
-
-            if (hasDate) {
-                ps.setTimestamp(idx++, Timestamp.valueOf(startOfDay));
-                ps.setTimestamp(idx++, Timestamp.valueOf(endOfDay));
-            }
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    items.add(mapShowtimeItem(rs));
+        return jdbc.query(sql, (rs, rowNum) -> {
+            Showtime st = new Showtime();
+            st.setId(rs.getInt("id"));
+            st.setMovieId(rs.getInt("movie_id"));
+            st.setRoomId(rs.getInt("room_id"));
+            st.setStartTime(rs.getTimestamp("start_time") != null ? rs.getTimestamp("start_time").toLocalDateTime() : null);
+            st.setEndTime(rs.getTimestamp("end_time") != null ? rs.getTimestamp("end_time").toLocalDateTime() : null);
+            st.setBasePrice(rs.getBigDecimal("base_price"));
+            String statusStr = rs.getString("status");
+            if (statusStr != null && !statusStr.isBlank()) {
+                try {
+                    st.setStatus(Showtime.ShowtimeStatus.valueOf(statusStr.trim()));
+                } catch (IllegalArgumentException e) {
+                    st.setStatus(null);
                 }
             }
+            st.setCreatedAt(rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null);
+            return st;
+        }, params.toArray());
+    }
 
-            return items;
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to fetch showtimes (MODEL) with filters.", e);
+    public List<MovieWithShowtimesDtos> getCinemasWithShowtimesByMovieId(
+            int movieId,
+            Integer cinemaId
+    ) {
+        if (movieId <= 0) {
+            throw new IllegalArgumentException("movieId is required and must be > 0");
         }
-    }
 
-    // Ánh xạ dữ liệu từ ResultSet sang thực thể Showtime
-    private Showtime mapShowtimeItem(ResultSet rs) throws SQLException {
-        Showtime s = new Showtime();
-
-        s.setId(rs.getInt("id"));
-        s.setMovieId(rs.getInt("movie_id"));
-        s.setRoomId(rs.getInt("room_id"));
-
-        Timestamp st = rs.getTimestamp("start_time");
-        Timestamp et = rs.getTimestamp("end_time");
-        Timestamp ca = rs.getTimestamp("created_at");
-
-        s.setStartTime(st != null ? st.toLocalDateTime() : null);
-        s.setEndTime(et != null ? et.toLocalDateTime() : null);
-
-        s.setBasePrice(rs.getBigDecimal("base_price"));
-        s.setStatus(parseShowtimeStatus(rs.getString("status")));
-
-        s.setCreatedAt(ca != null ? ca.toLocalDateTime() : null);
-
-        return s;
-    }
-
-    // Chuyển đổi trạng thái dạng chuỗi từ Database sang Enum
-    private Showtime.ShowtimeStatus parseShowtimeStatus(String dbValue) {
-        if (dbValue == null)
-            return null;
-        try {
-            return Showtime.ShowtimeStatus.valueOf(dbValue.trim().toUpperCase());
-        } catch (IllegalArgumentException ex) {
-            throw new RuntimeException("Invalid showtime.status value in DB: " + dbValue, ex);
-        }
-    }
-
-    // Lấy danh sách rạp và lịch chiếu tương ứng của một bộ phim (dành cho màn hình chi tiết Phim)
-    public List<MovieWithShowtimesDtos> getCinemasWithShowtimesByMovieId(int movieId, Integer cinemaId) {
         String effectiveStatus = effectiveMovieStatusExpr("m");
-        String baseSql = "SELECT " +
-                "  c.id AS cinema_id, " +
+
+        boolean hasCinemaFilter = (cinemaId != null && cinemaId > 0);
+        String cinemaClause = hasCinemaFilter ? "  AND c.id = ? " : "";
+
+        String baseSql =
+                "SELECT " +
+                "  c.id   AS cinema_id, " +
                 "  c.name AS cinema_name, " +
                 "  c.address AS address, " +
-                "  c.image_url AS cinema_image_url, " + 
+                "  c.image_url AS cinema_image_url, " +
                 "  m.poster_url AS poster_url, " +
                 "  m.duration_minutes AS duration_minutes, " +
-                "  s.id AS showtime_id, " +
-                "  s.start_time AS start_time, " +
-                "  s.end_time AS end_time, " +
+                "  r.name AS room_name, " +
                 "  r.type AS room_type, " +
-                "  r.name AS room_name " +
+                "  s.id   AS showtime_id, " +
+                "  s.start_time AS start_time, " +
+                "  s.end_time AS end_time " +
                 "FROM showtime s " +
-                "JOIN room r ON r.id = s.room_id " +
-                "JOIN cinema c ON c.id = r.cinema_id " +
                 "JOIN movie m ON m.id = s.movie_id " +
+                "JOIN room  r ON r.id = s.room_id " +
+                "JOIN cinema c ON c.id = r.cinema_id " +
                 "WHERE s.movie_id = ? " +
                 "  AND (s.status = 'SCHEDULED' OR s.status IS NULL) " +
                 "  AND COALESCE(r.status, 1) = 1 " +
+                "  AND c.is_active = 1 " +
                 "  AND (" + effectiveStatus + ") IN ('COMING_SOON', 'NOW_SHOWING') " +
-                "  AND s.start_time >= NOW() " +
-                "  AND s.end_time > s.start_time " +
-                "  AND (m.duration_minutes IS NULL OR " +
-                "       TIMESTAMPDIFF(MINUTE, s.start_time, s.end_time) >= m.duration_minutes) " +
-                "  AND (c.is_active = 1 OR c.is_active IS NULL) ";
-
-        boolean hasCinemaFilter = (cinemaId != null && cinemaId > 0);
-        if (hasCinemaFilter) {
-            baseSql += "  AND c.id = ? ";
-        }
-
-        baseSql += " ORDER BY c.id ASC, s.start_time ASC";
+                cinemaClause +
+                " ORDER BY c.id ASC, s.start_time ASC";
 
         java.time.ZoneId VN_ZONE = java.time.ZoneId.of("Asia/Ho_Chi_Minh");
         java.time.format.DateTimeFormatter ISO_OFFSET = java.time.format.DateTimeFormatter
                 .ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX");
 
-        java.util.Map<Integer, MovieWithShowtimesDtos> grouped = new java.util.LinkedHashMap<>();
-
-        try (java.sql.Connection con = dataSource.getConnection();
-             java.sql.PreparedStatement ps = con.prepareStatement(baseSql)) {
-
-            int idx = 1;
-            ps.setInt(idx++, movieId);
-
-            if (hasCinemaFilter) {
-                ps.setInt(idx++, cinemaId);
-            }
-
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-                java.time.LocalDateTime now = java.time.LocalDateTime.now();
-
-                while (rs.next()) {
-                    java.sql.Timestamp st = rs.getTimestamp("start_time");
-                    java.sql.Timestamp et = rs.getTimestamp("end_time");
-
-                    if (st == null || et == null) {
-                        continue;
-                    }
-
-                    java.time.LocalDateTime startTime = st.toLocalDateTime();
-                    java.time.LocalDateTime endTime = et.toLocalDateTime();
-
-                    if (startTime.isBefore(now)) continue;
-                    if (!endTime.isAfter(startTime)) continue;
-
-                    int cId = rs.getInt("cinema_id");
-                    MovieWithShowtimesDtos dto = grouped.get(cId);
-
-                    if (dto == null) {
-                        dto = new MovieWithShowtimesDtos();
-                        dto.setCinemaId(cId);
-                        dto.setCinemaName(rs.getString("cinema_name"));
-                        dto.setAddress(rs.getString("address"));
-                        dto.setCinemaImageUrl(rs.getString("cinema_image_url"));
-                        dto.setPosterUrl(rs.getString("poster_url"));
-
-                        Object durObj = rs.getObject("duration_minutes");
-                        Integer durationMinutes = (durObj == null) ? null : ((Number) durObj).intValue();
-                        dto.setDurationMinutes(durationMinutes);
-
-                        grouped.put(cId, dto);
-                    }
-
-                    Integer dur = dto.getDurationMinutes();
-                    if (dur != null) {
-                        long diffMin = java.time.Duration.between(startTime, endTime).toMinutes();
-                        if (diffMin < dur) continue;
-                    }
-
-                    String roomType = rs.getString("room_type");
-                    String type = (roomType == null || roomType.isBlank()) ? "2D" : roomType.trim();
-                    String roomName = rs.getString("room_name"); 
-
-                    CinemaBooking.Group2.dtos.showtime.ShowtimeItemDtos stDto =
-                            new CinemaBooking.Group2.dtos.showtime.ShowtimeItemDtos();
-                    stDto.setId(rs.getInt("showtime_id"));
-
-                    String startIso = startTime.atZone(VN_ZONE).format(ISO_OFFSET);
-                    stDto.setStartTime(startIso);
-                    stDto.setType(type);
-                    stDto.setRoomName(roomName); 
-
-                    dto.getShowtimes().add(stDto);
-                }
-            }
-
-            return new java.util.ArrayList<>(grouped.values());
-
-        } catch (java.sql.SQLException e) {
-            throw new RuntimeException("FAILED TO FETCH CINEMAS & SHOWTIMES BY MOVIE ID: " + movieId, e);
+        Map<Integer, MovieWithShowtimesDtos> grouped = new LinkedHashMap<>();
+        List<Object> params = new ArrayList<>();
+        params.add(movieId);
+        if (hasCinemaFilter) {
+            params.add(cinemaId);
         }
+
+        jdbc.query(baseSql, rs -> {
+            java.time.LocalDateTime now = java.time.LocalDateTime.now();
+
+            java.sql.Timestamp st = rs.getTimestamp("start_time");
+            java.sql.Timestamp et = rs.getTimestamp("end_time");
+
+            if (st == null || et == null) {
+                return;
+            }
+
+            java.time.LocalDateTime startTime = st.toLocalDateTime();
+            java.time.LocalDateTime endTime = et.toLocalDateTime();
+
+            if (startTime.isBefore(now)) return;
+            if (!endTime.isAfter(startTime)) return;
+
+            int cId = rs.getInt("cinema_id");
+            MovieWithShowtimesDtos dto = grouped.get(cId);
+
+            if (dto == null) {
+                dto = new MovieWithShowtimesDtos();
+                dto.setCinemaId(cId);
+                dto.setCinemaName(rs.getString("cinema_name"));
+                dto.setAddress(rs.getString("address"));
+                dto.setCinemaImageUrl(rs.getString("cinema_image_url"));
+                dto.setPosterUrl(rs.getString("poster_url"));
+
+                Object durObj = rs.getObject("duration_minutes");
+                Integer durationMinutes = (durObj == null) ? null : ((Number) durObj).intValue();
+                dto.setDurationMinutes(durationMinutes);
+
+                grouped.put(cId, dto);
+            }
+
+            Integer dur = dto.getDurationMinutes();
+            if (dur != null) {
+                long diffMin = java.time.Duration.between(startTime, endTime).toMinutes();
+                if (diffMin < dur) return;
+            }
+
+            String roomType = rs.getString("room_type");
+            String type = (roomType == null || roomType.isBlank()) ? "2D" : roomType.trim();
+            String roomName = rs.getString("room_name"); 
+
+            CinemaBooking.Group2.dtos.showtime.ShowtimeItemDtos stDto =
+                    new CinemaBooking.Group2.dtos.showtime.ShowtimeItemDtos();
+            stDto.setId(rs.getInt("showtime_id"));
+
+            String startIso = startTime.atZone(VN_ZONE).format(ISO_OFFSET);
+            stDto.setStartTime(startIso);
+            stDto.setType(type);
+            stDto.setRoomName(roomName); 
+
+            dto.getShowtimes().add(stDto);
+        }, params.toArray());
+
+        return new ArrayList<>(grouped.values());
     }
 
     // Lấy tên rạp dựa vào ID của lịch chiếu
@@ -403,21 +342,10 @@ public class ShowtimeRepository {
                  "  AND (c.is_active = 1 OR c.is_active IS NULL) " +
                  "LIMIT 1";
 
-        try (java.sql.Connection con = dataSource.getConnection();
-             java.sql.PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setInt(1, showtimeId);
-
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getString("cinema_name");
-                }
-            }
-
+        try {
+            return jdbc.queryForObject(sql, String.class, showtimeId);
+        } catch (EmptyResultDataAccessException e) {
             return null;
-
-        } catch (java.sql.SQLException e) {
-            throw new RuntimeException("Failed to fetch cinema name for showtime: " + showtimeId, e);
         }
     }
 
@@ -442,34 +370,10 @@ public class ShowtimeRepository {
                  "  AND (c.is_active = 1 OR c.is_active IS NULL) " +
                  "LIMIT 1";
 
-        try (java.sql.Connection con = dataSource.getConnection();
-             java.sql.PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setInt(1, showtimeId);
-
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-
-                Map<String, Object> map = new LinkedHashMap<>();
-
-                map.put("base_price", rs.getBigDecimal("base_price"));
-                map.put("movie_title", rs.getString("movie_title"));
-                map.put("poster_url", rs.getString("poster_url"));
-                map.put("genre", rs.getString("genre"));
-
-                Object durObj = rs.getObject("duration_minutes");
-                map.put("duration_minutes", durObj);
-
-                map.put("room_name", rs.getString("room_name"));
-                map.put("address", rs.getString("address"));
-                map.put("start_time", rs.getTimestamp("start_time"));
-
-                return map;
-            }
-
-        } catch (java.sql.SQLException e) {
-            throw new RuntimeException("Failed to fetch showtime details for id: " + showtimeId, e);
+        try {
+            return jdbc.queryForMap(sql, showtimeId);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
         }
     }
-
 }

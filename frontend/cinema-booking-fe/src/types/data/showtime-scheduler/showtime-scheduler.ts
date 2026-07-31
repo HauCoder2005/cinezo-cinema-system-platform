@@ -115,36 +115,40 @@ export class ShowtimeSchedulerAdmin extends Model {
   }
 
   static createShowtime(params: IAdminCreateShowtimeParams) {
+    const payload = {
+      ...(params.cinemaId ? { cinemaId: params.cinemaId } : {}),
+      roomId: params.roomId,
+      movieId: params.movieId,
+      startAt: params.startAt,
+      basePrice: params.basePrice,
+    };
     return {
       queryKey: [this.queryKeys.create],
       queryFn: () =>
         this.api
           .post<IResponse<{ id: number }>>({
             url: "/admin/showtime-scheduler",
-            params: {
-              ...(params.cinemaId ? { cinemaId: params.cinemaId } : {}),
-              roomId: params.roomId,
-              movieId: params.movieId,
-              startAt: params.startAt,
-              basePrice: params.basePrice,
-            },
+            data: payload,
+            params: payload,
           })
           .then((r) => r.data),
     };
   }
 
   static moveShowtime(id: number, params: IAdminMoveShowtimeParams) {
+    const payload = {
+      ...(params.cinemaId ? { cinemaId: params.cinemaId } : {}),
+      roomId: params.roomId,
+      startAt: params.startAt,
+    };
     return {
       queryKey: [this.queryKeys.move, id],
       queryFn: () =>
         this.api
           .patch<IResponse<{ id: number }>>({
             url: `/admin/showtime-scheduler/${id}/move`,
-            params: {
-              ...(params.cinemaId ? { cinemaId: params.cinemaId } : {}),
-              roomId: params.roomId,
-              startAt: params.startAt,
-            },
+            data: payload,
+            params: payload,
           })
           .then((r) => r.data),
     };
@@ -163,19 +167,21 @@ export class ShowtimeSchedulerAdmin extends Model {
   }
 
   static editShowtime(id: number, params: IAdminEditShowtimeParams) {
+    const payload = {
+      ...(params.cinemaId ? { cinemaId: params.cinemaId } : {}),
+      roomId: params.roomId,
+      movieId: params.movieId,
+      startAt: params.startAt,
+      basePrice: params.basePrice,
+    };
     return {
       queryKey: [this.queryKeys.edit, id],
       queryFn: () =>
         this.api
           .patch<IResponse<{ id: number }>>({
             url: `/admin/showtime-scheduler/edit/${id}`,
-            params: {
-              ...(params.cinemaId ? { cinemaId: params.cinemaId } : {}),
-              roomId: params.roomId,
-              movieId: params.movieId,
-              startAt: params.startAt,
-              basePrice: params.basePrice,
-            },
+            data: payload,
+            params: payload,
           })
           .then((r) => r.data),
     };

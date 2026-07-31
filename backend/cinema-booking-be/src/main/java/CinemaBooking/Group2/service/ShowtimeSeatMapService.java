@@ -8,7 +8,6 @@ import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import CinemaBooking.Group2.dtos.showtime.ShowtimeDetailDtos;
@@ -22,12 +21,11 @@ public class ShowtimeSeatMapService {
     private static final Logger logger = LoggerFactory.getLogger(ShowtimeSeatMapService.class);
 
     private final ShowtimeSheetMapRepositories repo;
-    
-    @Autowired
-    private BookingRepository bookingRepository;
+    private final BookingRepository bookingRepository;
 
-    public ShowtimeSeatMapService(ShowtimeSheetMapRepositories repo) {
+    public ShowtimeSeatMapService(ShowtimeSheetMapRepositories repo, BookingRepository bookingRepository) {
         this.repo = repo;
+        this.bookingRepository = bookingRepository;
     }
 
     public ShowtimeDetailDtos getShowtimeDetailWithSeatMap(int showtimeId) {

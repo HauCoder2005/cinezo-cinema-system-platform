@@ -3,7 +3,6 @@ package CinemaBooking.Group2.repositories;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -14,8 +13,11 @@ import CinemaBooking.Group2.models.SeatHold;
 @Repository
 public class SeatHoldRepository {
 
-    @Autowired
-    private JdbcTemplate jdbc;
+    private final JdbcTemplate jdbc;
+
+    public SeatHoldRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
 
     /**
      * Find active (non-expired) seat holds for a showtime

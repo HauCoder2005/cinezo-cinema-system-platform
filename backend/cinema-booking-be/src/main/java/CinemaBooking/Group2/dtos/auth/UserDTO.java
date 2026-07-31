@@ -34,7 +34,6 @@ public class UserDTO {
 	private Integer cinemaId;
 	private int isActive;
 
-	// ================= CONSTRUCTORS =================
 
 	/** Default constructor */
 	public UserDTO() {
@@ -95,7 +94,6 @@ public class UserDTO {
 		this.isActive = isActive;
 	}
 
-	// ================= GETTERS & SETTERS =================
 
 	public String getPublicPrefix() {
 		return publicPrefix;

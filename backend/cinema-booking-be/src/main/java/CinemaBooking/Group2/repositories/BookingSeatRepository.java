@@ -2,15 +2,17 @@ package CinemaBooking.Group2.repositories;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class BookingSeatRepository {
 
-    @Autowired
-    private JdbcTemplate jdbc;
+    private final JdbcTemplate jdbc;
+
+    public BookingSeatRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
 
     public List<Integer> findSoldSeatIdsByShowtime(int showtimeId) {
         String sql = """

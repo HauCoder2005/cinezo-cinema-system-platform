@@ -1,25 +1,35 @@
-/* eslint-disable react-hooks/incompatible-library */
 "use client";
 
-import { useEffect, useState } from "react";
+/* eslint-disable react-hooks/incompatible-library */
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Visibility, VisibilityOff } from "@mui/icons-material";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
+import Box from "@mui/material/Box";
+import Container from "@mui/material/Container";
+import Grid from "@mui/material/Grid";
+import Typography from "@mui/material/Typography";
+import IconButton from "@mui/material/IconButton";
+import InputAdornment from "@mui/material/InputAdornment";
+import { User, Mail, Phone, Lock, KeyRound, Eye, EyeOff } from "lucide-react";
+
 import {
   useRegisterMutation,
   useRegisterOtpMutation,
   IRegisterPayload,
 } from "@/types/data/auth/auth";
-import { useNotification } from "@/hooks/useNotification";
-import { useRouter } from "next/navigation";
+import { notify } from "@/lib/notifications";
+import AppInput from "@/components/common/AppInput";
+import AppButton from "@/components/common/AppButton";
 
 export default function RegisterPage() {
-  const n = useNotification();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [time, setTime] = useState(120); // 2 phút = 120 giây
+  const [time, setTime] = useState(120);
   const [otpSent, setOtpSent] = useState(false);
-  
+
+  const router = useRouter();
+
   useEffect(() => {
     if (otpSent && time > 0) {
       const interval = setInterval(() => {
@@ -28,11 +38,8 @@ export default function RegisterPage() {
       return () => clearInterval(interval);
     }
   }, [otpSent, time]);
-  
-  const router = useRouter();
 
-  
-  const method = useForm<IRegisterPayload>({
+  const { register, handleSubmit, getValues, formState: { errors } } = useForm<IRegisterPayload>({
     defaultValues: {
       fullName: "",
       email: "",
@@ -42,206 +49,236 @@ export default function RegisterPage() {
       otp: "",
     },
   });
-  const handleOtp = async (email: string) => {
+
+  const { mutate: registerOtp, isPending: isSendingOtp } = useRegisterOtpMutation();
+  const { mutate: registerUser, isPending: isRegistering } = useRegisterMutation();
+
+  const handleOtp = (email: string) => {
+    if (!email) {
+      notify.error("Vui lòng nhập email trước khi gửi OTP");
+      return;
+    }
     registerOtp(
       { email },
       {
         onSuccess: () => {
-          n.success("Mã OTP đã được gửi đến email của bạn");
+          notify.success("Mã OTP đã được gửi đến email của bạn");
           setOtpSent(true);
-          setTime(120); // Reset về 2 phút
+          setTime(120);
         },
-        onError: (error) => {
-          n.error(error.message || "Gửi mã OTP thất bại");
+        onError: (error: any) => {
+          notify.error(error?.message || "Gửi mã OTP thất bại");
         },
       }
     );
   };
 
-  const { mutate: registerOtp, isPending: isRegisterOtpPending } =
-    useRegisterOtpMutation();
-  const { mutate: register, isPending: isRegisterPending } =
-    useRegisterMutation();
-  const email = method.watch("email");
-  const handleRegister = async (payload: IRegisterPayload) => {
-    register(payload, {
+  const onSubmit = (data: IRegisterPayload) => {
+    if (data.password !== data.confirmPassword) {
+      notify.error("Mật khẩu không khớp");
+      return;
+    }
+
+    registerUser(data, {
       onSuccess: () => {
-        n.success("Đăng ký thành công");
+        notify.success("Đăng ký thành công! Vui lòng đăng nhập.");
         router.push("/login");
       },
-      onError: (error) => {
-        n.error(error.message);
+      onError: (error: any) => {
+        notify.error(error?.message || "Đăng ký thất bại");
       },
     });
   };
 
-
   return (
-    <div className=" from-[#0a0a0a] via-[#1a1a2e] to-[#0a0a0a] flex items-center justify-center p-4">
-      <div className="absolute inset-0 overflow-hidden opacity-20">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-red-600 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-600 rounded-full blur-3xl"></div>
-      </div>
-
-      <div className="relative w-full max-w-md">
-        <div className="bg-[#1a1a2e]/80 backdrop-blur-xl rounded-2xl p-8 border border-gray-800">
-          <h1 className="text-white text-3xl font-bold text-center mb-2">
-            Đăng ký
-          </h1>
-          <p className="text-gray-400 text-center text-sm mb-8">
-            Tạo tài khoản mới để trải nghiệm những bộ phim hay nhất.
-          </p>
-
-          <form
-            onSubmit={method.handleSubmit(handleRegister)}
-            className="space-y-5"
-          >
-            <div>
-              <label className="text-white text-sm font-medium block mb-2">
-                Họ và tên
-              </label>
-              <input
-                type="text"
-                {...method.register("fullName")}
-                placeholder="Nhập họ và tên của bạn"
-                className="w-full bg-[#0f0f1e] border border-gray-700 text-white px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent placeholder:text-gray-600"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="text-white text-sm font-medium block mb-2">
-                Email
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => method.setValue("email", e.target.value)}
-                placeholder="Nhập địa chỉ email"
-                className="w-full bg-[#0f0f1e] border border-gray-700 text-white px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent placeholder:text-gray-600"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="text-white text-sm font-medium block mb-2">
-                Số điện thoại
-              </label>
-              <input
-                {...method.register("phone")}
-                type="tel"
-                placeholder="Nhập số điện thoại"
-                className="w-full bg-[#0f0f1e] border border-gray-700 text-white px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent placeholder:text-gray-600"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="text-white text-sm font-medium block mb-2">
-                Mật khẩu
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  {...method.register("password")}
-                  placeholder="Nhập mật khẩu"
-                  className="w-full bg-[#0f0f1e] border border-gray-700 text-white px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent placeholder:text-gray-600"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-black cursor-pointer"
-                >
-                  {showPassword ? (
-                    <VisibilityOff className="w-5 h-5" />
-                  ) : (
-                    <Visibility className="w-5 h-5" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="text-white text-sm font-medium block mb-2">
-                Xác nhận mật khẩu
-              </label>
-              <div className="relative">
-                <input
-                  type={showConfirmPassword ? "text" : "password"}
-                  {...method.register("confirmPassword")}
-                  placeholder="Nhập lại mật khẩu"
-                  className="w-full bg-[#0f0f1e] border border-gray-700 text-white px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent placeholder:text-gray-600"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white cursor-pointer"
-                >
-                  {showConfirmPassword ? (
-                    <VisibilityOff className="w-5 h-5" />
-                  ) : (
-                    <Visibility className="w-5 h-5" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="text-white text-sm font-medium block mb-2">
-                Mã OTP
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  {...method.register("otp")}
-                  placeholder="------"
-                  maxLength={6}
-                  className="flex-1 bg-[#0f0f1e] border border-gray-700 text-white px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent placeholder:text-gray-600 text-center tracking-widest"
-                />
-                <button
-                  type="button"
-                  disabled={!email || isRegisterOtpPending || (otpSent && time > 0)}
-                  onClick={() => handleOtp(email ?? "")}
-                  className="px-6 py-3 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition font-medium text-sm whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-700 cursor-pointer"
-                >
-                  {isRegisterOtpPending 
-                    ? "Đang gửi mã OTP..." 
-                    : otpSent && time > 0
-                    ? `Gửi lại (${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')})`
-                    : "Gửi mã OTP"}
-                </button>
-              </div>
-              {otpSent && time > 0 && (
-                <div className="flex justify-center mt-2">
-                  <p className="text-gray-400 text-sm">
-                    Có thể gửi lại sau {Math.floor(time / 60)}:{String(time % 60).padStart(2, '0')}
-                  </p>
-                </div>
-              )}
-             
-            </div>
-
-            <button
-              type="submit"
-              disabled={isRegisterOtpPending || isRegisterPending}
-              className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+    <Box
+      sx={{
+        minHeight: "calc(100vh - 72px)",
+        bgcolor: "background.default",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        py: { xs: 4, sm: 6 },
+        px: 2,
+      }}
+    >
+      <Container maxWidth="sm">
+        <Box
+          sx={{
+            p: { xs: 3, sm: 4.5 },
+            borderRadius: "2px",
+            bgcolor: "background.paper",
+            border: "1px solid",
+            borderColor: "divider",
+            boxShadow: (theme) =>
+              theme.palette.mode === "dark"
+                ? "0 8px 30px rgba(0,0,0,0.5)"
+                : "0 8px 30px rgba(0,0,0,0.04)",
+          }}
+        >
+          <Box sx={{ mb: 3.5, textAlign: "center" }}>
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontWeight: 800,
+                fontSize: { xs: "1.5rem", sm: "1.85rem" },
+                letterSpacing: "-0.02em",
+              }}
             >
-              {isRegisterPending ? "Đang đăng ký..." : "Đăng ký"}
-            </button>
-            <p className="text-center text-gray-400 text-sm">
+              Tạo Tài Khoản Mới
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+              Đăng ký để tích điểm thành viên và nhận ưu đãi vé xem phim hấp dẫn
+            </Typography>
+          </Box>
+
+          <Box
+            component="form"
+            onSubmit={handleSubmit(onSubmit)}
+            sx={{ display: "flex", flexDirection: "column", gap: 2.25 }}
+          >
+            <Grid container spacing={2.25}>
+              <Grid size={{ xs: 12 }}>
+                <AppInput
+                  label="Họ và tên"
+                  {...register("fullName", { required: "Vui lòng nhập họ tên" })}
+                  placeholder="Nguyễn Văn A"
+                  error={!!errors.fullName}
+                  helperText={errors.fullName?.message}
+                  startAdornment={<User size={16} />}
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12 }}>
+                <AppInput
+                  label="Số điện thoại"
+                  {...register("phone", { required: "Vui lòng nhập số điện thoại" })}
+                  placeholder="0912345678"
+                  error={!!errors.phone}
+                  helperText={errors.phone?.message}
+                  startAdornment={<Phone size={16} />}
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12 }}>
+                <AppInput
+                  label="Email nhận mã OTP"
+                  type="email"
+                  {...register("email", { required: "Vui lòng nhập email" })}
+                  placeholder="nhapemail@example.com"
+                  error={!!errors.email}
+                  helperText={errors.email?.message}
+                  startAdornment={<Mail size={16} />}
+                  endAdornment={
+                    <InputAdornment position="end">
+                      <AppButton
+                        variantType="outline"
+                        type="button"
+                        size="small"
+                        onClick={() => handleOtp(getValues("email"))}
+                        disabled={isSendingOtp || (otpSent && time > 0)}
+                        sx={{
+                          whiteSpace: "nowrap",
+                          borderRadius: "2px",
+                          px: 1.5,
+                          fontSize: "0.75rem",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {isSendingOtp
+                          ? "Đang gửi..."
+                          : otpSent && time > 0
+                          ? `${time}s`
+                          : "Gửi OTP"}
+                      </AppButton>
+                    </InputAdornment>
+                  }
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12 }}>
+                <AppInput
+                  label="Mã xác thực OTP"
+                  {...register("otp", { required: "Vui lòng nhập mã OTP" })}
+                  placeholder="6 chữ số OTP"
+                  error={!!errors.otp}
+                  helperText={errors.otp?.message}
+                  startAdornment={<KeyRound size={16} />}
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12 }}>
+                <AppInput
+                  label="Mật khẩu"
+                  type={showPassword ? "text" : "password"}
+                  {...register("password", { required: "Vui lòng nhập mật khẩu" })}
+                  placeholder="Tối thiểu 6 ký tự"
+                  error={!!errors.password}
+                  helperText={errors.password?.message}
+                  startAdornment={<Lock size={16} />}
+                  endAdornment={
+                    <InputAdornment position="end">
+                      <IconButton
+                        aria-label="Hiện/ẩn mật khẩu"
+                        onClick={() => setShowPassword(!showPassword)}
+                        edge="end"
+                        size="small"
+                      >
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </IconButton>
+                    </InputAdornment>
+                  }
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12 }}>
+                <AppInput
+                  label="Xác nhận mật khẩu"
+                  type={showConfirmPassword ? "text" : "password"}
+                  {...register("confirmPassword", { required: "Vui lòng xác nhận mật khẩu" })}
+                  placeholder="Nhập lại mật khẩu"
+                  error={!!errors.confirmPassword}
+                  helperText={errors.confirmPassword?.message}
+                  startAdornment={<Lock size={16} />}
+                  endAdornment={
+                    <InputAdornment position="end">
+                      <IconButton
+                        aria-label="Hiện/ẩn xác nhận mật khẩu"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        edge="end"
+                        size="small"
+                      >
+                        {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </IconButton>
+                    </InputAdornment>
+                  }
+                />
+              </Grid>
+            </Grid>
+
+            <AppButton
+              variantType="primary"
+              type="submit"
+              loading={isRegistering}
+              size="large"
+              fullWidth
+              sx={{ mt: 1, height: "46px", borderRadius: "2px", fontWeight: 700 }}
+            >
+              Hoàn Tất Đăng Ký
+            </AppButton>
+
+            <Typography variant="body2" align="center" color="text.secondary" sx={{ mt: 0.5 }}>
               Đã có tài khoản?{" "}
-              <Link
-                href="/login"
-                className="text-red-600 hover:text-red-500 font-semibold"
-              >
-                Đăng nhập ngay
+              <Link href="/login" style={{ textDecoration: "none" }}>
+                <Typography component="span" variant="body2" color="primary.main" sx={{ fontWeight: 700 }}>
+                  Đăng nhập ngay
+                </Typography>
               </Link>
-            </p>
-          </form>
-        </div>
-      </div>
-    </div>
+            </Typography>
+          </Box>
+        </Box>
+      </Container>
+    </Box>
   );
 }

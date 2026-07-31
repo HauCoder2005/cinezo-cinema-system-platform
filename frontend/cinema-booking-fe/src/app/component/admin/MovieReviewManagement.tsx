@@ -20,7 +20,7 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
 import Button from "@mui/material/Button";
 
-import { Toaster, toast } from "sonner";
+import { notify } from "@/lib/notifications";
 
 import { MovieReviewAdmin } from "@/types/data/movie-reviews-admin/movie-review-admin";
 import type {
@@ -270,7 +270,7 @@ export default function MovieReviewManagement() {
     const loadingText = payload.nextHidden
       ? "Đang ẩn đánh giá..."
       : "Đang hiện đánh giá...";
-    toastLoadingIdRef.current = toast.loading(loadingText);
+    toastLoadingIdRef.current = notify.loading(loadingText);
 
     mSetVisibility.mutate(
       {
@@ -294,7 +294,7 @@ export default function MovieReviewManagement() {
               ? serverMsg
               : fallbackMsg;
 
-          toast.success(msg, {
+          notify.success(msg, {
             icon: payload.nextHidden ? (
               <VisibilityOffRoundedIcon fontSize="small" />
             ) : (
@@ -310,12 +310,12 @@ export default function MovieReviewManagement() {
               ? "Ẩn đánh giá thất bại"
               : "Hiện đánh giá thất bại");
 
-          toast.error(msg);
+          notify.error(msg);
         },
 
         onSettled: () => {
           if (toastLoadingIdRef.current != null) {
-            toast.dismiss(toastLoadingIdRef.current);
+            notify.dismiss(toastLoadingIdRef.current);
             toastLoadingIdRef.current = null;
           }
         },
@@ -325,7 +325,7 @@ export default function MovieReviewManagement() {
 
   return (
     <div className="min-h-screen bg-white px-6 py-6">
-      <Toaster richColors position="top-right" />
+      
 
       <div className="w-full">
         <div>

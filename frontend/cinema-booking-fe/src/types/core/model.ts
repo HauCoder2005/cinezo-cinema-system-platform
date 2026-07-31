@@ -1,37 +1,26 @@
-
-import { appConfig } from '@/configs/appConfig'
-import type { IServiceConstructorData } from './api'
-import { Api } from './api'
-
-export function getAdminTokenFn() {
-  const token = localStorage.getItem(appConfig.adminAuthKey)
-
-  if (!token) return null
-
-  return token
-}
+import { appConfig } from "@/configs/appConfig";
+import type { IServiceConstructorData } from "./api";
+import { Api } from "./api";
 
 /**
- * Core model, every model extend this class have a static init method use to implement http service adapter,
- * that's all
+ * Core model, every model extending this class initializes an Api service instance.
  */
 export class Model {
-  static api: Api
-  static path: string
-  static area: string
+  static api: Api;
+  static path: string;
+  static area: string;
 
   static setup(
     modelConfig: IServiceConstructorData = {
-      path: ''
+      path: "",
     }
   ) {
-    const { path, baseUrl, getTokenFn } = modelConfig
+    const { path, baseUrl } = modelConfig;
 
     this.api = new Api({
       path,
       baseUrl: baseUrl || appConfig.apiEndpoint,
-      getTokenFn: getTokenFn || getAdminTokenFn
-    })
-    this.path = path
+    });
+    this.path = path;
   }
 }

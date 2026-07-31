@@ -22,7 +22,6 @@ public class MovieReviewDtos {
 	
 	public MovieReviewDtos() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 	public MovieReviewDtos(String full_name, String email, String title, String short_description, int duration_minutes,
 			String genre, int id, String rating, String comment, Date created_at) {

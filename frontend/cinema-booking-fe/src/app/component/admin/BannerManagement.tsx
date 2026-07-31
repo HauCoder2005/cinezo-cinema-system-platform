@@ -1,83 +1,361 @@
 "use client";
 
-import { Add, ArrowDropDown, Search } from "@mui/icons-material";
-import CustomPagination from "./table/CustomPagination";
-import BannerTable from "./banner/BannerTable";
+import React, {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+
+import { Plus, Search } from "lucide-react";
+
 import { useQuery } from "@tanstack/react-query";
-import { Banner } from "@/types/data/home/banner";
-import { useMemo, useState } from "react";
+
+import {
+  Banner,
+  IBanner,
+} from "@/types/data/home/banner";
+
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppPageHeader from "@/components/common/AppPageHeader";
+import AppPagination from "@/components/common/AppPagination";
+
+import BannerTable from "./banner/BannerTable";
 import AddBannerModal from "./banner/modal/AddBannerPopup";
-import { useRouteQuery } from "@/hooks/useRouteQuery";
+const ITEMS_PER_PAGE = 10;
+
+interface SearchableBannerFields {
+  title?: string;
+  imageUrl?: string;
+  linkUrl?: string;
+  targetUrl?: string;
+}
+
+/**
+ * Lấy danh sách banner an toàn từ response của React Query.
+ *
+ * Hàm hỗ trợ cả những cấu trúc phổ biến:
+ * - IBanner[]
+ * - { data: IBanner[] }
+ * - { data: { data: IBanner[] } }
+ */
+function extractBannerList(
+  value: unknown,
+  depth = 0,
+): IBanner[] {
+  if (depth > 3) {
+    return [];
+  }
+
+  if (Array.isArray(value)) {
+    return value as IBanner[];
+  }
+
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("data" in value)
+  ) {
+    return [];
+  }
+
+  return extractBannerList(
+    (value as { data?: unknown }).data,
+    depth + 1,
+  );
+}
 
 export default function BannerManagement() {
-    const [openAddBannerModal, setopenAddBannerModal] = useState(false);
-    const { searchQuery } = useRouteQuery();
-    const queryParams = useMemo(() => {
-        return {
-            page: 1,
-            perPage: 10
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isAddModalOpen, setIsAddModalOpen] =
+    useState(false);
+  const [page, setPage] = useState(1);
+
+  const bannerQuery = useQuery({
+    ...Banner.objects.paginateQueryFactory(),
+  });
+
+  const banners = useMemo<IBanner[]>(
+    () => extractBannerList(bannerQuery.data),
+    [bannerQuery.data],
+  );
+
+  const filteredBanners = useMemo(() => {
+    const normalizedSearchTerm = searchTerm
+      .trim()
+      .toLocaleLowerCase("vi-VN");
+
+    if (!normalizedSearchTerm) {
+      return banners;
+    }
+
+    return banners.filter((banner) => {
+      /*
+       * Một số phiên bản API dùng linkUrl,
+       * phiên bản cũ có thể sử dụng targetUrl.
+       */
+      const searchableBanner =
+        banner as IBanner & SearchableBannerFields;
+
+      const searchableValues = [
+        searchableBanner.title,
+        searchableBanner.imageUrl,
+        searchableBanner.linkUrl,
+        searchableBanner.targetUrl,
+      ];
+
+      return searchableValues.some((value) =>
+        value
+          ?.toLocaleLowerCase("vi-VN")
+          .includes(normalizedSearchTerm),
+      );
+    });
+  }, [banners, searchTerm]);
+
+  const totalItems = filteredBanners.length;
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(totalItems / ITEMS_PER_PAGE),
+  );
+
+  const paginatedBanners = useMemo(() => {
+    const startIndex =
+      (page - 1) * ITEMS_PER_PAGE;
+
+    return filteredBanners.slice(
+      startIndex,
+      startIndex + ITEMS_PER_PAGE,
+    );
+  }, [filteredBanners, page]);
+
+  /*
+   * Khi người dùng thay đổi từ khóa,
+   * luôn quay về trang đầu tiên.
+   */
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm]);
+
+  /*
+   * Nếu xóa dữ liệu ở trang cuối làm tổng số trang giảm,
+   * chuyển về trang hợp lệ gần nhất.
+   */
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
+
+  const handleRefetchBanner = () => {
+    void bannerQuery.refetch();
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    if (
+      nextPage < 1 ||
+      nextPage > totalPages ||
+      nextPage === page
+    ) {
+      return;
+    }
+
+    setPage(nextPage);
+  };
+
+  return (
+    <Box
+      sx={{
+        minHeight: "100vh",
+        p: {
+          xs: 2,
+          sm: 3,
+        },
+        color: "text.primary",
+        bgcolor: "background.default",
+      }}
+    >
+      <AppPageHeader
+        title="Quản lý banner quảng cáo"
+        subtitle="Quản lý hình ảnh, liên kết và trạng thái hiển thị của banner trên trang chủ"
+        actions={
+          <AppButton
+            variantType="primary"
+            startIcon={<Plus size={18} />}
+            onClick={() => setIsAddModalOpen(true)}
+          >
+            Thêm banner
+          </AppButton>
         }
-    }, [searchQuery])
+      />
 
-    const { data, refetch: refetchBanner } = useQuery({ ...Banner.objects.paginateQueryFactory(queryParams) });
-    const banner = data?.data || [];
-    return (
-        <div className=" w-full p-8 font-sans text-zinc-900">
-            <div className=" flex flex-col gap-6">
-                <div className="flex flex-wrap justify-between gap-3">
-                    <div className="flex min-w-72 flex-col gap-3">
-                        <h1 className="text-4xl font-black leading-tight tracking-tight text-zinc-900">
-                            Banner Management
-                        </h1>
-                        <p className="text-zinc-600 text-base font-normal">
-                            Add, Edit , Delete everything on the System.
-                        </p>
-                    </div>
-                </div>
-                {/* --- Toolbar & Filters (Giữ nguyên Tailwind cho layout linh hoạt) --- */}
-                <div className="flex flex-col gap-4">
-                    <div className="flex justify-between items-center gap-4">
-                        <div className="flex-1 max-w-lg">
-                            <label className="flex flex-col min-w-40 h-12 w-full">
-                                <div className="flex w-full flex-1 items-stretch rounded-lg h-full shadow-sm">
-                                    <div className="text-zinc-500 flex bg-white items-center justify-center pl-4 rounded-l-lg border border-zinc-300 border-r-0">
-                                        <Search fontSize="small" />
-                                    </div>
-                                    <input
-                                        className="flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-r-lg text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#ec131e] border border-zinc-300 border-l-0 bg-white h-full placeholder:text-zinc-500 px-4 pl-2 text-base font-normal"
-                                        placeholder="Search Banner By Name..."
-                                    />
-                                </div>
-                            </label>
-                        </div>
+      {/* Bộ lọc */}
+      <Paper
+        elevation={0}
+        sx={{
+          mb: 2.5,
+          p: 2.5,
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: 0,
+          bgcolor: "background.paper",
+        }}
+      >
+        <Box
+          sx={{
+            width: "100%",
+            maxWidth: 520,
+          }}
+        >
+          <AppInput
+            size="small"
+            placeholder="Tìm theo tiêu đề, hình ảnh hoặc liên kết..."
+            value={searchTerm}
+            onChange={(event) =>
+              setSearchTerm(event.target.value)
+            }
+            startAdornment={
+              <Search size={18} />
+            }
+          />
+        </Box>
+      </Paper>
 
-                        <button
-                            onClick={() => setopenAddBannerModal(true)}
-                            className="flex max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 bg-[#ec131e] text-white gap-2 text-sm font-bold tracking-wide min-w-0 px-5 hover:bg-[#ec131e]/90 transition-colors shadow-sm"
-                        >
-                            <Add fontSize="small" />
-                            <span className="truncate">Add New Banner</span>
-                        </button>
-                    </div>
-                </div>
-                {/* --- Main Content Area: Table & Pagination --- */}
-                <div className="flex flex-col gap-4">
-                    {/* Component Bảng */}
-                    <BannerTable
-                        banner={banner}
-                        refetchBanner={refetchBanner}
-                    />
-                </div>
-                {/*<CustomPagination
-                    itemsPerPage={data?.meta.perPage || 0}
-                    totalItems={data?.meta.total || 0}
-                />*/}
-                <AddBannerModal
-                    open={openAddBannerModal}
-                    onClose={() => setopenAddBannerModal(false)}
-                    refetchBanner={refetchBanner}
-                />
-            </div>
-        </div>
-    )
+      {/* Danh sách banner */}
+      <Paper
+        elevation={0}
+        sx={{
+          overflow: "hidden",
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: 0,
+          bgcolor: "background.paper",
+        }}
+      >
+        {bannerQuery.isLoading ? (
+          <Box
+            sx={{
+              minHeight: 280,
+              px: 3,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Typography
+              variant="body2"
+              color="text.secondary"
+            >
+              Đang tải danh sách banner...
+            </Typography>
+          </Box>
+        ) : bannerQuery.isError ? (
+          <Box
+            sx={{
+              minHeight: 280,
+              px: 3,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 2,
+              textAlign: "center",
+            }}
+          >
+            <Box>
+              <Typography
+                sx={{
+                  mb: 0.5,
+                  color: "text.primary",
+                  fontWeight: 700,
+                }}
+              >
+                Không thể tải danh sách banner
+              </Typography>
+
+              <Typography
+                variant="body2"
+                color="text.secondary"
+              >
+                Vui lòng kiểm tra kết nối hoặc thử tải lại dữ
+                liệu.
+              </Typography>
+            </Box>
+
+            <AppButton
+              variantType="outline"
+              onClick={handleRefetchBanner}
+            >
+              Tải lại
+            </AppButton>
+          </Box>
+        ) : paginatedBanners.length === 0 ? (
+          <Box
+            sx={{
+              minHeight: 280,
+              px: 3,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              textAlign: "center",
+            }}
+          >
+            <Typography
+              sx={{
+                mb: 0.5,
+                color: "text.primary",
+                fontWeight: 700,
+              }}
+            >
+              Không tìm thấy banner
+            </Typography>
+
+            <Typography
+              variant="body2"
+              color="text.secondary"
+            >
+              {searchTerm.trim()
+                ? "Không có banner phù hợp với từ khóa tìm kiếm."
+                : "Hệ thống hiện chưa có banner nào."}
+            </Typography>
+          </Box>
+        ) : (
+          <BannerTable
+            banner={paginatedBanners}
+            refetchBanner={handleRefetchBanner}
+          />
+        )}
+
+        {!bannerQuery.isLoading &&
+          !bannerQuery.isError &&
+          totalItems > 0 && (
+            <Box
+              sx={{
+                p: 2,
+                borderTop: "1px solid",
+                borderColor: "divider",
+              }}
+            >
+              <AppPagination
+                page={page}
+                totalItems={totalItems}
+                itemsPerPage={ITEMS_PER_PAGE}
+                onChange={handlePageChange}
+              />
+            </Box>
+          )}
+      </Paper>
+
+      <AddBannerModal
+        open={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        refetchBanner={handleRefetchBanner}
+      />
+    </Box>
+  );
 }

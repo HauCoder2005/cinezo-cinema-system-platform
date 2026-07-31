@@ -2,9 +2,7 @@ package CinemaBooking.Group2.repositories;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.sql.Connection;
 import java.sql.Date;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -13,8 +11,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.sql.DataSource;
-
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import CinemaBooking.Group2.models.AuditLog;
@@ -22,10 +20,10 @@ import CinemaBooking.Group2.models.AuditLog;
 @Repository
 public class DashboardRepository {
 
-    private final DataSource dataSource;
+    private final JdbcTemplate db;
 
-    public DashboardRepository(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public DashboardRepository(JdbcTemplate db) {
+        this.db = db;
     }
 
     public List<AuditLog> findAllAuditLogs() {
@@ -35,22 +33,7 @@ public class DashboardRepository {
             ORDER BY created_at DESC, id DESC
             """;
 
-        List<AuditLog> logs = new ArrayList<>();
-
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery()
-        ) {
-            while (rs.next()) {
-                logs.add(mapAuditLog(rs));
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException("Failed to fetch audit logs.", e);
-        }
-
-        return logs;
+        return db.query(sql, (rs, rowNum) -> mapAuditLog(rs));
     }
 
     public boolean insertAuditLog(AuditLog item) {
@@ -60,41 +43,23 @@ public class DashboardRepository {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)
-        ) {
-            ps.setInt(1, item.getUserId());
-            ps.setString(2, item.getAction());
+        LocalDateTime createdAt = item.getCreatedAt() == null
+            ? LocalDateTime.now()
+            : item.getCreatedAt();
 
-            if (item.getResourceId() == null || item.getResourceId().isBlank()) {
-                ps.setNull(3, java.sql.Types.VARCHAR);
-            } else {
-                ps.setString(3, item.getResourceId());
-            }
+        int rows = db.update(
+            sql,
+            item.getUserId(),
+            item.getAction(),
+            (item.getResourceId() == null || item.getResourceId().isBlank()) ? null : item.getResourceId(),
+            item.getResourceType(),
+            item.getDetails(),
+            item.getIpAddress(),
+            item.getUserAgent(),
+            Timestamp.valueOf(createdAt)
+        );
 
-            ps.setString(4, item.getResourceType());
-            ps.setString(5, item.getDetails());
-            ps.setString(6, item.getIpAddress());
-            ps.setString(7, item.getUserAgent());
-
-            LocalDateTime createdAt = item.getCreatedAt() == null
-                ? LocalDateTime.now()
-                : item.getCreatedAt();
-
-            ps.setTimestamp(8, Timestamp.valueOf(createdAt));
-
-            return ps.executeUpdate() > 0;
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(
-                "Failed to create audit log. userId=" + item.getUserId()
-                    + ", action=" + item.getAction()
-                    + ", resourceId=" + item.getResourceId()
-                    + ", resourceType=" + item.getResourceType(),
-                e
-            );
-        }
+        return rows > 0;
     }
 
     public Integer findCinemaIdByUserId(Integer userId) {
@@ -105,27 +70,11 @@ public class DashboardRepository {
             LIMIT 1
             """;
 
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)
-        ) {
-            ps.setInt(1, userId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    int cinemaId = rs.getInt("cinema_id");
-                    return rs.wasNull() ? null : cinemaId;
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(
-                "Failed to find cinema assignment by user id. userId=" + userId,
-                e
-            );
+        try {
+            return db.queryForObject(sql, Integer.class, userId);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
         }
-
-        return null;
     }
 
     public Integer findCinemaIdByEmail(String email) {
@@ -136,27 +85,11 @@ public class DashboardRepository {
             LIMIT 1
             """;
 
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)
-        ) {
-            ps.setString(1, email);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    int cinemaId = rs.getInt("cinema_id");
-                    return rs.wasNull() ? null : cinemaId;
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(
-                "Failed to find cinema assignment by email. email=" + email,
-                e
-            );
+        try {
+            return db.queryForObject(sql, Integer.class, email);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
         }
-
-        return null;
     }
 
     public RevenueSummaryRow findRevenueSummary(
@@ -183,41 +116,25 @@ public class DashboardRepository {
               AND (s.status IS NULL OR s.status <> 'CANCELLED')
             """ + paidFilter.getSql();
 
-        BigDecimal totalRevenue = BigDecimal.ZERO;
-        long totalTicketsSold = 0;
-        long totalPaidBookings = 0;
-
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(paidSql)
-        ) {
-            bindParams(ps, paidFilter.getParams());
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    totalRevenue = safe(rs.getBigDecimal("total_revenue"));
-                    totalTicketsSold = rs.getLong("total_tickets_sold");
-                    totalPaidBookings = rs.getLong("total_paid_bookings");
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(
-                "Failed to fetch revenue summary. startDate=" + startDate
-                    + ", endDate=" + endDate
-                    + ", cinemaId=" + cinemaId
-                    + ", movieId=" + movieId,
-                e
-            );
-        }
+        RevenueSummaryRow summary = db.queryForObject(paidSql, (rs, rowNum) -> new RevenueSummaryRow(
+            safe(rs.getBigDecimal("total_revenue")),
+            rs.getLong("total_tickets_sold"),
+            rs.getLong("total_paid_bookings"),
+            0,
+            0
+        ), paidFilter.getParams().toArray());
 
         long totalMovies = countMoviesInScope(cinemaId, movieId);
         long totalCinemas = countCinemasInScope(cinemaId, movieId);
 
+        if (summary == null) {
+            return new RevenueSummaryRow(BigDecimal.ZERO, 0, 0, totalMovies, totalCinemas);
+        }
+
         return new RevenueSummaryRow(
-            totalRevenue,
-            totalTicketsSold,
-            totalPaidBookings,
+            summary.getTotalRevenue(),
+            summary.getTotalTicketsSold(),
+            summary.getTotalPaidBookings(),
             totalMovies,
             totalCinemas
         );
@@ -251,38 +168,15 @@ public class DashboardRepository {
             ORDER BY revenue_date ASC
             """;
 
-        List<DailyRevenueRow> rows = new ArrayList<>();
-
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)
-        ) {
-            bindParams(ps, filter.getParams());
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Date revenueDate = rs.getDate("revenue_date");
-
-                    rows.add(new DailyRevenueRow(
-                        revenueDate != null ? revenueDate.toLocalDate() : null,
-                        safe(rs.getBigDecimal("total_revenue")),
-                        rs.getLong("total_tickets_sold"),
-                        rs.getLong("total_paid_bookings")
-                    ));
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(
-                "Failed to fetch daily revenue. startDate=" + startDate
-                    + ", endDate=" + endDate
-                    + ", cinemaId=" + cinemaId
-                    + ", movieId=" + movieId,
-                e
+        return db.query(sql, (rs, rowNum) -> {
+            Date revenueDate = rs.getDate("revenue_date");
+            return new DailyRevenueRow(
+                revenueDate != null ? revenueDate.toLocalDate() : null,
+                safe(rs.getBigDecimal("total_revenue")),
+                rs.getLong("total_tickets_sold"),
+                rs.getLong("total_paid_bookings")
             );
-        }
-
-        return rows;
+        }, filter.getParams().toArray());
     }
 
     public List<MovieRevenueRankingRow> findMovieRevenueRanking(
@@ -343,38 +237,14 @@ public class DashboardRepository {
             ORDER BY total_revenue ASC, total_tickets_sold ASC, m.title ASC
             """);
 
-        List<MovieRevenueRankingRow> rows = new ArrayList<>();
-
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql.toString())
-        ) {
-            bindParams(ps, params);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    rows.add(new MovieRevenueRankingRow(
-                        rs.getInt("movie_id"),
-                        rs.getString("movie_title"),
-                        rs.getString("poster_url"),
-                        safe(rs.getBigDecimal("total_revenue")),
-                        rs.getLong("total_tickets_sold"),
-                        rs.getLong("total_paid_bookings")
-                    ));
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(
-                "Failed to fetch movie revenue ranking. startDate=" + startDate
-                    + ", endDate=" + endDate
-                    + ", cinemaId=" + cinemaId
-                    + ", movieId=" + movieId,
-                e
-            );
-        }
-
-        return rows;
+        return db.query(sql.toString(), (rs, rowNum) -> new MovieRevenueRankingRow(
+            rs.getInt("movie_id"),
+            rs.getString("movie_title"),
+            rs.getString("poster_url"),
+            safe(rs.getBigDecimal("total_revenue")),
+            rs.getLong("total_tickets_sold"),
+            rs.getLong("total_paid_bookings")
+        ), params.toArray());
     }
 
     public List<CinemaRevenueRankingRow> findCinemaRevenueRanking(
@@ -439,39 +309,14 @@ public class DashboardRepository {
             ORDER BY total_revenue ASC, total_tickets_sold ASC, c.name ASC
             """);
 
-        List<CinemaRevenueRankingRow> rows = new ArrayList<>();
-
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql.toString())
-        ) {
-            bindParams(ps, params);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    rows.add(new CinemaRevenueRankingRow(
-                        rs.getInt("cinema_id"),
-                        rs.getString("cinema_name"),
-                        rs.getString("cinema_image_url"),
-                        safe(rs.getBigDecimal("total_revenue")),
-                        rs.getLong("total_tickets_sold"),
-                        rs.getLong("total_paid_bookings")
-                    ));
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(
-                "Failed to fetch cinema revenue ranking. startDate=" + startDate
-                    + ", endDate=" + endDate
-                    + ", cinemaId=" + cinemaId
-                    + ", movieId=" + movieId
-                    + ", sql=" + sql,
-                e
-            );
-        }
-
-        return rows;
+        return db.query(sql.toString(), (rs, rowNum) -> new CinemaRevenueRankingRow(
+            rs.getInt("cinema_id"),
+            rs.getString("cinema_name"),
+            rs.getString("cinema_image_url"),
+            safe(rs.getBigDecimal("total_revenue")),
+            rs.getLong("total_tickets_sold"),
+            rs.getLong("total_paid_bookings")
+        ), params.toArray());
     }
 
     public List<MovieOptionRow> findReportMovieOptions(Integer cinemaId) {
@@ -504,32 +349,11 @@ public class DashboardRepository {
             params.add(cinemaId);
         }
 
-        List<MovieOptionRow> rows = new ArrayList<>();
-
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql.toString())
-        ) {
-            bindParams(ps, params);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    rows.add(new MovieOptionRow(
-                        rs.getInt("movie_id"),
-                        rs.getString("movie_title"),
-                        rs.getString("poster_url")
-                    ));
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(
-                "Failed to fetch report movie options. cinemaId=" + cinemaId,
-                e
-            );
-        }
-
-        return rows;
+        return db.query(sql.toString(), (rs, rowNum) -> new MovieOptionRow(
+            rs.getInt("movie_id"),
+            rs.getString("movie_title"),
+            rs.getString("poster_url")
+        ), params.toArray());
     }
 
     private long countMoviesInScope(Integer cinemaId, Integer movieId) {
@@ -558,26 +382,8 @@ public class DashboardRepository {
             params.add(movieId);
         }
 
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql.toString())
-        ) {
-            bindParams(ps, params);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getLong("total_movies");
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(
-                "Failed to count movies in scope. cinemaId=" + cinemaId + ", movieId=" + movieId,
-                e
-            );
-        }
-
-        return 0;
+        Long count = db.queryForObject(sql.toString(), Long.class, params.toArray());
+        return count != null ? count : 0L;
     }
 
     private long countCinemasInScope(Integer cinemaId, Integer movieId) {
@@ -606,26 +412,8 @@ public class DashboardRepository {
             params.add(movieId);
         }
 
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql.toString())
-        ) {
-            bindParams(ps, params);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getLong("total_cinemas");
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(
-                "Failed to count cinemas in scope. cinemaId=" + cinemaId + ", movieId=" + movieId,
-                e
-            );
-        }
-
-        return 0;
+        Long count = db.queryForObject(sql.toString(), Long.class, params.toArray());
+        return count != null ? count : 0L;
     }
 
     private RevenueFilter buildRevenueFilter(
@@ -658,26 +446,6 @@ public class DashboardRepository {
         }
 
         return new RevenueFilter(sql.toString(), params);
-    }
-
-    private void bindParams(PreparedStatement ps, List<Object> params) throws SQLException {
-        for (int i = 0; i < params.size(); i++) {
-            Object value = params.get(i);
-
-            if (value instanceof LocalDate localDate) {
-                ps.setDate(i + 1, Date.valueOf(localDate));
-            } else if (value instanceof Integer integer) {
-                ps.setInt(i + 1, integer);
-            } else if (value instanceof Long longValue) {
-                ps.setLong(i + 1, longValue);
-            } else if (value instanceof BigDecimal bigDecimal) {
-                ps.setBigDecimal(i + 1, bigDecimal);
-            } else if (value instanceof String string) {
-                ps.setString(i + 1, string);
-            } else {
-                ps.setObject(i + 1, value);
-            }
-        }
     }
 
     private AuditLog mapAuditLog(ResultSet rs) throws SQLException {

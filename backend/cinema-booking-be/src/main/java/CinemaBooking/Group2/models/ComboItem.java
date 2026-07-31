@@ -48,7 +48,6 @@ public class ComboItem {
 	 */
 	public ComboItem() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 	
     

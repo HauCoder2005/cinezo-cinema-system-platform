@@ -68,7 +68,6 @@ public class MovieReview {
 	 */
 	public MovieReview() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
     
     

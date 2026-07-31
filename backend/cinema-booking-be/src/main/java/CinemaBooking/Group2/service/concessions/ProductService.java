@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import CinemaBooking.Group2.dtos.concession.ProductRequestDTO;
@@ -23,7 +22,6 @@ public class ProductService {
 
     private final ProductRepository productRepository;
 
-    @Autowired
     public ProductService(ProductRepository productRepository) {
         this.productRepository = productRepository;
     }
@@ -41,7 +39,7 @@ public class ProductService {
     }
 
     public ProductResponseDTO productInfo(int id) {
-        Product item = productRepository.findById(id);
+        Product item = productRepository.findById(id).orElse(null);
         return toResponseDto(item);
     }
 
@@ -82,7 +80,7 @@ public class ProductService {
             throw new IllegalArgumentException("Product payload is required");
         }
 
-        Product existing = productRepository.findById(id);
+        Product existing = productRepository.findById(id).orElse(null);
         if (existing == null) {
             throw new IllegalArgumentException("Product not found");
         }
@@ -120,7 +118,7 @@ public class ProductService {
             throw new RuntimeException("Update product failed");
         }
 
-        return toResponseDto(productRepository.findById(id));
+        return toResponseDto(productRepository.findById(id).orElse(null));
     }
 
     public String editProduct(Product item) {
@@ -181,7 +179,7 @@ public class ProductService {
             throw new IllegalArgumentException("Product id is invalid");
         }
 
-        Product existing = productRepository.findById(id);
+        Product existing = productRepository.findById(id).orElse(null);
         if (existing == null) {
             throw new IllegalArgumentException("Product not found");
         }
@@ -192,7 +190,7 @@ public class ProductService {
             throw new RuntimeException("Update product active state failed");
         }
 
-        return toResponseDto(productRepository.findById(id));
+        return toResponseDto(productRepository.findById(id).orElse(null));
     }
 
     public ProductResponseDTO activateProduct(int id) {
@@ -216,7 +214,7 @@ public class ProductService {
             throw new IllegalArgumentException("Product id is invalid");
         }
 
-        Product existing = productRepository.findById(id);
+        Product existing = productRepository.findById(id).orElse(null);
         if (existing == null) {
             throw new IllegalArgumentException("Product not found");
         }
@@ -230,7 +228,7 @@ public class ProductService {
             throw new RuntimeException("Update product active state failed");
         }
 
-        return toResponseDto(productRepository.findById(id));
+        return toResponseDto(productRepository.findById(id).orElse(null));
     }
 
     private void validateForCreate(ProductRequestDTO dto) {
