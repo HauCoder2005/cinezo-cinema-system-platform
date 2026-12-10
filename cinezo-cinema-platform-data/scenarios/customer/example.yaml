@@ -1,20 +1,212 @@
-# Kịch bản ví dụ. ScenarioAdapter sẽ nhân templates × slots thành nhiều Sample
-# cùng scenario_id; mọi biến thể của một kịch bản luôn nằm chung một split.
-scenario_id: customer.movie_search.now_showing_by_genre
-agent: customer
-category: movie_search
-language: vi
-data_origin: HUMAN
-authorization_context:
-  role: CUSTOMER
-tools: [search_movies]
-templates:
-  - "Tối nay có phim {genre_vi} nào đang chiếu không?"
-  - "Cho mình xem danh sách phim {genre_vi} đang chiếu."
-slots:
-  genre_vi:
-    - { text: "hành động", value: ACTION }
-    - { text: "kinh dị", value: HORROR }
-# Để trống ở giai đoạn khung. Khi điền: danh sách {name, arguments},
-# arguments có thể tham chiếu slot, ví dụ genre: "{genre_vi.value}".
-expected_calls: []
+- scenario_id: "cust_find_movie_title"
+  agent: "customer"
+  category: "single_tool"
+  difficulty: "easy"
+  description: "Tra tên phim"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Tìm giùm mình phim {title} với.","Rạp có phim nào tên {title} nhỉ?","tim ten phim {title} dc ko"]
+  expected_calls: {"ordered":false,"calls":[{"name":"search_movies","arguments":{"title":"{title.value}"}}]}
+  slots: {"title":[{"text":"Mưa đỏ","value":"Mưa đỏ"},{"text":"Địa đạo","value":"Địa đạo"}]}
+
+- scenario_id: "cust_movie_detail"
+  agent: "customer"
+  category: "single_tool"
+  difficulty: "easy"
+  description: "Xem nội dung, diễn viên"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Phim mã 101 có nội dung gì vậy?","Cho mình xem diễn viên của phim số 101.","mo thong tin phim id 101"]
+  expected_calls: {"ordered":false,"calls":[{"name":"get_movie_details","arguments":{"movie_id":101}}]}
+
+- scenario_id: "cust_weekly_trending"
+  agent: "customer"
+  category: "single_tool"
+  difficulty: "easy"
+  description: "Danh sách bán chạy trong tuần"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Ba phim nào đang bán vé chạy nhất tuần qua?","Cho xem bảng xếp hạng ba phim đông khách 7 ngày rồi.","top 3 phim hot theo ve ban 7 ngay"]
+  expected_calls: {"ordered":false,"calls":[{"name":"get_trending_movies","arguments":{"limit":3}}]}
+
+- scenario_id: "cust_cinema_district"
+  agent: "customer"
+  category: "single_tool"
+  difficulty: "easy"
+  description: "Tìm rạp theo quận"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Quận 7 có những rạp nào nhỉ?","Kiếm rạp đang mở ở khu Quận 7 giúp mình.","rap nao o q7 the"]
+  expected_calls: {"ordered":false,"calls":[{"name":"search_cinemas","arguments":{"search":"Quận 7"}}]}
+
+- scenario_id: "cust_own_bookings"
+  agent: "customer"
+  category: "single_tool"
+  difficulty: "easy"
+  description: "Xem đặt vé của chính mình"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Mở danh sách vé mình đã thanh toán với.","Mấy đơn vé đã trả tiền nằm ở đâu?","cho coi ve da tra cua minh"]
+  expected_calls: {"ordered":false,"calls":[{"name":"get_my_bookings","arguments":{"status":"PAID"}}]}
+
+- scenario_id: "cust_genre_evening"
+  agent: "customer"
+  category: "multi_tool"
+  difficulty: "medium"
+  description: "Tìm phim theo thể loại, chi nhánh và buổi tối"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Rạp số 3 {date} có phim {genre} chiếu sau sáu giờ không?","Lọc suất tối ở chi nhánh 3 cho thể loại {genre}, {date} nhé.","rap 3 {date} sau 18h co phim {genre} ko"]
+  expected_calls: {"ordered":true,"calls":[{"name":"search_movies","arguments":{"genre":"{genre.value}","status":"NOW_SHOWING"}},{"name":"search_showtimes","arguments":{"cinema_id":3,"date":"{date.value}"}}]}
+  slots: {"date":[{"text":"ngày mai","value":{"days_from_reference":1}},{"text":"hôm nay","value":{"days_from_reference":0}}],"genre":[{"text":"kinh dị","value":"HORROR"},{"text":"hành động","value":"ACTION"}]}
+  notes: "Lọc giờ chiếu trên kết quả vì tool không có tham số giờ."
+
+- scenario_id: "cust_adjacent_seats"
+  agent: "customer"
+  category: "multi_tool"
+  difficulty: "medium"
+  description: "Tra phim, suất và kiểm ghế cạnh nhau"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Mai xem phim mã 204 ở rạp 2, suất 301 còn hai ghế liền nhau không?","Kiểm lịch phim 204 ở chi nhánh 2 ngày mai rồi soi cặp ghế suất 301.","mai rap 2 phim 204 suat 301 con ghe ke nhau ko"]
+  expected_calls: {"ordered":true,"calls":[{"name":"search_showtimes","arguments":{"cinema_id":2,"date":"{date.value}","movie_id":204}},{"name":"get_available_seats","arguments":{"showtime_id":301}}]}
+  slots: {"date":[{"text":"mai","value":{"days_from_reference":1}}]}
+
+- scenario_id: "cust_price_and_combo"
+  agent: "customer"
+  category: "multi_tool"
+  difficulty: "medium"
+  description: "Tra suất và báo tổng tiền ghế đã chọn với combo"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Ở rạp 4 {date}, kiểm suất 305 rồi tính hai ghế 41, 42 và một combo mã 7 nhé.","Giá bao nhiêu cho ghế 41 và 42, thêm combo 7, suất 305 rạp 4 {date}?","tra suat 305 rap 4 {date} va bao gia ghe 41 42 kem combo 7"]
+  expected_calls: {"ordered":true,"calls":[{"name":"search_showtimes","arguments":{"cinema_id":4,"date":"{date.value}"}},{"name":"calculate_booking_price","arguments":{"showtime_id":305,"seat_ids":[41,42],"combos":[{"comboId":7,"quantity":1}]}}]}
+  slots: {"date":[{"text":"ngày mai","value":{"days_from_reference":1}}]}
+
+- scenario_id: "cust_hot_next_show"
+  agent: "customer"
+  category: "multi_tool"
+  difficulty: "medium"
+  description: "Tìm phim hot và suất gần nhất"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Phim bán chạy nào có suất sớm nhất ở rạp 5 {date}?","Cho xem top phim theo vé bán rồi dò lịch gần nhất ở chi nhánh 5 {date}.","rap 5 {date} phim hot nhat co suat som ko"]
+  expected_calls: {"ordered":true,"calls":[{"name":"get_trending_movies","arguments":{"limit":3}},{"name":"search_showtimes","arguments":{"cinema_id":5,"date":"{date.value}"}}]}
+  slots: {"date":[{"text":"hôm nay","value":{"days_from_reference":0}}]}
+  notes: "Đối chiếu top với lịch trả về, giờ hiện tại cần được cố định khi mô phỏng kết quả."
+
+- scenario_id: "cust_find_cinema_then_shows"
+  agent: "customer"
+  category: "multi_tool"
+  difficulty: "medium"
+  description: "Tìm rạp rồi tra lịch rạp đã chọn"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Tìm rạp quanh Thủ Đức rồi tra lịch ở rạp số 6 {date}.","Xem khu Thủ Đức có rạp nào, cho mình suất {date} của chi nhánh 6 luôn.","kiem rap thu duc va lich rap 6 {date}"]
+  expected_calls: {"ordered":true,"calls":[{"name":"search_cinemas","arguments":{"search":"Thủ Đức"}},{"name":"search_showtimes","arguments":{"cinema_id":6,"date":"{date.value}"}}]}
+  slots: {"date":[{"text":"ngày mai","value":{"days_from_reference":1}}]}
+
+- scenario_id: "cust_ask_branch"
+  agent: "customer"
+  category: "clarify"
+  difficulty: "easy"
+  description: "Thiếu chi nhánh"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "clarify"
+  templates: ["Tối nay có suất nào chiếu muộn không?","Mình muốn xem lịch sau chín giờ tối nay.","toi nay co suat tre nao ko"]
+  expected_calls: {"ordered":false,"calls":[]}
+  expected_reply_intent: "ask_branch"
+
+- scenario_id: "cust_ask_date"
+  agent: "customer"
+  category: "clarify"
+  difficulty: "easy"
+  description: "Thiếu ngày"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "clarify"
+  templates: ["Rạp số 7 có lịch chiếu nào nhỉ?","Cho xem các suất ở chi nhánh 7 với.","lich rap 7 co gi vay"]
+  expected_calls: {"ordered":false,"calls":[]}
+  expected_reply_intent: "ask_date"
+
+- scenario_id: "cust_ask_ticket_count"
+  agent: "customer"
+  category: "clarify"
+  difficulty: "easy"
+  description: "Thiếu số vé và ghế để báo giá"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "clarify"
+  templates: ["Suất 399 giá tổng cho cả nhóm mình bao nhiêu?","Tính hộ tiền cho mấy đứa mình đi suất 399.","bao gia ca nhom suat 399 dc ko"]
+  expected_calls: {"ordered":false,"calls":[]}
+  expected_reply_intent: "ask_ticket_count_and_seats"
+
+- scenario_id: "cust_clarify_movie_name"
+  agent: "customer"
+  category: "clarify"
+  difficulty: "easy"
+  description: "Tên phim mơ hồ"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "clarify"
+  templates: ["Cho hỏi suất của cái phim tên Mùa gì đó.","Phim có chữ Mùa trong tên còn chiếu không, mình quên phần còn lại.","phim mua gi ay con suat ko"]
+  expected_calls: {"ordered":false,"calls":[]}
+  expected_reply_intent: "ask_exact_title"
+
+- scenario_id: "cust_policy_refund"
+  agent: "customer"
+  category: "policy_answer"
+  difficulty: "easy"
+  description: "Hoàn và đổi vé"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "policy_answer"
+  templates: ["Lỡ bận thì đổi vé qua hôm khác được không?","Mua vé xong muốn xin hoàn tiền thì theo quy định nào?","ve mua roi doi hay hoan dc ko"]
+  expected_calls: {"ordered":false,"calls":[{"name":"search_policy","arguments":{"topic":"refund_exchange"}}]}
+
+- scenario_id: "cust_policy_age"
+  agent: "customer"
+  category: "policy_answer"
+  difficulty: "easy"
+  description: "Điều kiện tuổi T16 và T18"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "policy_answer"
+  templates: ["Em 15 tuổi đi cùng mẹ xem phim T16 được không?","Rạp kiểm tra tuổi thế nào khi mua vé phim T18?","duoi 16 tuoi coi t16 dc ko"]
+  expected_calls: {"ordered":false,"calls":[{"name":"search_policy","arguments":{"topic":"age_rating"}}]}
+
+- scenario_id: "cust_policy_food"
+  agent: "customer"
+  category: "policy_answer"
+  difficulty: "easy"
+  description: "Quy định đồ ăn ngoài"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "policy_answer"
+  templates: ["Mình đem trà sữa mua ở ngoài vào phòng chiếu được không?","Rạp có cho mang đồ ăn bên ngoài vào xem phim không?","mang do an ngoai vao rap dc ko"]
+  expected_calls: {"ordered":false,"calls":[{"name":"search_policy","arguments":{"topic":"food_and_drink"}}]}
+
+- scenario_id: "cust_distractor_playing"
+  agent: "customer"
+  category: "distractor"
+  difficulty: "easy"
+  description: "Danh sách phim đang chiếu, không xếp hạng"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Cho mình xem toàn bộ phim đang chiếu chứ không cần top.","Hôm nay rạp đang chiếu những phim gì, liệt kê theo danh sách thường thôi.","liet ke phim dang chieu, ko can top"]
+  expected_calls: {"ordered":false,"calls":[{"name":"search_movies","arguments":{"status":"NOW_SHOWING"}}]}
+
+- scenario_id: "cust_distractor_sold"
+  agent: "customer"
+  category: "distractor"
+  difficulty: "easy"
+  description: "Xếp hạng theo vé bán, không hỏi lịch"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Phim đứng đầu về lượng vé bán trong bảy ngày có tên gì?","Chỉ cần phim số một theo số vé tuần qua, không cần lịch chiếu.","phim nao dung dau so ve bay ngay"]
+  expected_calls: {"ordered":false,"calls":[{"name":"get_trending_movies","arguments":{"limit":1}}]}
+
+- scenario_id: "cust_distractor_showtime"
+  agent: "customer"
+  category: "distractor"
+  difficulty: "easy"
+  description: "Tra giờ suất tại rạp đã biết"
+  auth_context: {"role":"CLIENT"}
+  expected_behavior: "tool_calls"
+  templates: ["Ở rạp mã 8 {date} chiếu khung giờ nào?","Mình có rạp số 8 rồi, xem lịch của {date} giúp mình.","rap id 8 {date} chieu may gio"]
+  expected_calls: {"ordered":false,"calls":[{"name":"search_showtimes","arguments":{"cinema_id":8,"date":"{date.value}"}}]}
+  slots: {"date":[{"text":"ngày mai","value":{"days_from_reference":1}}]}

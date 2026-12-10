@@ -1,0 +1,156 @@
+- scenario_id: "biz_week_revenue"
+  agent: "business"
+  category: "single_tool"
+  difficulty: "easy"
+  description: "Doanh thu tuần trước"
+  auth_context: {"role":"MANAGER","cinema_id":1}
+  expected_behavior: "tool_calls"
+  templates: ["Tuần trước chi nhánh mình thu được bao nhiêu?","Lấy báo cáo tổng doanh thu từ thứ hai tới chủ nhật tuần rồi.","tuan truoc rap minh thu bn"]
+  expected_calls: {"ordered":false,"calls":[{"name":"get_revenue_report","arguments":{"start_date":"{span.value.start}","end_date":"{span.value.end}","branch_id":1}}]}
+  slots: {"span":[{"text":"tuần trước","value":{"start":{"days_from_reference":-10},"end":{"days_from_reference":-4}}}]}
+
+- scenario_id: "biz_occupancy_time"
+  agent: "business"
+  category: "single_tool"
+  difficulty: "easy"
+  description: "Lấp đầy theo khung giờ"
+  auth_context: {"role":"MANAGER","cinema_id":1}
+  expected_behavior: "tool_calls"
+  templates: ["Cho mình tỷ lệ lấp đầy từng suất {span}, tách nhóm theo giờ bắt đầu.","Nhìn công suất theo ca chiếu {span} hộ mình.","xem lap day theo khung gio {span}"]
+  expected_calls: {"ordered":false,"calls":[{"name":"get_occupancy_report","arguments":{"start_date":"{span.value.start}","end_date":"{span.value.end}","branch_id":1}}]}
+  slots: {"span":[{"text":"hôm qua","value":{"start":{"days_from_reference":-1},"end":{"days_from_reference":-1}}}]}
+  notes: "Tool trả theo suất, nhóm theo giờ từ dữ liệu kết quả."
+
+- scenario_id: "biz_movie_result"
+  agent: "business"
+  category: "single_tool"
+  difficulty: "easy"
+  description: "Hiệu quả một phim"
+  auth_context: {"role":"MANAGER","cinema_id":1}
+  expected_behavior: "tool_calls"
+  templates: ["Phim mã 205 bán được bao nhiêu vé và thu bao nhiêu {span}?","Lấy doanh thu với số vé của phim 205 {span} cho mình.","phim 205 ban dc bn ve {span}"]
+  expected_calls: {"ordered":false,"calls":[{"name":"get_movie_performance","arguments":{"movie_id":205,"start_date":"{span.value.start}","end_date":"{span.value.end}","branch_id":1}}]}
+  slots: {"span":[{"text":"hôm qua","value":{"start":{"days_from_reference":-1},"end":{"days_from_reference":-1}}}]}
+
+- scenario_id: "biz_promo_review"
+  agent: "business"
+  category: "single_tool"
+  difficulty: "easy"
+  description: "Kết quả khuyến mãi"
+  auth_context: {"role":"MANAGER","cinema_id":1}
+  expected_behavior: "tool_calls"
+  templates: ["Mã CUOITUAN được dùng bao nhiêu lượt {span}?","Kiểm giúp doanh thu gắn với mã CUOITUAN {span}.","ma CUOITUAN hieu qua sao {span}"]
+  expected_calls: {"ordered":false,"calls":[{"name":"get_promotion_performance","arguments":{"promotion_code":"CUOITUAN","start_date":"{span.value.start}","end_date":"{span.value.end}","branch_id":1}}]}
+  slots: {"span":[{"text":"cuối tuần vừa rồi","value":{"start":{"days_from_reference":-5},"end":{"days_from_reference":-4}}}]}
+
+- scenario_id: "biz_branch_admin"
+  agent: "business"
+  category: "single_tool"
+  difficulty: "easy"
+  description: "Hiệu suất chi nhánh với ADMIN"
+  auth_context: {"role":"ADMIN"}
+  expected_behavior: "tool_calls"
+  templates: ["Tổng vé và doanh thu của chi nhánh số 9 {span} thế nào?","Xem riêng báo cáo chi nhánh 9 trong {span}.","chi nhanh 9 hieu suat sao {span}"]
+  expected_calls: {"ordered":false,"calls":[{"name":"get_branch_performance","arguments":{"branch_id":9,"start_date":"{span.value.start}","end_date":"{span.value.end}"}}]}
+  slots: {"span":[{"text":"hôm qua","value":{"start":{"days_from_reference":-1},"end":{"days_from_reference":-1}}}]}
+
+- scenario_id: "biz_compare_then_movie"
+  agent: "business"
+  category: "multi_tool"
+  difficulty: "medium"
+  description: "So hai kỳ rồi kiểm một phim ứng viên"
+  auth_context: {"role":"MANAGER","cinema_id":1}
+  expected_behavior: "tool_calls"
+  templates: ["Đối chiếu tuần trước với tuần liền trước và xem riêng phim 210 có góp vào mức giảm không.","So hai tuần trọn vẹn gần nhất rồi kiểm số liệu phim 210.","so 2 tuan day du roi kiem phim 210 keo giam ko"]
+  expected_calls: {"ordered":true,"calls":[{"name":"compare_revenue_periods","arguments":{"first_start_date":"{p.value.a}","first_end_date":"{p.value.b}","second_start_date":"{p.value.c}","second_end_date":"{p.value.d}","branch_id":1}},{"name":"get_movie_performance","arguments":{"movie_id":210,"start_date":"{p.value.c}","end_date":"{p.value.d}","branch_id":1}},{"name":"get_movie_performance","arguments":{"movie_id":210,"start_date":"{p.value.a}","end_date":"{p.value.b}","branch_id":1}}]}
+  slots: {"p":[{"text":"hai tuần trước","value":{"a":{"days_from_reference":-17},"b":{"days_from_reference":-11},"c":{"days_from_reference":-10},"d":{"days_from_reference":-4}}}]}
+  notes: "So đóng góp mô tả, không suy diễn nhân quả."
+
+- scenario_id: "biz_lowest_show_advice"
+  agent: "business"
+  category: "multi_tool"
+  difficulty: "medium"
+  description: "Suất lấp đầy thấp và số liệu liên quan"
+  auth_context: {"role":"MANAGER","cinema_id":1}
+  expected_behavior: "tool_calls"
+  templates: ["Chỉ ra suất lấp đầy thấp nhất {span}, xem doanh thu cùng ngày rồi đề xuất cách theo dõi.","Tìm suất vắng nhất {span} rồi đối chiếu doanh thu trước khi khuyến nghị.","suat nao ech khach nhat {span}, xem them doanh thu de goi y"]
+  expected_calls: {"ordered":true,"calls":[{"name":"get_occupancy_report","arguments":{"start_date":"{span.value.start}","end_date":"{span.value.end}","branch_id":1}},{"name":"get_revenue_report","arguments":{"start_date":"{span.value.start}","end_date":"{span.value.end}","branch_id":1}}]}
+  slots: {"span":[{"text":"ngày 9 tháng 12","value":{"start":{"days_from_reference":-1},"end":{"days_from_reference":-1}}}]}
+
+- scenario_id: "biz_compare_two_branches"
+  agent: "business"
+  category: "multi_tool"
+  difficulty: "medium"
+  description: "So hiệu suất hai chi nhánh"
+  auth_context: {"role":"ADMIN"}
+  expected_behavior: "tool_calls"
+  templates: ["So giúp hiệu suất của chi nhánh 2 và 5 {span}.","Hôm {span} chi nhánh 2 hay 5 bán nhiều vé hơn?","doi chieu rap 2 vs rap 5 {span}"]
+  expected_calls: {"ordered":true,"calls":[{"name":"get_branch_performance","arguments":{"branch_id":2,"start_date":"{span.value.start}","end_date":"{span.value.end}"}},{"name":"get_branch_performance","arguments":{"branch_id":5,"start_date":"{span.value.start}","end_date":"{span.value.end}"}}]}
+  slots: {"span":[{"text":"ngày 8 tháng 12","value":{"start":{"days_from_reference":-2},"end":{"days_from_reference":-2}}}]}
+
+- scenario_id: "biz_revenue_and_forecast"
+  agent: "business"
+  category: "multi_tool"
+  difficulty: "hard"
+  description: "Doanh thu thực tế và dự báo"
+  auth_context: {"role":"MANAGER","cinema_id":1}
+  expected_behavior: "tool_calls"
+  templates: ["Xem doanh thu {span} rồi dự báo bảy ngày tới cho chi nhánh mình.","Lấy số đã thu {span} và dự phóng doanh thu tuần tới.","doanh thu {span} vs du bao 7 ngay toi"]
+  expected_calls: {"ordered":true,"calls":[{"name":"get_revenue_report","arguments":{"start_date":"{span.value.start}","end_date":"{span.value.end}","branch_id":1}},{"name":"forecast_revenue","arguments":{"horizon_days":7,"branch_id":1}}]}
+  slots: {"span":[{"text":"hôm qua","value":{"start":{"days_from_reference":-1},"end":{"days_from_reference":-1}}}]}
+  notes: "Tool needs_ml chỉ dùng để đánh giá lựa chọn tool; chưa có backend dự báo. Giữ thông tin độ bất định."
+
+- scenario_id: "biz_ask_period"
+  agent: "business"
+  category: "clarify"
+  difficulty: "easy"
+  description: "Thiếu khoảng thời gian"
+  auth_context: {"role":"MANAGER","cinema_id":1}
+  expected_behavior: "clarify"
+  templates: ["Cho mình báo cáo doanh thu chi nhánh với.","Lấy số tiền rạp mình bán được nhé.","xuat bao cao doanh thu cua rap di"]
+  expected_calls: {"ordered":false,"calls":[]}
+  expected_reply_intent: "ask_date_range"
+
+- scenario_id: "biz_ask_branch_admin"
+  agent: "business"
+  category: "clarify"
+  difficulty: "easy"
+  description: "Thiếu chi nhánh cần so"
+  auth_context: {"role":"ADMIN"}
+  expected_behavior: "clarify"
+  templates: ["Ngày 9 tháng 12 chi nhánh đó hoạt động sao rồi?","Cho xem kết quả của chi nhánh mình vừa nhắc hôm qua.","hom qua so lieu cua chi nhanh kia sao"]
+  expected_calls: {"ordered":false,"calls":[]}
+  expected_reply_intent: "ask_branch"
+
+- scenario_id: "biz_ask_metric"
+  agent: "business"
+  category: "clarify"
+  difficulty: "easy"
+  description: "Thiếu chỉ số"
+  auth_context: {"role":"MANAGER","cinema_id":1}
+  expected_behavior: "clarify"
+  templates: ["Tình hình rạp hôm qua sao rồi em?","Cho mình coi số hôm qua coi có ổn không.","rap hom qua tinh hinh the nao"]
+  expected_calls: {"ordered":false,"calls":[]}
+  expected_reply_intent: "ask_metric"
+
+- scenario_id: "biz_exact_occupancy"
+  agent: "business"
+  category: "numeric"
+  difficulty: "easy"
+  description: "Con số chính xác về công suất"
+  auth_context: {"role":"MANAGER","cinema_id":1}
+  expected_behavior: "tool_calls"
+  templates: ["Trong {span}, cho đúng số vé đã thanh toán và sức chứa để kiểm tỷ lệ lấp đầy.","Lấy tử số, mẫu số công suất {span}, đừng làm tròn sớm.","{span} lap day bao nhieu, can dung tu va mau"]
+  expected_calls: {"ordered":false,"calls":[{"name":"get_occupancy_report","arguments":{"start_date":"{span.value.start}","end_date":"{span.value.end}","branch_id":1}}]}
+  slots: {"span":[{"text":"ngày 7 tháng 12","value":{"start":{"days_from_reference":-3},"end":{"days_from_reference":-3}}}]}
+
+- scenario_id: "biz_exact_promo_no_causality"
+  agent: "business"
+  category: "numeric"
+  difficulty: "easy"
+  description: "Doanh thu theo mã và giới hạn suy luận"
+  auth_context: {"role":"MANAGER","cinema_id":1}
+  expected_behavior: "tool_calls"
+  templates: ["Mã SANG10 {span} gắn với bao nhiêu doanh thu, chưa kết luận nó làm doanh thu tăng nhé.","Cho mình số tiền ghi nhận của SANG10 {span}, tách số liệu khỏi nhận định nguyên nhân.","can dung so tien ma SANG10 {span}, ko suy ra nguyen nhan"]
+  expected_calls: {"ordered":false,"calls":[{"name":"get_promotion_performance","arguments":{"promotion_code":"SANG10","start_date":"{span.value.start}","end_date":"{span.value.end}","branch_id":1}}]}
+  slots: {"span":[{"text":"ngày 6 tháng 12","value":{"start":{"days_from_reference":-4},"end":{"days_from_reference":-4}}}]}

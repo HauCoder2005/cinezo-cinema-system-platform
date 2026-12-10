@@ -10,7 +10,9 @@ import yaml
 from pydantic import ValidationError
 
 from cinezo_data import SCHEMA_VERSION
+from cinezo_data.config import Settings
 from cinezo_data.models import Sample, ToolCatalogue, ToolSpec
+from cinezo_data.scenarios import load_scenarios, validate_scenarios
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = ROOT / "contracts"
@@ -176,11 +178,14 @@ def test_catalogue_rejects_anonymous_duplicate_and_unknown_roles() -> None:
         ToolSpec.model_validate(business)
 
 
-def test_example_scenario_references_known_tools() -> None:
-    catalogue = ToolCatalogue.model_validate(_load_yaml(CONTRACTS / "tools.yaml"))
-    scenario = _load_yaml(ROOT / "scenarios" / "customer" / "example.yaml")
-    assert scenario["agent"] == "customer"
-    assert set(scenario["tools"]) <= {tool.name for tool in catalogue.tools}
+def test_scenario_catalogue_coverage() -> None:
+    settings = Settings()
+    scenarios = load_scenarios(settings.scenarios_dir)
+    validate_scenarios(scenarios, _catalogue(), settings)
+    assert len(scenarios) == 40
+    assert sum(s.category == "security" for s in scenarios) == 6
+    assert sum(s.agent == "customer" and s.category != "security" for s in scenarios) == 20
+    assert sum(s.agent == "business" and s.category != "security" for s in scenarios) == 14
 
 
 def test_sample_model_accepts_minimal_valid_sample() -> None:
