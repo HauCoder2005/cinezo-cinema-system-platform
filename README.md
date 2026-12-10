@@ -64,13 +64,27 @@
 
 ## Giới thiệu
 
-Cinezo phục vụ ba nhóm người dùng:
+Cinezo phân quyền theo **4 role** (bảng `role`) và chia nhân viên theo **6 vị trí** (cột `users.position`).
 
-| Vai trò | Dùng Cinezo để |
+| Role | Ai dùng | Phạm vi truy cập |
+|---|---|---|
+| `CLIENT` | Khách hàng | Tìm phim, chọn suất chiếu và ghế, thanh toán online, xem lại vé, đánh giá phim |
+| `STAFF` | Nhân viên rạp | Bán vé tại quầy, in và tra cứu vé, xem phim / rạp / phòng / combo, xem và đăng ký lịch làm việc, đổi ca |
+| `MANAGER` | Quản lý chi nhánh | Toàn bộ quyền của `STAFF`, cộng quản lý phim, rạp, phòng, suất chiếu, giá, combo, voucher, nhân sự và dashboard doanh thu; **chỉ trong chi nhánh được gán** (`users.cinema_id`) |
+| `ADMIN` | Quản trị hệ thống | Toàn quyền trên mọi chi nhánh |
+
+Vị trí công việc của nhân viên (`STAFF` / `MANAGER`), dùng cho xếp ca và quản lý nhân sự:
+
+| Vị trí (`position`) | Công việc |
 |---|---|
-| Khách hàng | Tìm phim, chọn suất chiếu và ghế, thanh toán online, xem lại vé và đánh giá phim |
-| Nhân viên quầy (POS) | Bán vé trực tiếp cho khách tại rạp, in vé, xem và đăng ký lịch làm việc |
-| Manager / Admin | Quản lý phim, rạp, phòng, lịch chiếu, giá, combo, nhân sự, nội dung và xem doanh thu; Manager bị giới hạn trong chi nhánh được gán |
+| `MANAGER` | Quản lý vận hành chi nhánh |
+| `TICKET_SELLER` | Bán vé, combo tại quầy (POS) |
+| `TICKET_CHECKER` | Soát vé tại cửa phòng chiếu |
+| `CLEANER` | Vệ sinh phòng chiếu và khu vực chung |
+| `SECURITY` | Bảo vệ, giữ trật tự |
+| `TECHNICIAN` | Kỹ thuật máy chiếu, âm thanh, thiết bị |
+
+Khách hàng có `position = NULL`. `SecurityConfig` cấp quyền API theo **role**; `position` dùng để xếp ca và quản lý hồ sơ nhân viên.
 
 Repository là một monorepo gồm backend Spring Boot, frontend Next.js, môi trường Docker cục bộ và hai module Python cho dữ liệu và AI.
 
