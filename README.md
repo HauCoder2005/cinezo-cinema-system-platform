@@ -12,56 +12,20 @@
 </p>
 
 <p align="center">
-  <sub><b>Core Platform</b></sub><br>
-  <img src="https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white" alt="Java 25">
-  <img src="https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 3.5.16">
-  <img src="https://img.shields.io/badge/Spring%20Security-JWT-6DB33F?logo=springsecurity&logoColor=white" alt="Spring Security JWT">
-  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
-  <img src="https://img.shields.io/badge/Flyway-migration-CC0200?logo=flyway&logoColor=white" alt="Flyway migration">
-  <img src="https://img.shields.io/badge/Swagger-OpenAPI-85EA2D?logo=swagger&logoColor=black" alt="Swagger OpenAPI">
-  <img src="https://img.shields.io/badge/Maven-wrapper-C71A36?logo=apachemaven&logoColor=white" alt="Maven wrapper">
+  <img src="https://skillicons.dev/icons?i=java,spring,postgres,nextjs,react,ts,python,docker,prometheus,grafana" alt="Java, Spring Boot, PostgreSQL, Next.js, React, TypeScript, Python, Docker, Prometheus, Grafana">
 </p>
 
 <p align="center">
-  <sub><b>Frontend</b></sub><br>
-  <img src="https://img.shields.io/badge/Next.js-16.2-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16.2">
-  <img src="https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black" alt="React 19.2">
-  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5.9">
-  <img src="https://img.shields.io/badge/MUI-7-007FFF?logo=mui&logoColor=white" alt="MUI 7">
-  <img src="https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
-  <img src="https://img.shields.io/badge/Redux%20Toolkit-2-764ABC?logo=redux&logoColor=white" alt="Redux Toolkit 2">
-  <img src="https://img.shields.io/badge/TanStack%20Query-5-FF4154?logo=reactquery&logoColor=white" alt="TanStack Query 5">
+  <b>Spring Boot · Next.js · PostgreSQL · Data pipeline Python · AI agent Qwen3.5 (function calling)</b>
 </p>
 
-<p align="center">
-  <sub><b>Data Engineering</b></sub><br>
-  <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
-  <img src="https://img.shields.io/badge/uv-package%20manager-DE5FE9?logo=uv&logoColor=white" alt="uv package manager">
-  <img src="https://img.shields.io/badge/Pandas-EDA-150458?logo=pandas&logoColor=white" alt="Pandas EDA">
-  <img src="https://img.shields.io/badge/Apache%20Parquet-storage-50ABF1?logo=apacheparquet&logoColor=white" alt="Apache Parquet storage">
-  <img src="https://img.shields.io/badge/DVC-dataset%20versioning-13ADC7?logo=dvc&logoColor=white" alt="DVC dataset versioning">
-  <img src="https://img.shields.io/badge/Pydantic-contracts-E92063?logo=pydantic&logoColor=white" alt="Pydantic contracts">
-  <img src="https://img.shields.io/badge/Jupyter-papermill-F37626?logo=jupyter&logoColor=white" alt="Jupyter papermill">
-</p>
+### Điểm nổi bật
 
-<p align="center">
-  <sub><b>AI / LLM</b></sub><br>
-  <img src="https://img.shields.io/badge/Qwen-3.5%20function%20calling-615CED?logo=alibabacloud&logoColor=white" alt="Qwen 3.5 function calling">
-  <img src="https://img.shields.io/badge/Hugging%20Face-datasets%20%7C%20tokenizer-FFD21E?logo=huggingface&logoColor=black" alt="Hugging Face datasets | tokenizer">
-  <img src="https://img.shields.io/badge/xLAM-60k%20dataset-00A1E0?logo=salesforce&logoColor=white" alt="xLAM 60k dataset">
-  <img src="https://img.shields.io/badge/Ollama-planned-000000?logo=ollama&logoColor=white" alt="Ollama planned">
-</p>
-
-<p align="center">
-  <sub><b>DevOps & Quality</b></sub><br>
-  <img src="https://img.shields.io/badge/License-MIT-yellow" alt="License MIT">
-  <img src="https://img.shields.io/badge/Docker%20Compose-local-2496ED?logo=docker&logoColor=white" alt="Docker Compose local">
-  <img src="https://img.shields.io/badge/Prometheus-metrics-E6522C?logo=prometheus&logoColor=white" alt="Prometheus metrics">
-  <img src="https://img.shields.io/badge/Grafana-dashboards-F46800?logo=grafana&logoColor=white" alt="Grafana dashboards">
-  <img src="https://img.shields.io/badge/Ruff-lint-D7FF64?logo=ruff&logoColor=black" alt="Ruff lint">
-  <img src="https://img.shields.io/badge/mypy-strict-2A6DB2?logo=python&logoColor=white" alt="mypy strict">
-  <img src="https://img.shields.io/badge/pytest-tests-0A9EDC?logo=pytest&logoColor=white" alt="pytest tests">
-</p>
+- **Đặt vé an toàn khi nhiều người cùng chọn ghế**: giữ ghế có hạn, ràng buộc duy nhất theo suất và ghế, không bán trùng.
+- **Thanh toán VNPay và MoMo** với return URL, IPN và thanh toán lại.
+- **Phân quyền theo role và chi nhánh**: Manager chỉ thấy dữ liệu rạp được gán; JWT trong cookie, CSRF, OAuth2 Google / Facebook.
+- **Vận hành**: Docker Compose, health check, Prometheus và Grafana dashboard.
+- **Data & AI**: pipeline xử lý 60.000 mẫu function calling (xLAM) với quality rules, EDA và DVC; catalogue 17 tool cho hai agent Qwen3.5.
 
 ## Giới thiệu
 
