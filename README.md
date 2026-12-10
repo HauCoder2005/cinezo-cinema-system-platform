@@ -12,15 +12,15 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Development-2D9CDB?style=for-the-badge" alt="Status Development">
-  <img src="https://img.shields.io/badge/Backend-Spring%20Boot%203.5-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Backend Spring Boot 3.5">
-  <img src="https://img.shields.io/badge/Frontend-Next.js%2016-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Frontend Next.js 16">
-  <img src="https://img.shields.io/badge/Database-PostgreSQL%2016-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="Database PostgreSQL 16">
-  <br>
-  <img src="https://img.shields.io/badge/Java-25-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 25">
-  <img src="https://img.shields.io/badge/Data-Python%20%7C%20DVC-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Data Python, DVC">
-  <img src="https://img.shields.io/badge/AI-Qwen3.5%20Agents-615CED?style=for-the-badge&logo=alibabacloud&logoColor=white" alt="AI Qwen3.5 Agents">
-  <img src="https://img.shields.io/badge/DevOps-Docker%20%7C%20Grafana-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="DevOps Docker, Grafana">
+  <img src="https://img.shields.io/badge/Status-Development-2D9CDB?style=flat-square" height="24" alt="Status Development">&nbsp;
+  <img src="https://img.shields.io/badge/Backend-Spring%20Boot%203.5-6DB33F?style=flat-square&logo=springboot&logoColor=white" height="24" alt="Backend Spring Boot 3.5">&nbsp;
+  <img src="https://img.shields.io/badge/Frontend-Next.js%2016-000000?style=flat-square&logo=nextdotjs&logoColor=white" height="24" alt="Frontend Next.js 16">&nbsp;
+  <img src="https://img.shields.io/badge/Database-PostgreSQL%2016-4169E1?style=flat-square&logo=postgresql&logoColor=white" height="24" alt="Database PostgreSQL 16">&nbsp;
+  <br><br>
+  <img src="https://img.shields.io/badge/Java-25-ED8B00?style=flat-square&logo=openjdk&logoColor=white" height="24" alt="Java 25">&nbsp;
+  <img src="https://img.shields.io/badge/Data-Python%20%7C%20DVC-3776AB?style=flat-square&logo=python&logoColor=white" height="24" alt="Data Python, DVC">&nbsp;
+  <img src="https://img.shields.io/badge/AI-Qwen3.5%20Agents-615CED?style=flat-square&logo=alibabacloud&logoColor=white" height="24" alt="AI Qwen3.5 Agents">&nbsp;
+  <img src="https://img.shields.io/badge/DevOps-Docker%20%7C%20Grafana-2496ED?style=flat-square&logo=docker&logoColor=white" height="24" alt="DevOps Docker, Grafana">&nbsp;
 </p>
 
 ### Điểm nổi bật
