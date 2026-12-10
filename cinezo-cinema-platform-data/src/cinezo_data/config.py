@@ -1,5 +1,6 @@
 """Settings object: mọi đường dẫn, seed, ngưỡng và token budget đọc từ môi trường."""
 
+from datetime import date
 from pathlib import Path
 
 from pydantic import Field
@@ -31,9 +32,12 @@ class Settings(BaseSettings):
 
     # Tái lập
     seed: int = 42
+    reference_date: date = date(2026, 12, 10)
+    max_variants_per_scenario: int = Field(default=30, ge=3)
+    near_duplicate_threshold: float = Field(default=0.9, gt=0, le=1)
 
     # Chia tập (tỷ lệ áp dụng SAU khi đã tách benchmark)
-    benchmark_fraction: float = Field(default=0.1, gt=0, lt=1)
+    benchmark_fraction: float = Field(default=0.25, gt=0, lt=1)
     train_ratio: float = Field(default=0.8, gt=0, lt=1)
     validation_ratio: float = Field(default=0.1, gt=0, lt=1)
     test_ratio: float = Field(default=0.1, gt=0, lt=1)

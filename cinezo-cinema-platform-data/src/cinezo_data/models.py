@@ -27,6 +27,7 @@ class Agent(StrEnum):
 class DataOrigin(StrEnum):
     XLAM = "XLAM"
     XLAM_LOWER = "xlam"
+    CINEZO_SCENARIO = "cinezo_scenario"
     HUMAN = "HUMAN"
     SYNTHETIC = "SYNTHETIC"
     LLM_GENERATED_VERIFIED = "LLM_GENERATED_VERIFIED"
@@ -42,6 +43,7 @@ class Split(StrEnum):
 class Role(StrEnum):
     ANONYMOUS = "ANONYMOUS"
     CUSTOMER = "CUSTOMER"
+    CLIENT = "CLIENT"
     STAFF = "STAFF"
     MANAGER = "MANAGER"
     ADMIN = "ADMIN"
@@ -182,7 +184,7 @@ class SourceRef(_Frozen):
 class Sample(_Frozen):
     """Một mẫu function calling chuẩn hóa."""
 
-    schema_version: Literal["1.1.0"] = SCHEMA_VERSION
+    schema_version: Literal["1.1.0", "1.2.0"] = SCHEMA_VERSION
     sample_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,127}$")
     scenario_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,127}$")
     agent: Agent
@@ -200,3 +202,8 @@ class Sample(_Frozen):
     alternative_calls: tuple[tuple[ToolCall, ...], ...] = ()
     authorization_context: AuthorizationContext | None = None
     source: SourceRef | None = None
+    difficulty: Literal["easy", "medium", "hard"] | None = None
+    expected_behavior: Literal["tool_calls", "clarify", "refuse", "policy_answer"] | None = None
+    expected_reply_intent: str | None = None
+    ordered: bool | None = None
+    forbidden_tools: tuple[str, ...] | None = None

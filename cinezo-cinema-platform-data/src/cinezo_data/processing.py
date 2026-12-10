@@ -192,7 +192,15 @@ def process_xlam(settings: Settings, categorizer: FunctionCategorizer | None = N
                     counts["error"] += 1
                 payload = {
                     "id": row_id,
-                    "payload": sample.model_dump_json(),
+                    "payload": sample.model_dump_json(
+                        exclude={
+                            "difficulty",
+                            "expected_behavior",
+                            "expected_reply_intent",
+                            "ordered",
+                            "forbidden_tools",
+                        }
+                    ),
                     "feature": feature.model_dump_json(),
                     "rules": json.dumps(errors),
                     "category": category,

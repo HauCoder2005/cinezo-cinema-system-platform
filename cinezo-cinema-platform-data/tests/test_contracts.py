@@ -23,7 +23,7 @@ def _load_yaml(path: Path) -> Any:
 def test_sample_schema_version_matches_package() -> None:
     schema = json.loads((CONTRACTS / "sample.schema.json").read_text(encoding="utf-8"))
     assert schema["x-schema-version"] == SCHEMA_VERSION
-    assert schema["properties"]["schema_version"]["const"] == SCHEMA_VERSION
+    assert SCHEMA_VERSION in schema["properties"]["schema_version"]["enum"]
 
 
 def test_sample_model_fields_match_schema_properties() -> None:

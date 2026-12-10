@@ -66,6 +66,7 @@ class XlamAdapter:
                 warnings.extend(current_warnings)
             sample = Sample.model_validate(
                 dict(
+                    schema_version="1.1.0",
                     sample_id=f"xlam.{record['id']}",
                     scenario_id=f"xlam.{record['id']}",
                     agent="generic",
