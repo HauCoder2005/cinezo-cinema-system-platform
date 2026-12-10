@@ -65,6 +65,10 @@ class BackendEndpoint(_Frozen):
     notes: str | None = None
 
 
+# PostgreSQL Flyway V1__baseline_schema.sql seeds these names in the role table.
+BACKEND_ROLES = frozenset({"ADMIN", "CLIENT", "STAFF", "MANAGER"})
+
+
 class ToolSpec(_Frozen):
     """Một tool trong catalogue Cinezo, có metadata định tuyến và phân quyền."""
 
@@ -100,7 +104,7 @@ class ToolSpec(_Frozen):
     def valid_roles(cls, roles: list[str]) -> list[str]:
         # Chỉ authority thật của SecurityConfig. Cả hai agent yêu cầu đăng nhập (ADR 0005), nên
         # ANONYMOUS chỉ xuất hiện trong authorization_context của mẫu security, không trong catalogue.
-        if not roles or set(roles) - {"CUSTOMER", "STAFF", "MANAGER", "ADMIN"}:
+        if not roles or set(roles) - BACKEND_ROLES:
             raise ValueError("allowed_roles must use known SecurityConfig roles; agents require sign-in")
         if len(roles) != len(set(roles)):
             raise ValueError("allowed_roles must not repeat")

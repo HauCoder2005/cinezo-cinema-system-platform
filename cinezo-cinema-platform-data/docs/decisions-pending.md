@@ -4,7 +4,7 @@ Các quyết định đã duyệt nằm trong ADR:
 
 | Chủ đề | ADR |
 |---|---|
-| Assistant chỉ cho người đã đăng nhập, 9 tool customer `[CUSTOMER]`, `calculate_booking_price` dùng route sẵn có, hạn mức endpoint chat, branch scope | [ADR 0005](adr/0005-tool-authorization.md) |
+| Assistant chỉ cho người đã đăng nhập, 9 tool customer `[CLIENT]`, `calculate_booking_price` dùng route sẵn có, hạn mức endpoint chat, branch scope | [ADR 0005](adr/0005-tool-authorization.md) |
 | Trending (PAID, trượt 7×24h `Asia/Ho_Chi_Minh`, loại vé hoàn/hủy, hòa theo `movie_id`), occupancy (Σ PAID / Σ sức chứa), nguồn và `enum` của `search_policy` | [ADR 0006](adr/0006-business-metric-definitions.md) |
 | `XlamTool` + `Sample.xlam_tools` | [ADR 0004](adr/0004-xlam-type-mapping.md) |
 | Tokenizer đầy đủ bắt buộc, `stringified_default`, mẫu gán nhãn bộ phân loại | [ADR 0007](adr/0007-xlam-quality-and-mix-selection.md) |

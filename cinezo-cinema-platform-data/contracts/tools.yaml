@@ -59,7 +59,7 @@ tools:
     exists: true
   status: available
   allowed_roles:
-  - CUSTOMER
+  - CLIENT
   read_only: true
   distractor_group:
   - get_trending_movies
@@ -87,7 +87,7 @@ tools:
     exists: true
   status: available
   allowed_roles:
-  - CUSTOMER
+  - CLIENT
   read_only: true
   distractor_group:
   - search_movies
@@ -116,7 +116,7 @@ tools:
     exists: false
   status: new_endpoint
   allowed_roles:
-  - CUSTOMER
+  - CLIENT
   read_only: true
   distractor_group:
   - search_movies
@@ -155,7 +155,7 @@ tools:
     exists: true
   status: available
   allowed_roles:
-  - CUSTOMER
+  - CLIENT
   read_only: true
   distractor_group:
   - search_showtimes
@@ -191,7 +191,7 @@ tools:
     exists: true
   status: available
   allowed_roles:
-  - CUSTOMER
+  - CLIENT
   read_only: true
   distractor_group:
   - get_available_seats
@@ -219,7 +219,7 @@ tools:
     exists: true
   status: available
   allowed_roles:
-  - CUSTOMER
+  - CLIENT
   read_only: true
   distractor_group:
   - search_showtimes
@@ -296,7 +296,7 @@ tools:
       voucher). It does not hold seats or create a booking.
   status: available
   allowed_roles:
-  - CUSTOMER
+  - CLIENT
   read_only: true
   distractor_group:
   - get_available_seats
@@ -333,7 +333,7 @@ tools:
     exists: false
   status: new_endpoint
   allowed_roles:
-  - CUSTOMER
+  - CLIENT
   read_only: true
   distractor_group:
   - get_movie_details
@@ -370,7 +370,7 @@ tools:
     exists: false
   status: new_endpoint
   allowed_roles:
-  - CUSTOMER
+  - CLIENT
   read_only: true
   distractor_group:
   - search_movies

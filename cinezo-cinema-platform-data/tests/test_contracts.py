@@ -97,7 +97,7 @@ def test_tool_requires_allowed_roles_and_read_only() -> None:
     payload["allowed_roles"] = []
     with pytest.raises(ValidationError):
         ToolSpec.model_validate(payload)
-    payload["allowed_roles"] = ["CUSTOMER"]
+    payload["allowed_roles"] = ["CLIENT"]
     payload["read_only"] = False
     with pytest.raises(ValidationError):
         ToolSpec.model_validate(payload)
@@ -130,10 +130,19 @@ def _catalogue() -> ToolCatalogue:
 
 
 def test_assistant_requires_sign_in_for_every_customer_tool() -> None:
-    """ADR 0005: Cinezo Assistant chỉ dành cho người đã đăng nhập; 9 tool customer chỉ có CUSTOMER."""
+    """ADR 0005: Cinezo Assistant chỉ dành cho người đã đăng nhập; 9 tool customer chỉ có CLIENT."""
     customer = {tool.name: tool.allowed_roles for tool in _catalogue().tools if tool.agent == "customer"}
     assert set(customer) == CUSTOMER_TOOLS
-    assert all(roles == ["CUSTOMER"] for roles in customer.values()), customer
+    assert all(roles == ["CLIENT"] for roles in customer.values()), customer
+
+
+def test_catalogue_roles_match_backend() -> None:
+    # Role names seeded by PostgreSQL migration V1__baseline_schema.sql.
+    backend_roles = {"ADMIN", "CLIENT", "STAFF", "MANAGER"}
+    for tool in _catalogue().tools:
+        assert set(tool.allowed_roles) <= backend_roles
+        if tool.agent == "business":
+            assert set(tool.allowed_roles) == {"ADMIN", "MANAGER"}
 
 
 def test_calculate_booking_price_uses_existing_authenticated_route() -> None:
@@ -154,7 +163,7 @@ def test_search_policy_topic_is_closed_enum() -> None:
 
 
 def test_catalogue_rejects_anonymous_duplicate_and_unknown_roles() -> None:
-    for roles in (["ANONYMOUS", "CUSTOMER"], ["CUSTOMER", "CUSTOMER"], ["GUEST"]):
+    for roles in (["ANONYMOUS", "CLIENT"], ["CLIENT", "CLIENT"], ["GUEST"], ["CUSTOMER"]):
         payload = _tool_payload()
         payload["allowed_roles"] = roles
         with pytest.raises(ValidationError):
