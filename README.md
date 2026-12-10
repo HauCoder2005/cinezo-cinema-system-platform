@@ -54,6 +54,7 @@
 
 <p align="center">
   <sub><b>DevOps & Quality</b></sub><br>
+  <img src="https://img.shields.io/badge/License-MIT-yellow" alt="License MIT">
   <img src="https://img.shields.io/badge/Docker%20Compose-local-2496ED?logo=docker&logoColor=white" alt="Docker Compose local">
   <img src="https://img.shields.io/badge/Prometheus-metrics-E6522C?logo=prometheus&logoColor=white" alt="Prometheus metrics">
   <img src="https://img.shields.io/badge/Grafana-dashboards-F46800?logo=grafana&logoColor=white" alt="Grafana dashboards">
@@ -435,4 +436,6 @@ Cinezo được phát triển tiếp từ đồ án nhóm *Cinema Booking System
 
 ## License
 
-Repository chưa có file license.
+Phát hành theo giấy phép [MIT](LICENSE) © 2026 Huỳnh Hậu.
+
+Thư viện bên thứ ba và dataset `Salesforce/xlam-function-calling-60k` (CC BY 4.0) giữ giấy phép riêng của chúng. Brand kit Cinezo (logo, mascot Zobot) trong `images/cinezo-brand-kit/` dùng để nhận diện dự án.
