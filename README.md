@@ -12,13 +12,54 @@
 </p>
 
 <p align="center">
+  <sub><b>Core Platform</b></sub><br>
   <img src="https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white" alt="Java 25">
   <img src="https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 3.5.16">
+  <img src="https://img.shields.io/badge/Spring%20Security-JWT-6DB33F?logo=springsecurity&logoColor=white" alt="Spring Security JWT">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
+  <img src="https://img.shields.io/badge/Flyway-migration-CC0200?logo=flyway&logoColor=white" alt="Flyway migration">
+  <img src="https://img.shields.io/badge/Swagger-OpenAPI-85EA2D?logo=swagger&logoColor=black" alt="Swagger OpenAPI">
+  <img src="https://img.shields.io/badge/Maven-wrapper-C71A36?logo=apachemaven&logoColor=white" alt="Maven wrapper">
+</p>
+
+<p align="center">
+  <sub><b>Frontend</b></sub><br>
   <img src="https://img.shields.io/badge/Next.js-16.2-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16.2">
   <img src="https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black" alt="React 19.2">
-  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
-  <img src="https://img.shields.io/badge/Docker%20Compose-local-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
+  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5.9">
+  <img src="https://img.shields.io/badge/MUI-7-007FFF?logo=mui&logoColor=white" alt="MUI 7">
+  <img src="https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
+  <img src="https://img.shields.io/badge/Redux%20Toolkit-2-764ABC?logo=redux&logoColor=white" alt="Redux Toolkit 2">
+  <img src="https://img.shields.io/badge/TanStack%20Query-5-FF4154?logo=reactquery&logoColor=white" alt="TanStack Query 5">
+</p>
+
+<p align="center">
+  <sub><b>Data Engineering</b></sub><br>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/uv-package%20manager-DE5FE9?logo=uv&logoColor=white" alt="uv package manager">
+  <img src="https://img.shields.io/badge/Pandas-EDA-150458?logo=pandas&logoColor=white" alt="Pandas EDA">
+  <img src="https://img.shields.io/badge/Apache%20Parquet-storage-50ABF1?logo=apacheparquet&logoColor=white" alt="Apache Parquet storage">
+  <img src="https://img.shields.io/badge/DVC-dataset%20versioning-13ADC7?logo=dvc&logoColor=white" alt="DVC dataset versioning">
+  <img src="https://img.shields.io/badge/Pydantic-contracts-E92063?logo=pydantic&logoColor=white" alt="Pydantic contracts">
+  <img src="https://img.shields.io/badge/Jupyter-papermill-F37626?logo=jupyter&logoColor=white" alt="Jupyter papermill">
+</p>
+
+<p align="center">
+  <sub><b>AI / LLM</b></sub><br>
+  <img src="https://img.shields.io/badge/Qwen-3.5%20function%20calling-615CED?logo=alibabacloud&logoColor=white" alt="Qwen 3.5 function calling">
+  <img src="https://img.shields.io/badge/Hugging%20Face-datasets%20%7C%20tokenizer-FFD21E?logo=huggingface&logoColor=black" alt="Hugging Face datasets | tokenizer">
+  <img src="https://img.shields.io/badge/xLAM-60k%20dataset-00A1E0?logo=salesforce&logoColor=white" alt="xLAM 60k dataset">
+  <img src="https://img.shields.io/badge/Ollama-planned-000000?logo=ollama&logoColor=white" alt="Ollama planned">
+</p>
+
+<p align="center">
+  <sub><b>DevOps & Quality</b></sub><br>
+  <img src="https://img.shields.io/badge/Docker%20Compose-local-2496ED?logo=docker&logoColor=white" alt="Docker Compose local">
+  <img src="https://img.shields.io/badge/Prometheus-metrics-E6522C?logo=prometheus&logoColor=white" alt="Prometheus metrics">
+  <img src="https://img.shields.io/badge/Grafana-dashboards-F46800?logo=grafana&logoColor=white" alt="Grafana dashboards">
+  <img src="https://img.shields.io/badge/Ruff-lint-D7FF64?logo=ruff&logoColor=black" alt="Ruff lint">
+  <img src="https://img.shields.io/badge/mypy-strict-2A6DB2?logo=python&logoColor=white" alt="mypy strict">
+  <img src="https://img.shields.io/badge/pytest-tests-0A9EDC?logo=pytest&logoColor=white" alt="pytest tests">
 </p>
 
 ## Giới thiệu
@@ -224,11 +265,30 @@ Prometheus scrape, Grafana query Prometheus, k6 cho kiểm thử tải. Kết qu
 
 </details>
 
+## Data Engineering trong Cinezo
+
+<img src="images/architecture/09-data-pipeline.png" alt="Data Engineering Pipeline" width="100%">
+
+Module [`cinezo-cinema-platform-data/`](cinezo-cinema-platform-data/) xây pipeline dữ liệu cho AI theo các bước:
+
+| Bước | Việc làm | Kết quả hiện tại |
+|---|---|---|
+| Ingest | Tải `Salesforce/xlam-function-calling-60k`, cache Parquet, ghim revision | 60.000 bản ghi, 28,6 MiB |
+| Adapter | Chuyển kiểu Python của xLAM sang JSON Schema chuẩn cho Qwen (List, Tuple, Union, set…) | 30 kiểu tham số được ánh xạ, không đoán kiểu lạ |
+| Quality rules | Specification pattern: thiếu tham số bắt buộc, sai kiểu, trùng query, vượt token budget, tham số nhạy cảm | Lỗi → quarantine, cảnh báo → metadata |
+| EDA | 3 notebook (papermill), 15 biểu đồ, so sánh tool Cinezo với phân bố xLAM | [`eda_summary.md`](cinezo-cinema-platform-data/reports/eda_summary.md) |
+| Versioning | DVC cho raw và processed, manifest + SHA-256 cho release | Dữ liệu không vào Git |
+
+<img src="images/architecture/10-dataset-engineering.png" alt="Dataset Engineering" width="100%">
+
 ## AI trong Cinezo
 
 <img src="images/cinezo-brand-kit/mascot/zobot-think.png" alt="Zobot" width="96" align="right">
 
 Cinezo thiết kế hai agent dùng chung **Qwen3.5 tự host** qua function calling:
+
+<img src="images/architecture/12-dual-agent.png" alt="Dual Agent Architecture" width="100%">
+
 
 - **Cinezo Assistant**: chỉ dành cho khách hàng **đã đăng nhập**, chỉ đọc. Ví dụ: tìm phim, suất chiếu, ghế trống, tính giá, xem vé của mình, tra cứu chính sách.
 - **Business Copilot**: dành cho Manager / Admin, giới hạn theo **branch scope**. Ví dụ: báo cáo doanh thu, so sánh kỳ, hiệu quả phim và chi nhánh, tỷ lệ lấp đầy, dự báo.
