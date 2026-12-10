@@ -3,6 +3,7 @@
 import argparse
 import json
 from itertools import islice
+from os.path import relpath
 
 import pyarrow as pa  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
@@ -23,7 +24,7 @@ from cinezo_data.sources import CachedSource, HuggingFaceSource, LocalSource
 
 
 def download() -> None:
-    """Ghim revision Hub, tải Parquet và ghi mô tả schema thực tế."""
+    """Ghim revision Hub, tải Parquet và in mô tả schema thực tế."""
     settings = Settings()
     path = settings.raw_dir / "xlam" / "xlam.parquet"
     metadata = pq.read_metadata(path).metadata or {} if path.is_file() else {}
@@ -77,18 +78,14 @@ def download() -> None:
         "# Schema thực tế của xLAM\n\n"
         f"- Nguồn: `{source.name}`\n"
         f"- Revision: `{source.revision}`\n"
-        f"- Cache: `{path.relative_to(MODULE_ROOT)}`\n"
+        f"- Cache: `{relpath(path, MODULE_ROOT)}`\n"
         f"- Số dòng: **{row_count:,}**\n"
         f"- Dung lượng Parquet: **{path.stat().st_size:,} bytes**\n\n"
         "## Arrow schema\n\n```text\n"
         f"{schema_text}\n```\n\n## Đối chiếu kỳ vọng\n\n"
         f"{comparison}\n\n## Ba mẫu đầu\n\n```json\n{samples_json}\n```\n"
     )
-    (MODULE_ROOT / "docs" / "xlam-schema.md").write_text(report, encoding="utf-8")
-    print(f"Schema:\n{schema_text}")
-    print(f"Rows: {row_count:,}; Parquet bytes: {path.stat().st_size:,}; cache: {path}")
-    print(f"Expected fields: {comparison}")
-    print(f"First 3 samples:\n{samples_json}")
+    print(report, end="")
 
 
 LABELING_CSV = MODULE_ROOT / "reports" / "labeling" / "function_category_sample.csv"
