@@ -96,3 +96,55 @@ Thumbs.db
 # Dependency Analysis
 #################################################
 dep-tree.txt
+
+#################################################
+# Secrets / Credentials
+#################################################
+**/.env.*
+!**/.env.example
+cookies.txt
+**/cookies.txt
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+**/credentials*.json
+**/service-account*.json
+
+#################################################
+# Next.js build info
+#################################################
+*.tsbuildinfo
+**/coverage/
+.vercel/
+
+#################################################
+# Python
+#################################################
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+**/*.egg-info/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.coverage
+**/htmlcov/
+**/.ipynb_checkpoints/
+
+#################################################
+# Data / ML (dữ liệu do DVC quản lý, không vào git)
+#################################################
+*.parquet
+**/mlruns/
+*.safetensors
+*.gguf
+*.onnx
+*.ckpt
+
+#################################################
+# AI agent local settings
+#################################################
+**/.claude/settings.local.json
