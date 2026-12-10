@@ -12,11 +12,15 @@
 </p>
 
 <p align="center">
-  <img src="https://skillicons.dev/icons?i=java,spring,postgres,nextjs,react,ts,python,docker,prometheus,grafana" alt="Java, Spring Boot, PostgreSQL, Next.js, React, TypeScript, Python, Docker, Prometheus, Grafana">
-</p>
-
-<p align="center">
-  <b>Spring Boot · Next.js · PostgreSQL · Data pipeline Python · AI agent Qwen3.5 (function calling)</b>
+  <img src="https://img.shields.io/badge/Status-Development-2D9CDB?style=for-the-badge" alt="Status Development">
+  <img src="https://img.shields.io/badge/Backend-Spring%20Boot%203.5-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Backend Spring Boot 3.5">
+  <img src="https://img.shields.io/badge/Frontend-Next.js%2016-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Frontend Next.js 16">
+  <img src="https://img.shields.io/badge/Database-PostgreSQL%2016-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="Database PostgreSQL 16">
+  <br>
+  <img src="https://img.shields.io/badge/Java-25-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 25">
+  <img src="https://img.shields.io/badge/Data-Python%20%7C%20DVC-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Data Python, DVC">
+  <img src="https://img.shields.io/badge/AI-Qwen3.5%20Agents-615CED?style=for-the-badge&logo=alibabacloud&logoColor=white" alt="AI Qwen3.5 Agents">
+  <img src="https://img.shields.io/badge/DevOps-Docker%20%7C%20Grafana-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="DevOps Docker, Grafana">
 </p>
 
 ### Điểm nổi bật
