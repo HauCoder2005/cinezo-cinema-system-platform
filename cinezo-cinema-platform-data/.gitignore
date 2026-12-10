@@ -1,0 +1,21 @@
+# Python / công cụ
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Bí mật
+.env
+
+# Dataset do DVC quản lý: chỉ commit file .dvc và .gitkeep giữ cấu trúc thư mục
+/datasets/**
+!/datasets/**/
+!/datasets/**/*.dvc
+!/datasets/**/.gitkeep
+
+# DVC (khi đã dvc init)
+/.dvc/cache/
+/.dvc/tmp/

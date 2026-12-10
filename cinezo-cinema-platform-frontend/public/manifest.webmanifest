@@ -1,0 +1,26 @@
+{
+  "name": "Cinezo Cinema",
+  "short_name": "Cinezo",
+  "description": "Hệ thống rạp chiếu phim & đặt vé trực tuyến Cinezo",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0E14",
+  "theme_color": "#FF4D5E",
+  "icons": [
+    {
+      "src": "/logo/cinezo-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/logo/cinezo-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo/cinezo-icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}

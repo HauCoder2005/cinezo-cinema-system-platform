@@ -1,0 +1,20 @@
+# Kịch bản ví dụ. ScenarioAdapter sẽ nhân templates × slots thành nhiều Sample
+# cùng scenario_id; mọi biến thể của một kịch bản luôn nằm chung một split.
+scenario_id: customer.movie_search.now_showing_by_genre
+agent: customer
+category: movie_search
+language: vi
+data_origin: HUMAN
+authorization_context:
+  role: CUSTOMER
+tools: [search_movies]
+templates:
+  - "Tối nay có phim {genre_vi} nào đang chiếu không?"
+  - "Cho mình xem danh sách phim {genre_vi} đang chiếu."
+slots:
+  genre_vi:
+    - { text: "hành động", value: ACTION }
+    - { text: "kinh dị", value: HORROR }
+# Để trống ở giai đoạn khung. Khi điền: danh sách {name, arguments},
+# arguments có thể tham chiếu slot, ví dụ genre: "{genre_vi.value}".
+expected_calls: []

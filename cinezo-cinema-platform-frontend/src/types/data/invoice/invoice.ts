@@ -1,0 +1,69 @@
+import { IResponse } from "@/types/core/api";
+import { Model } from "@/types/core/model";
+import { ObjectsFactory } from "@/types/core/objectFactory";
+import type { IInvoiceItem } from "./type";
+
+export const paymentStatus = {
+  PAID: "PAID",
+  PENDING: "PENDING",
+  CANCELLED: "CANCELLED",
+  FAILED: "FAILED",
+} as const;
+export const colorPaymentStatus = {
+  PAID: "#01BF5D",
+  PENDING: "#FFC107",
+  CANCELLED: "#FF0000",
+  FAILED: "#FF0000",
+} as const;
+
+const modelConfig = {
+  path: "/admin/invoices",
+  modal: "InvoiceList",
+};
+export class Invoice extends Model {
+  static queryKeys = {
+    paginate: "INVOICES_PAGINATE_QUERY",
+    detail: "INVOICES_DETAIL_QUERY",
+  };
+  static objects = ObjectsFactory.factory<IInvoiceItem>(
+    modelConfig,
+    this.queryKeys,
+  );
+  static getInvoices(params: { cinemaId?: number | null; limit?: number; offset?: number; search?: string; page?: number; perPage?: number } = {}) {
+    const limit = params.limit ?? params.perPage ?? 10;
+    const offset = params.offset ?? ((params.page ? params.page - 1 : 0) * limit);
+    const cinemaId = params.cinemaId ?? null;
+    const search = params.search ?? "";
+
+    return {
+      queryKey: [this.queryKeys.paginate, cinemaId, limit, offset, search],
+      queryFn: async () => {
+        const res = await this.api.get<any>({
+          url: "/admin/invoices",
+          params: {
+            ...(cinemaId !== null ? { cinemaId } : {}),
+            limit,
+            offset,
+            ...(search ? { search } : {}),
+          },
+        });
+        const raw = res.data;
+        const data = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
+        const total = raw?.meta?.total ?? raw?.total ?? data.length;
+        return { message: "Success", data, meta: { total, perPage: limit, page: Math.floor(offset / limit) + 1 } };
+      },
+    };
+  }
+
+  static getInvoiceDetail(bookingCode: string) {
+    return {
+      queryKey: [this.queryKeys.detail, bookingCode],
+      queryFn: () => {
+        return this.api.get<IResponse<IInvoiceItem>>({
+          url: `/admin/invoices/${bookingCode}`,
+        });
+      },
+    };
+  }
+}
+Invoice.setup(modelConfig);

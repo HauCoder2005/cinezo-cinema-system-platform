@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Cinezo
+    orgId: 1
+    folder: Cinezo
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards

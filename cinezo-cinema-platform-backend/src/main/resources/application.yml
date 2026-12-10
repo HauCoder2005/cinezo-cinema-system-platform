@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: cinezo-backend
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 12MB
+  datasource:
+    # Use a PostgreSQL JDBC URL with the postgres profile; repository SQL still needs migration.
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  sql:
+    init:
+      mode: never
+  flyway:
+    enabled: false
+
+server:
+  port: ${SERVER_PORT:8080}
+  tomcat:
+    max-part-count: 50
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+springdoc:
+  api-docs:
+    path: /api/v2/cinezo/openapi
+  swagger-ui:
+    path: /api/v2/cinezo/swagger
+
+jwt:
+  secret: ${JWT_SECRET}
+  access:
+    expiration: ${JWT_ACCESS_EXPIRATION:900000}
+  refresh:
+    expiration: ${JWT_REFRESH_EXPIRATION:604800000}
+
+vnpay:
+  tmnCode: ${VNPAY_TMN_CODE}
+  hashSecret: ${VNPAY_HASH_SECRET}
+  payUrl: ${VNPAY_PAY_URL}
+  returnUrl: ${VNPAY_RETURN_URL}
+
+momo:
+  partner-code: ${MOMO_PARTNER_CODE:}
+  access-key: ${MOMO_ACCESS_KEY:}
+  secret-key: ${MOMO_SECRET_KEY:}
+  endpoint: ${MOMO_ENDPOINT:}
+  return-url: ${MOMO_RETURN_URL:}
+  ipn-url: ${MOMO_IPN_URL:}
+
+resend:
+  api:
+    key: ${RESEND_API_KEY:}
+  email:
+    from: ${RESEND_EMAIL_FROM:}
+
+app:
+  payment:
+    result-url: ${PAYMENT_RESULT_URL}
+  upload:
+    dir: ${APP_UPLOAD_DIR:${user.dir}/uploads}
+    public-prefix: ${APP_UPLOAD_PUBLIC_PREFIX:/media}
+  auth:
+    cookie:
+      access-name: ${APP_AUTH_COOKIE_ACCESS_NAME:access_token}
+      refresh-name: ${APP_AUTH_COOKIE_REFRESH_NAME:refresh_token}
+      access-path: ${APP_AUTH_COOKIE_ACCESS_PATH:/}
+      refresh-path: ${APP_AUTH_COOKIE_REFRESH_PATH:/api/auth}
+      secure: true
+      same-site: ${APP_AUTH_COOKIE_SAME_SITE:Lax}
+      domain: ${APP_AUTH_COOKIE_DOMAIN:}

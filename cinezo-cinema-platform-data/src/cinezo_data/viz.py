@@ -1,0 +1,102 @@
+"""Vẽ biểu đồ từ dữ liệu ĐÃ tính (``SampleFeatures``, ``RuleResult``). Không tính toán, không I/O.
+
+Thư viện vẽ được thêm ở giai đoạn EDA; ``Figure`` là giao diện tối thiểu để giữ type hint.
+"""
+
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any, Protocol, cast
+
+from cinezo_data.analysis import SampleFeatures
+from cinezo_data.quality import RuleResult
+
+
+class Figure(Protocol):
+    def savefig(self, fname: str | Path, /, **kwargs: Any) -> None: ...
+
+
+def plot_feature_distribution(features: Sequence[SampleFeatures], field: str) -> Figure:
+    """Histogram của một feature số, tách theo agent."""
+    values = [float(getattr(item, field)) for item in features]
+    return plot_histogram(values, title=f"Phân bố {field}", x_label=field, unit="mẫu")
+
+
+def plot_split_composition(counts: dict[str, dict[str, int]]) -> Figure:
+    """Số mẫu theo split × category."""
+    flattened = {
+        f"{split}: {category}": value
+        for split, categories in counts.items()
+        for category, value in categories.items()
+    }
+    return plot_bar(
+        flattened, title="Thành phần split theo category", x_label="Split / category", y_label="Số mẫu (mẫu)"
+    )
+
+
+def plot_rule_failures(results: Sequence[RuleResult]) -> Figure:
+    """Số mẫu không đạt theo từng quality rule."""
+    counts = Counter(result.rule for result in results if not result.passed)
+    return plot_bar(dict(counts), title="Vi phạm rule chất lượng", x_label="Rule", y_label="Số mẫu (mẫu)")
+
+
+def _plt() -> Any:
+    import importlib
+
+    return importlib.import_module("matplotlib.pyplot")
+
+
+def plot_histogram(values: Sequence[float], *, title: str, x_label: str, unit: str) -> Figure:
+    """Draw already computed numeric values without modifying them."""
+    plt = _plt()
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    ax.hist(values, bins=30, color="#146C94", edgecolor="white")
+    ax.set(title=title, xlabel=x_label, ylabel=f"Số lượng ({unit})")
+    fig.tight_layout()
+    return cast(Figure, fig)
+
+
+def plot_box(values: Sequence[float], *, title: str, y_label: str) -> Figure:
+    plt = _plt()
+    fig, ax = plt.subplots(figsize=(6, 4.5))
+    ax.boxplot(values, showfliers=True)
+    ax.set(title=title, ylabel=y_label, xticks=[1], xticklabels=["xLAM"])
+    fig.tight_layout()
+    return cast(Figure, fig)
+
+
+def plot_bar(values: Mapping[str, int | float], *, title: str, x_label: str, y_label: str) -> Figure:
+    plt = _plt()
+    if len(values) > 12 or any(len(label) > 16 for label in values):
+        fig, ax = plt.subplots(figsize=(12, max(5, len(values) * 0.38)))
+        ax.barh(list(values), list(values.values()), color="#146C94")
+        ax.invert_yaxis()
+        ax.set(title=title, xlabel=y_label, ylabel=x_label)
+    else:
+        fig, ax = plt.subplots(figsize=(max(8, len(values) * 0.55), 5))
+        ax.bar(list(values), list(values.values()), color="#146C94")
+        ax.set(title=title, xlabel=x_label, ylabel=y_label)
+        ax.tick_params(axis="x", labelrotation=45)
+    fig.tight_layout()
+    return cast(Figure, fig)
+
+
+def plot_heatmap(
+    matrix: Sequence[Sequence[float]],
+    x_labels: Sequence[str],
+    y_labels: Sequence[str],
+    *,
+    title: str,
+    color_label: str,
+    x_label: str = "Số lời gọi (lần)",
+    y_label: str = "Số tool khả dụng (tool)",
+) -> Figure:
+    plt = _plt()
+    fig, ax = plt.subplots(figsize=(8, 5))
+    image = ax.imshow(matrix, aspect="auto", cmap="Blues")
+    ax.set(title=title, xlabel=x_label, ylabel=y_label)
+    ax.set_xticks(range(len(x_labels)), labels=x_labels)
+    ax.set_yticks(range(len(y_labels)), labels=y_labels)
+    fig.colorbar(image, ax=ax, label=color_label)
+    fig.tight_layout()
+    return cast(Figure, fig)

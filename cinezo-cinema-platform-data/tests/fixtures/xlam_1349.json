@@ -1,0 +1,6 @@
+{
+  "id": 1349,
+  "query": "Calculate the derivative of the function f(x) = sin(x) at x = π/2.",
+  "tools": "[{\"name\": \"numerical_derivative\", \"description\": \"Estimates the derivative of a function at a given point using the central difference formula.\", \"parameters\": {\"function\": {\"description\": \"The function to calculate the derivative of.\", \"type\": \"Callable[[float], float]\"}, \"x\": {\"description\": \"The point at which to estimate the derivative.\", \"type\": \"float\"}}}]",
+  "answers": "[{\"name\": \"numerical_derivative\", \"arguments\": {\"function\": \"lambda x: math.sin(x)\", \"x\": \"math.pi / 2\"}}]"
+}

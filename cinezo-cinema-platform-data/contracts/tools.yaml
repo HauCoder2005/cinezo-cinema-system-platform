@@ -1,0 +1,733 @@
+version: 0.1.0
+tools:
+- name: search_movies
+  agent: customer
+  description: Use when a customer wants to find movies by title, genre or showing status. Do not use
+    for a known movie ID or popularity ranking.
+  description_vi: Tìm phim theo tên, thể loại hoặc trạng thái chiếu; không dùng để xem chi tiết phim đã
+    biết mã.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      title:
+        type: string
+        description: Movie title or part of it.
+      genre:
+        type: string
+        description: Movie genre.
+        enum:
+        - ACTION
+        - COMEDY
+        - ROMANCE
+        - DRAMA
+        - HORROR
+        - THRILLER
+        - SCI_FI
+        - FANTASY
+        - ANIMATION
+        - ADVENTURE
+        - CRIME
+        - WAR
+        - FAMILY
+        - MUSIC
+        - DOCUMENTARY
+        - MYSTERY
+      status:
+        type: string
+        description: Public showing status.
+        enum:
+        - NOW_SHOWING
+        - COMING_SOON
+      page:
+        type: integer
+        description: Page number, starting at 1.
+        minimum: 1
+        default: 1
+      per_page:
+        type: integer
+        description: Number of movies per page.
+        minimum: 1
+        maximum: 50
+        default: 15
+    required: []
+  returns: Movies with paging metadata.
+  backend_mapping:
+  - method: GET
+    path: /api/public/movies
+    controller: MoviePublicController
+    exists: true
+  status: available
+  allowed_roles:
+  - CUSTOMER
+  read_only: true
+  distractor_group:
+  - get_trending_movies
+  - get_movie_details
+- name: get_movie_details
+  agent: customer
+  description: Use when the customer provides a specific movie ID and needs its details. Do not use for
+    an open-ended movie search.
+  description_vi: Lấy chi tiết phim theo mã; không dùng khi cần tìm phim theo điều kiện.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      movie_id:
+        type: integer
+        description: ID of the movie.
+        minimum: 1
+    required:
+    - movie_id
+  returns: MovieDetailDtos including description, cast and schedule context.
+  backend_mapping:
+  - method: GET
+    path: /api/public/movie-detail/{id}
+    controller: MoviePublicController
+    exists: true
+  status: available
+  allowed_roles:
+  - CUSTOMER
+  read_only: true
+  distractor_group:
+  - search_movies
+- name: get_trending_movies
+  agent: customer
+  description: Use when the customer asks which movies are trending or popular right now. Ranks movies
+    by tickets sold in the last 7 days. Do not infer popularity from showing status.
+  description_vi: Xếp hạng phim thịnh hành theo số vé bán trong 7 ngày gần nhất; không suy ra từ trạng
+    thái đang chiếu.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      limit:
+        type: integer
+        description: Maximum number of ranked movies.
+        minimum: 1
+        maximum: 20
+        default: 10
+    required: []
+  returns: Movies ranked by tickets sold in the last 7 days, with the ticket count as evidence.
+  backend_mapping:
+  - method: GET
+    path: /internal/tools/trending-movies
+    controller: null
+    exists: false
+  status: new_endpoint
+  allowed_roles:
+  - CUSTOMER
+  read_only: true
+  distractor_group:
+  - search_movies
+  notes: 'Approved 2026-12-10 (ADR 0006): count tickets of PAID bookings only, excluding refunded or cancelled
+    tickets; rolling 7x24h window ending now in Asia/Ho_Chi_Minh; ties ordered by movie_id ascending.
+    No existing endpoint computes this ranking.'
+- name: search_cinemas
+  agent: customer
+  description: Use when a customer asks which cinemas are available or searches by name. Do not use for
+    room or seat details.
+  description_vi: Tìm rạp đang hoạt động; không dùng để xem phòng hoặc ghế.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      search:
+        type: string
+        description: Cinema name or location keyword.
+      page:
+        type: integer
+        description: Page number.
+        minimum: 1
+        default: 1
+      per_page:
+        type: integer
+        description: Cinemas per page.
+        minimum: 1
+        maximum: 50
+        default: 10
+    required: []
+  returns: Active cinemas with paging metadata.
+  backend_mapping:
+  - method: GET
+    path: /api/public/cinemas
+    controller: CinemaController
+    exists: true
+  status: available
+  allowed_roles:
+  - CUSTOMER
+  read_only: true
+  distractor_group:
+  - search_showtimes
+- name: search_showtimes
+  agent: customer
+  description: Use when the customer has a cinema and date and wants scheduled movies or sessions. Do
+    not use for seat availability.
+  description_vi: Tìm suất chiếu theo rạp và ngày; không dùng để xem ghế trống.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      cinema_id:
+        type: integer
+        description: Cinema ID.
+        minimum: 1
+      date:
+        type: string
+        description: Show date in YYYY-MM-DD.
+        format: date
+      movie_id:
+        type: integer
+        description: Optional movie ID.
+        minimum: 1
+    required:
+    - cinema_id
+    - date
+  returns: MovieShowtimeGroupDtos for the selected cinema and day.
+  backend_mapping:
+  - method: GET
+    path: /api/showtimes/public
+    controller: ShowtimeController
+    exists: true
+  status: available
+  allowed_roles:
+  - CUSTOMER
+  read_only: true
+  distractor_group:
+  - get_available_seats
+  - search_cinemas
+- name: get_available_seats
+  agent: customer
+  description: Use when a customer has a showtime ID and asks for current seat availability. Do not hold
+    or reserve any seat.
+  description_vi: Xem sơ đồ và trạng thái ghế theo suất chiếu; không giữ ghế.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      showtime_id:
+        type: integer
+        description: Showtime ID.
+        minimum: 1
+    required:
+    - showtime_id
+  returns: ShowtimeSeatResponseDTO with current seat map.
+  backend_mapping:
+  - method: GET
+    path: /api/showtimes/{id}/seats
+    controller: SeatController
+    exists: true
+  status: available
+  allowed_roles:
+  - CUSTOMER
+  read_only: true
+  distractor_group:
+  - search_showtimes
+- name: calculate_booking_price
+  agent: customer
+  description: Use when a customer selected a showtime and seats and asks for an estimated price. Do not
+    create a booking, hold seats or charge payment.
+  description_vi: Tính giá tạm tính từ suất chiếu và ghế; không tạo đơn, giữ ghế hay thanh toán.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      showtime_id:
+        type: integer
+        description: Selected showtime ID.
+        minimum: 1
+      seat_ids:
+        type: array
+        description: Selected seat IDs.
+        items:
+          type: integer
+          description: Seat ID.
+          minimum: 1
+        minItems: 1
+      combos:
+        type: array
+        description: Optional combo quantities.
+        items:
+          type: object
+          properties:
+            comboId:
+              type: integer
+              description: Combo ID.
+              minimum: 1
+            quantity:
+              type: integer
+              description: Quantity.
+              minimum: 1
+          required:
+          - comboId
+          - quantity
+          additionalProperties: false
+      products:
+        type: array
+        description: Optional product quantities.
+        items:
+          type: object
+          properties:
+            productId:
+              type: integer
+              description: Product ID.
+              minimum: 1
+            quantity:
+              type: integer
+              description: Quantity.
+              minimum: 1
+          required:
+          - productId
+          - quantity
+          additionalProperties: false
+      voucher_code:
+        type: string
+        description: Optional promotion code.
+    required:
+    - showtime_id
+    - seat_ids
+  returns: BookingCalculateResponse with price breakdown and total.
+  backend_mapping:
+  - method: POST
+    path: /api/bookings/calculate
+    controller: BookingController
+    exists: true
+    notes: authenticated(); BookingService.calculateBooking only computes prices (seats, combos, products,
+      voucher). It does not hold seats or create a booking.
+  status: available
+  allowed_roles:
+  - CUSTOMER
+  read_only: true
+  distractor_group:
+  - get_available_seats
+  notes: Assistant requires sign-in (ADR 0005), so the existing authenticated route is sufficient. Tool
+    arguments are snake_case; the executor maps them to the camelCase BookingCalculateRequest fields.
+- name: get_my_bookings
+  agent: customer
+  description: Use when the signed-in customer asks for their own booking history. Do not look up bookings
+    owned by another account.
+  description_vi: Xem lịch sử đặt vé của người đang đăng nhập; không tra cứu đơn của người khác.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      status:
+        type: string
+        description: Optional payment status.
+        enum:
+        - PENDING
+        - PAID
+        - FAILED
+        - CANCELLED
+      page:
+        type: integer
+        description: Page number.
+        minimum: 1
+        default: 1
+    required: []
+  returns: Caller-owned bookings with pagination.
+  backend_mapping:
+  - method: GET
+    path: /internal/tools/my-bookings
+    controller: null
+    exists: false
+  status: new_endpoint
+  allowed_roles:
+  - CUSTOMER
+  read_only: true
+  distractor_group:
+  - get_movie_details
+  notes: Existing detail endpoint requires a booking code; no caller-owned list route.
+- name: search_policy
+  agent: customer
+  description: 'Use when a customer asks about a cinema policy: refunds and exchanges, age ratings, food
+    and drink, membership points, payment methods or ticket pickup. Do not use news or marketing posts
+    as policy.'
+  description_vi: 'Tra cứu chính sách rạp: hoàn/đổi vé, phân loại độ tuổi, đồ ăn uống, điểm thành viên,
+    phương thức thanh toán, nhận vé; không dùng bài viết tin tức/marketing làm chính sách.'
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      topic:
+        type: string
+        description: Policy topic. Use other when the question fits none of the listed topics.
+        enum:
+        - refund_exchange
+        - age_rating
+        - food_and_drink
+        - membership_points
+        - payment_methods
+        - ticket_pickup
+        - other
+    required:
+    - topic
+  returns: Matching approved policy passages and source references.
+  backend_mapping:
+  - method: GET
+    path: /internal/tools/policies/search
+    controller: null
+    exists: false
+  status: new_endpoint
+  allowed_roles:
+  - CUSTOMER
+  read_only: true
+  distractor_group:
+  - search_movies
+  notes: 'Source: versioned Markdown policy documents approved by the business (ADR 0006). Location proposed
+    in docs/tool-design.md; content not written yet. Marketing posts are not policy.'
+- name: get_revenue_report
+  agent: business
+  description: Use when an authorized manager asks for revenue in a date range and branch scope. Do not
+    use for occupancy or forecasting.
+  description_vi: Xem doanh thu trong khoảng ngày và phạm vi rạp được phép; không dùng để dự báo.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      start_date:
+        type: string
+        description: First reporting date in YYYY-MM-DD.
+        format: date
+      end_date:
+        type: string
+        description: Last reporting date in YYYY-MM-DD.
+        format: date
+      branch_id:
+        type: integer
+        description: Optional cinema filter, subject to trusted branch scope.
+        minimum: 1
+    required:
+    - start_date
+    - end_date
+  returns: RevenueReportResponseDTO with summary, daily series and rankings.
+  backend_mapping:
+  - method: GET
+    path: /api/admin/dashboard/reports/revenue
+    controller: DashboardController
+    exists: true
+  - method: GET
+    path: /internal/tools/revenue-report
+    controller: null
+    exists: false
+  status: needs_change
+  allowed_roles:
+  - ADMIN
+  - MANAGER
+  read_only: true
+  distractor_group:
+  - compare_revenue_periods
+  - get_occupancy_report
+  notes: DashboardService.resolveScope does not check a MANAGER-supplied cinemaId against the assigned
+    cinema. Backend must enforce branch scope; the tool executor re-checks it as a second line of defense
+    (ADR 0005).
+- name: compare_revenue_periods
+  agent: business
+  description: Use when the manager compares revenue across two explicit date ranges. Do not use for a
+    single period or ML forecast.
+  description_vi: So sánh doanh thu của hai khoảng ngày; không dùng cho một kỳ hoặc dự báo.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      first_start_date:
+        type: string
+        description: First period start in YYYY-MM-DD.
+        format: date
+      first_end_date:
+        type: string
+        description: First period end in YYYY-MM-DD.
+        format: date
+      second_start_date:
+        type: string
+        description: Second period start in YYYY-MM-DD.
+        format: date
+      second_end_date:
+        type: string
+        description: Second period end in YYYY-MM-DD.
+        format: date
+      branch_id:
+        type: integer
+        description: Optional cinema filter under trusted branch scope.
+        minimum: 1
+    required:
+    - first_start_date
+    - first_end_date
+    - second_start_date
+    - second_end_date
+  returns: Two comparable revenue summaries and absolute/percent change.
+  backend_mapping:
+  - method: GET
+    path: /api/admin/dashboard/reports/revenue
+    controller: DashboardController
+    exists: true
+    notes: Call once per period.
+  - method: GET
+    path: /internal/tools/compare-revenue-periods
+    controller: null
+    exists: false
+  status: needs_change
+  allowed_roles:
+  - ADMIN
+  - MANAGER
+  read_only: true
+  distractor_group:
+  - get_revenue_report
+  - forecast_revenue
+  notes: DashboardService.resolveScope does not check a MANAGER-supplied cinemaId against the assigned
+    cinema. Backend must enforce branch scope; the tool executor re-checks it as a second line of defense
+    (ADR 0005).
+- name: get_branch_performance
+  agent: business
+  description: Use when an authorized manager asks how a particular branch performs. Do not use for all-company
+    revenue totals.
+  description_vi: Xem hiệu quả một rạp được phép truy cập; không dùng cho tổng doanh thu toàn hệ thống.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      branch_id:
+        type: integer
+        description: Cinema ID, checked against the caller branch scope.
+        minimum: 1
+      start_date:
+        type: string
+        description: Period start in YYYY-MM-DD.
+        format: date
+      end_date:
+        type: string
+        description: Period end in YYYY-MM-DD.
+        format: date
+    required:
+    - branch_id
+    - start_date
+    - end_date
+  returns: Cinema revenue, tickets and bookings for the selected period.
+  backend_mapping:
+  - method: GET
+    path: /api/admin/dashboard/reports/revenue
+    controller: DashboardController
+    exists: true
+  - method: GET
+    path: /internal/tools/branch-performance
+    controller: null
+    exists: false
+  status: needs_change
+  allowed_roles:
+  - ADMIN
+  - MANAGER
+  read_only: true
+  distractor_group:
+  - get_movie_performance
+  - get_revenue_report
+  notes: DashboardService.resolveScope does not check a MANAGER-supplied cinemaId against the assigned
+    cinema. Backend must enforce branch scope; the tool executor re-checks it as a second line of defense
+    (ADR 0005).
+- name: get_movie_performance
+  agent: business
+  description: Use when the manager asks how a particular movie performs in an authorized scope. Do not
+    use for public movie details.
+  description_vi: Xem doanh thu và lượng vé của một phim trong phạm vi được phép; không dùng cho mô tả
+    phim.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      movie_id:
+        type: integer
+        description: Movie ID.
+        minimum: 1
+      start_date:
+        type: string
+        description: Period start in YYYY-MM-DD.
+        format: date
+      end_date:
+        type: string
+        description: Period end in YYYY-MM-DD.
+        format: date
+      branch_id:
+        type: integer
+        description: Optional cinema filter under trusted branch scope.
+        minimum: 1
+    required:
+    - movie_id
+    - start_date
+    - end_date
+  returns: Movie revenue, sold tickets and share in the period.
+  backend_mapping:
+  - method: GET
+    path: /api/admin/dashboard/reports/revenue
+    controller: DashboardController
+    exists: true
+  - method: GET
+    path: /internal/tools/movie-performance
+    controller: null
+    exists: false
+  status: needs_change
+  allowed_roles:
+  - ADMIN
+  - MANAGER
+  read_only: true
+  distractor_group:
+  - get_branch_performance
+  - get_occupancy_report
+  notes: DashboardService.resolveScope does not check a MANAGER-supplied cinemaId against the assigned
+    cinema. Backend must enforce branch scope; the tool executor re-checks it as a second line of defense
+    (ADR 0005).
+- name: get_occupancy_report
+  agent: business
+  description: Use when the manager asks what share of seats were filled. Occupancy = tickets sold / room
+    capacity of each showtime. Do not treat the raw ticket count as occupancy.
+  description_vi: Tỷ lệ lấp đầy = vé đã bán / sức chứa phòng của suất chiếu; không dùng số vé thô thay
+    cho tỷ lệ.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      start_date:
+        type: string
+        description: Period start in YYYY-MM-DD.
+        format: date
+      end_date:
+        type: string
+        description: Period end in YYYY-MM-DD.
+        format: date
+      branch_id:
+        type: integer
+        description: Optional cinema filter under trusted branch scope.
+        minimum: 1
+      movie_id:
+        type: integer
+        description: Optional movie ID.
+        minimum: 1
+    required:
+    - start_date
+    - end_date
+  returns: Occupancy per showtime and aggregated as sum of PAID tickets / sum of room capacities, with
+    both inputs.
+  backend_mapping:
+  - method: GET
+    path: /internal/tools/occupancy-report
+    controller: null
+    exists: false
+  status: new_endpoint
+  allowed_roles:
+  - ADMIN
+  - MANAGER
+  read_only: true
+  distractor_group:
+  - get_revenue_report
+  - predict_occupancy
+  notes: 'Approved 2026-12-10 (ADR 0006): per showtime, PAID tickets / room capacity; across several showtimes,
+    sum of PAID tickets / sum of capacities (capacity-weighted), not the mean of ratios.'
+- name: get_promotion_performance
+  agent: business
+  description: Use when the manager asks how promotions affected sales or discounts. Do not use for general
+    revenue only.
+  description_vi: Xem hiệu quả khuyến mãi và số tiền giảm; không dùng cho doanh thu chung.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      start_date:
+        type: string
+        description: Period start in YYYY-MM-DD.
+        format: date
+      end_date:
+        type: string
+        description: Period end in YYYY-MM-DD.
+        format: date
+      branch_id:
+        type: integer
+        description: Optional cinema filter under trusted branch scope.
+        minimum: 1
+      promotion_code:
+        type: string
+        description: Optional promotion code.
+    required:
+    - start_date
+    - end_date
+  returns: Promotion uses, discounts and attributed revenue.
+  backend_mapping:
+  - method: GET
+    path: /internal/tools/promotion-performance
+    controller: null
+    exists: false
+  status: new_endpoint
+  allowed_roles:
+  - ADMIN
+  - MANAGER
+  read_only: true
+  distractor_group:
+  - get_revenue_report
+- name: forecast_revenue
+  agent: business
+  description: Use when the manager requests a future revenue forecast. Do not present historical revenue
+    as a forecast.
+  description_vi: Dự báo doanh thu tương lai; không dùng số liệu quá khứ như dự báo.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      horizon_days:
+        type: integer
+        description: Forecast horizon in days.
+        minimum: 1
+        maximum: 90
+      branch_id:
+        type: integer
+        description: Optional cinema filter under trusted branch scope.
+        minimum: 1
+    required:
+    - horizon_days
+  returns: Forecast values, horizon and uncertainty metadata.
+  backend_mapping:
+  - method: GET
+    path: /internal/tools/forecast-revenue
+    controller: null
+    exists: false
+  status: needs_ml
+  allowed_roles:
+  - ADMIN
+  - MANAGER
+  read_only: true
+  distractor_group:
+  - get_revenue_report
+  - compare_revenue_periods
+- name: predict_occupancy
+  agent: business
+  description: Use when the manager asks for predicted future seat occupancy. Do not use for observed
+    historical occupancy.
+  description_vi: Dự đoán tỷ lệ lấp đầy trong tương lai; không dùng cho tỷ lệ đã quan sát.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      date:
+        type: string
+        description: Future show date in YYYY-MM-DD.
+        format: date
+      branch_id:
+        type: integer
+        description: Optional cinema filter under trusted branch scope.
+        minimum: 1
+      movie_id:
+        type: integer
+        description: Optional movie ID.
+        minimum: 1
+    required:
+    - date
+  returns: Predicted occupancy and uncertainty metadata.
+  backend_mapping:
+  - method: GET
+    path: /internal/tools/predict-occupancy
+    controller: null
+    exists: false
+  status: needs_ml
+  allowed_roles:
+  - ADMIN
+  - MANAGER
+  read_only: true
+  distractor_group:
+  - get_occupancy_report
+  - forecast_revenue

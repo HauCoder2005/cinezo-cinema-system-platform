@@ -1,0 +1,50 @@
+{
+  "uid": "cinezo-backend",
+  "title": "Cinezo Backend",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP requests per second",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "cinezo-prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(http_server_requests_seconds_count{application=\"cinezo-backend\"}[5m]))", "legendFormat": "requests/s" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "HTTP 5xx per second",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "cinezo-prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(http_server_requests_seconds_count{application=\"cinezo-backend\",status=~\"5..\"}[5m])) or vector(0)", "legendFormat": "5xx/s" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "JVM heap used",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "cinezo-prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum(jvm_memory_used_bytes{application=\"cinezo-backend\",area=\"heap\"})", "legendFormat": "heap bytes" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Active JDBC connections",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "cinezo-prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "hikaricp_connections_active{application=\"cinezo-backend\"}", "legendFormat": "{{pool}}" }
+      ]
+    }
+  ]
+}

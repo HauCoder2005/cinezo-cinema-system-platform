@@ -1,0 +1,28 @@
+# Thí nghiệm baseline: Qwen3.5 4B, chưa fine-tune, chạy qua Ollama.
+name: baseline-4b
+seed: 42
+
+model:
+  provider: ollama
+  # Tag Ollama cần xác nhận khi kéo model; không tự tải trong giai đoạn khung.
+  name: qwen3.5:4b
+  temperature: 0.0
+  max_tokens: 1024
+  timeout_seconds: 120
+
+# Release do cinezo-cinema-platform-data sản xuất (datasets/releases/<version>/).
+dataset_version: v0.1.0
+tools_version: "0.1.0"
+
+prompt_version: "0.1.0"
+prompts:
+  customer: configs/prompts/customer.md
+  business: configs/prompts/business.md
+
+# Đường dẫn tương đối so với thư mục module ai.
+paths:
+  data_module: ../cinezo-cinema-platform-data
+  reports_dir: reports
+
+# Chỉ đánh giá trên các tập này. Không dùng benchmark cho tinh chỉnh prompt/config.
+eval_splits: [validation]

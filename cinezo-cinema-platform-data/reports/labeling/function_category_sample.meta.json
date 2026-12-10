@@ -1,0 +1,9 @@
+{
+  "seed": 42,
+  "categorizer": "rule_based_v1",
+  "population": {
+    "api_like": 2868,
+    "compute_like": 251
+  },
+  "size": 100
+}

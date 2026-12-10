@@ -1,0 +1,6 @@
+outs:
+- md5: 06fdde9a37df777111cea79c0b60daba.dir
+  size: 30040257
+  nfiles: 1
+  hash: md5
+  path: xlam

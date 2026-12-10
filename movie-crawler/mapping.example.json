@@ -1,0 +1,29 @@
+{
+  "schema": "public",
+  "table": "movie",
+  "columns": {
+    "title": "title",
+    "posterUrl": "poster_url",
+    "bannerUrl": "banner_url",
+    "genre": "genre",
+    "duration": "duration",
+    "ageRating": "age_rating",
+    "releaseDate": "release_date",
+    "endDate": "end_date",
+    "status": "status",
+    "description": "description",
+    "shortDescription": "short_description",
+    "trailerUrl": "trailer_url",
+    "director": "director",
+    "cast": "cast",
+    "language": "language",
+    "format": "format"
+  },
+  "status_values": {
+    "NOW_SHOWING": "NOW_SHOWING",
+    "COMING_SOON": "COMING_SOON"
+  },
+  "age_rating_values": {},
+  "constants": {},
+  "confirmed": false
+}

@@ -1,0 +1,14 @@
+# Python / công cụ
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Bí mật
+.env
+
+# Kết quả đánh giá sinh ra khi chạy; chỉ giữ thư mục
+/reports/*
+!/reports/.gitkeep

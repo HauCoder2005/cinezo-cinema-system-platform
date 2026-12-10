@@ -1,0 +1,10 @@
+# PostgreSQL baseline schema. Activate only with a PostgreSQL DB_URL.
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+  sql:
+    init:
+      mode: never
+  flyway:
+    enabled: true
+    locations: classpath:db/migration/postgresql

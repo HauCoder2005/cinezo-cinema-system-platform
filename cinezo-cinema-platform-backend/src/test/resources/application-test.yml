@@ -1,0 +1,67 @@
+spring:
+  datasource:
+    url: "jdbc:h2:mem:cinema_test;MODE=MySQL;NON_KEYWORDS=USER;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE"
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema-test.sql
+  scheduling:
+    enabled: false
+  mail:
+    host: localhost
+    port: 1025
+
+cloudinary:
+  cloud-name: test-cloud-name
+  api-key: test-api-key
+  api-secret: test-api-secret
+
+vnpay:
+  tmnCode: TESTCODE
+  hashSecret: TESTHASHSECRET1234567890
+  payUrl: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+  returnUrl: http://localhost:8000/payment/return
+
+momo:
+  partner-code: MOMO_TEST
+  access-key: MOMO_ACCESS_KEY_TEST
+  secret-key: MOMO_SECRET_KEY_TEST
+  endpoint: https://test-payment.momo.vn/v2/gateway/api/create
+  return-url: http://localhost:8000/payment/momo/return
+  ipn-url: http://localhost:8000/api/payment/momo/ipn
+
+jwt:
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  access:
+    expiration: 900000
+  refresh:
+    expiration: 604800000
+
+app:
+  payment:
+    result-url: http://localhost:3000/payment-result
+  auth:
+    cookie:
+      access-name: access_token
+      refresh-name: refresh_token
+      access-path: /
+      refresh-path: /api/auth
+      secure: false
+      same-site: Lax
+      domain: ""
+  cors:
+    allowed-origins:
+      - http://localhost:3000
+      - http://127.0.0.1:3000
+  upload:
+    dir: target/test-uploads
+    public-prefix: /media
+
+resend:
+  api:
+    key: re_test_key_placeholder
+  email:
+    from: test@cinema.com

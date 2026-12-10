@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+output/
+*.pyc
+.env
+.venv/
+mapping.json
+*.log
+__pycache__/
