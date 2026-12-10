@@ -1,851 +1,364 @@
 <p align="center">
-    <img src="./images/logo_cinema.png" alt="Cinema Booking Logo" width="250"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/cinezo-brand-kit/logo/cinezo-logo-dark-bg.svg">
+    <img src="images/cinezo-brand-kit/logo/cinezo-logo-light-bg.svg" alt="Cinezo" width="320">
+  </picture>
 </p>
 
-<h1 align="center">
-🎬 Cinema Booking System
-</h1>
-
-<h3 align="center">
-Modern Full-Stack Online Movie Ticket Booking Platform
-</h3>
+<h1 align="center">Cinezo</h1>
 
 <p align="center">
-Hệ thống đặt vé xem phim trực tuyến được phát triển bằng <strong>Spring Boot</strong>, <strong>Next.js</strong> và <strong>MySQL</strong>.
+  Nền tảng đặt vé xem phim và quản lý chuỗi rạp: website khách hàng, bán vé tại quầy và dashboard vận hành theo chi nhánh.
 </p>
 
 <p align="center">
-Mục tiêu của dự án là xây dựng một nền tảng đặt vé hiện đại, giúp người dùng dễ dàng tìm kiếm phim, lựa chọn suất chiếu, đặt ghế và thanh toán trực tuyến với giao diện thân thiện cùng hệ thống quản trị đầy đủ chức năng.
+  <img src="https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white" alt="Java 25">
+  <img src="https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 3.5.16">
+  <img src="https://img.shields.io/badge/Next.js-16.2-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16.2">
+  <img src="https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black" alt="React 19.2">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
+  <img src="https://img.shields.io/badge/Docker%20Compose-local-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
 </p>
+
+## Giới thiệu
+
+Cinezo phục vụ ba nhóm người dùng:
+
+| Vai trò | Dùng Cinezo để |
+|---|---|
+| Khách hàng | Tìm phim, chọn suất chiếu và ghế, thanh toán online, xem lại vé và đánh giá phim |
+| Nhân viên quầy (POS) | Bán vé trực tiếp cho khách tại rạp, in vé, xem và đăng ký lịch làm việc |
+| Manager / Admin | Quản lý phim, rạp, phòng, lịch chiếu, giá, combo, nhân sự, nội dung và xem doanh thu; Manager bị giới hạn trong chi nhánh được gán |
+
+Repository là một monorepo gồm backend Spring Boot, frontend Next.js, môi trường Docker cục bộ và hai module Python cho dữ liệu và AI.
+
+## Tính năng
+
+### Đã triển khai
+
+Danh sách dưới đây đối chiếu với controller trong `cinezo-cinema-platform-backend/src/main/java/com/cinezo/controllers` và route trong `cinezo-cinema-platform-frontend/src/app`.
+
+**Khách hàng**
+
+- Đăng ký bằng OTP qua email, đăng nhập, làm mới phiên, quên và đổi mật khẩu (`/api/auth`).
+- Đăng nhập Google / Facebook qua OAuth2 khi đã cấu hình client ID (`/api/auth/oauth2`).
+- Xem danh sách phim theo tên, thể loại, trạng thái; chi tiết phim và phim liên quan (`/api/public/movies`).
+- Xem rạp, suất chiếu theo rạp và ngày, sơ đồ ghế theo suất (`/api/public/cinemas`, `/api/showtimes/public`, `/api/showtimes/{id}/seats`).
+- Giữ và nhả ghế, tính giá tạm tính gồm ghế, combo, sản phẩm và voucher, tạo booking (`/api/booking`, `/api/bookings`).
+- Thanh toán **VNPay** và **MoMo**: tạo URL thanh toán, thanh toán lại, xử lý return URL và IPN (`/api/payment`).
+- Vé của tôi và chi tiết vé (`/api/users/me/bookings`), trang kết quả thanh toán.
+- Đánh giá và bình luận phim, xem điểm trung bình (`/api/client/reviews`).
+- Tin tức, banner, kiểm tra voucher, thông báo trong ứng dụng.
+
+**Nhân viên quầy và quản trị**
+
+- Phim: tạo, sửa, xóa (`/api/movies`); kiểm duyệt đánh giá phim (ẩn / hiện).
+- Rạp, phòng chiếu và sơ đồ ghế; kích hoạt / tạm dừng rạp, phòng.
+- Xếp lịch suất chiếu: tạo, dời, hủy suất (`/api/admin/showtime-scheduler`).
+- Điều chỉnh giá theo điều kiện (`/api/admin/price-adjustments`), combo và sản phẩm bán kèm.
+- Bán vé tại quầy (walk-in) và in vé; dữ liệu in gồm chuỗi QR mã booking / mã vé / ghế (`/api/admin/bookings/walk-in`, `/api/tickets/print`).
+- Hóa đơn và tra cứu booking theo mã; dashboard báo cáo doanh thu (`/api/admin/dashboard`).
+- Người dùng và nhân viên: khóa / mở khóa tài khoản, vị trí làm việc.
+- Ca làm, lịch làm việc, cửa sổ đăng ký ca và yêu cầu đổi ca (`/api/staff`).
+- Banner và bài viết tin tức.
+
+**Vận hành**
+
+- Health check liveness / readiness và metrics Prometheus qua Spring Boot Actuator (cổng quản trị `8081`).
+- Profile Docker Compose `monitoring` chạy Prometheus và Grafana với dashboard backend nạp sẵn.
+- OpenAPI / Swagger UI tại `/api/v2/cinezo/swagger`.
+
+### Đang phát triển / mục tiêu
+
+| Hạng mục | Trạng thái thực tế |
+|---|---|
+| Quản lý voucher (admin) | Frontend có trang `admin/vouchers` gọi `/api/vouchers` và `/api/public/vouchers`; backend mới có `/api/vouchers/check` và `/api/vouchers/offers`, chưa có API CRUD |
+| Cinezo Assistant, Business Copilot | Đã có catalogue tool, dataset xLAM đã xử lý và khung đánh giá; chưa có endpoint chat, agent runtime hay Qwen inference |
+| Redis cache, WebSocket đồng bộ ghế, Transactional Outbox | Chỉ có trong kiến trúc mục tiêu; chưa có trong code hay cấu hình |
+| Nginx HTTPS gateway | Chưa có; backend bind `127.0.0.1` |
+| Data platform (ETL, analytics), ML forecast | Chỉ có trong kiến trúc mục tiêu |
+
+## Kiến trúc hệ thống
 
 <p align="center">
-    <img src="https://img.shields.io/badge/Status-Development-2196F3?style=for-the-badge">
-    <img src="https://img.shields.io/badge/Backend-Spring%20Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white">
-    <img src="https://img.shields.io/badge/Frontend-Next.js-000000?style=for-the-badge&logo=nextdotjs">
-    <img src="https://img.shields.io/badge/Database-MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white">
-    <img src="https://img.shields.io/badge/Build-Maven-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white">
-    <img src="https://img.shields.io/badge/Java-21-orange?style=for-the-badge&logo=openjdk">
+  <img src="images/architecture/01-system-overview.png" alt="Cinezo — System Overview" width="100%">
 </p>
 
----
+Sơ đồ trên là **kiến trúc mục tiêu**, không phải trạng thái hiện tại. Cinezo chia thành năm subsystem:
 
-# <img src="https://api.iconify.design/fa6-solid:book.svg" width="24" valign="middle"> Giới thiệu dự án
+- **Core Platform** là Spring Boot modular monolith, nguồn sự thật cho booking, ghế và thanh toán.
+- **AI Platform** gồm hai agent dùng chung một Qwen tự host, chỉ truy cập dữ liệu qua tool API có kiểm quyền.
+- **Data Platform** trích xuất dữ liệu read-only để làm analytics và dataset có version.
+- **ML Platform** huấn luyện và phục vụ mô hình dự báo, Core chỉ gọi qua API nội bộ.
+- **Infrastructure & Operations** gồm Docker Compose, monitoring, CI/CD và kiểm thử tải, áp dụng cho mọi subsystem.
 
-**Cinema Booking System** là hệ thống đặt vé xem phim trực tuyến được xây dựng theo mô hình **Full-Stack Web Application**.
+Hiện tại mới chạy được Core (backend + PostgreSQL + frontend) và profile monitoring; mục [Tech stack](#tech-stack) ghi rõ phần nào đã có.
 
-Dự án mô phỏng quy trình đặt vé thực tế tại các rạp chiếu phim, cho phép khách hàng dễ dàng tìm kiếm phim, lựa chọn suất chiếu, vị trí ghế, thực hiện đặt vé và thanh toán trực tuyến thông qua giao diện thân thiện và trực quan.
+## Chi tiết kiến trúc
 
-Ngoài ra, hệ thống còn cung cấp **Trang quản trị (Admin Dashboard)** với đầy đủ chức năng quản lý:
+Các sơ đồ xuất từ [`Architecture-Cinezo-Plaform.drawio`](cinezo-cinema-plaform-architecture/Architecture-Cinezo-Plaform.drawio). Đây là thiết kế mục tiêu. Một số điểm (MySQL, Redis, Spring Session JDBC, Nginx) khác với code hiện tại.
 
-- 🎬 Quản lý phim
-- 🏷️ Quản lý thể loại
-- 🏢 Quản lý rạp chiếu
-- 🎞️ Quản lý phòng chiếu
-- 💺 Quản lý ghế
-- 🕒 Quản lý suất chiếu
-- 🎟️ Quản lý đặt vé
-- 👥 Quản lý người dùng
-- 📈 Quản lý doanh thu
-- 👨‍💼 Quản lý ca làm của nhân viên
-- 📅 Lập lịch làm việc theo từng chi nhánh
+<details>
+<summary><strong>Core Platform</strong> — 6 sơ đồ</summary>
 
-Dự án được phát triển nhằm mục đích học tập, nghiên cứu kiến trúc phần mềm và xây dựng một hệ thống quản lý rạp chiếu phim có quy mô gần với thực tế, đáp ứng các nghiệp vụ thường gặp trong doanh nghiệp.
+#### Core System Architecture
+<img src="images/architecture/02-core-system.png" alt="Core System Architecture" width="100%">
 
----
+Gateway, Spring Boot modular monolith, database là nguồn sự thật, Redis chỉ đóng vai trò hỗ trợ.
 
-# <img src="https://api.iconify.design/fa6-solid:bullseye.svg" width="24" valign="middle"> Mục tiêu dự án
+#### Backend Architecture
+<img src="images/architecture/03-backend-layers.png" alt="Backend Architecture" width="100%">
 
-- Xây dựng hệ thống đặt vé xem phim trực tuyến hoàn chỉnh.
-- Áp dụng kiến trúc **Spring MVC** trong Backend.
-- Thiết kế **RESTful API** theo chuẩn.
-- Xây dựng giao diện hiện đại bằng **Next.js**.
-- Quản lý dữ liệu bằng **MySQL**.
-- Áp dụng xác thực và phân quyền người dùng.
-- Tối ưu trải nghiệm người dùng trong quá trình đặt vé.
-- Xây dựng hệ thống có khả năng mở rộng, dễ bảo trì và phát triển trong tương lai.
+Các layer từ security filter đến repository; module nghiệp vụ là package trong cùng một ứng dụng, không phải service riêng.
 
----
+#### Authentication & Security
+<img src="images/architecture/04-authentication.png" alt="Authentication and Security" width="100%">
 
-# <img src="https://api.iconify.design/fa6-solid:users.svg" width="24" valign="middle"> Thành viên & Phân công công việc
+Thiết kế mục tiêu dùng Spring Session JDBC. Code hiện tại dùng JWT trong cookie, CSRF cookie và refresh token.
 
-Dự án được thực hiện theo hình thức **đồ án nhóm** với **04 thành viên**. Mỗi thành viên đảm nhận một nhóm chức năng riêng nhằm hoàn thiện hệ thống theo đúng tiến độ và mục tiêu đề ra.
+#### Booking & Concurrency
+<img src="images/architecture/05-booking-concurrency.png" alt="Booking and Concurrency" width="100%">
 
-Trong quá trình phát triển, ngoài việc hoàn thành các chức năng được phân công, các thành viên còn phối hợp hỗ trợ lẫn nhau trong việc tích hợp hệ thống, kiểm thử và xử lý lỗi phát sinh.
+Chống bán trùng ghế bằng ràng buộc `UNIQUE(showtime_id, seat_id)`, khóa dòng và transaction ngắn.
 
-Với vai trò của mình, tôi không chỉ hoàn thành các module được giao mà còn tham gia:
+#### Cache & Realtime
+<img src="images/architecture/06-cache-realtime.png" alt="Cache and Realtime" width="100%">
 
-- Phát triển các chức năng thuộc phạm vi phụ trách.
-- Hỗ trợ tích hợp giữa Backend và Frontend.
-- Hỗ trợ xử lý lỗi (Bug Fixing) trong quá trình phát triển.
-- Hỗ trợ các thành viên hoàn thiện chức năng khi gặp khó khăn.
-- Kiểm tra và đồng bộ mã nguồn trước khi tích hợp lên repository chung.
+Cache-aside, Transactional Outbox, hết hạn giữ ghế và WebSocket/STOMP. Redis chỉ tăng tốc, database quyết định trạng thái.
 
----
+#### Payment Processing
+<img src="images/architecture/07-payment.png" alt="Payment Processing" width="100%">
 
-## Danh sách thành viên
+Tạo giao dịch, callback/IPN và đối soát. Redirect của trình duyệt không được coi là bằng chứng thanh toán.
 
-<!-- Thêm ảnh nhóm tại đây -->
+</details>
 
-<p align="center">
-    <img src="./images/task_fe.png" width="900">
-</p>
+<details>
+<summary><strong>Data & Machine Learning</strong> — 4 sơ đồ</summary>
 
-| Thành viên | Vai trò | Công việc |
-|------------|----------|-----------|
-| Duy Anh | Team Leader | Backend, Database |
-| Huỳnh Hậu | Full Stack Developer | Backend, Frontend, Integration, Bug Fixing |
-| Ngọc Lữ + Huỳnh Hậu | Frontend Developer | Giao diện người dùng |
-| Minh Phat + Ngọc Lữ + Duy Anh + Huỳnh Hậu | Backend Developer | API & Business Logic |
+#### Data Source Architecture
+<img src="images/architecture/08-data-sources.png" alt="Data Source Architecture" width="100%">
 
----
+Nguồn dữ liệu cho ML và AI; mọi bản ghi mang `data_origin` để phân biệt dữ liệu thật và synthetic.
 
-# <img src="https://api.iconify.design/fa6-solid:gears.svg" width="24" valign="middle"> Công nghệ sử dụng
+#### Data Engineering Pipeline
+<img src="images/architecture/09-data-pipeline.png" alt="Data Engineering Pipeline" width="100%">
 
-Dự án được xây dựng theo mô hình **Client - Server Architecture**, trong đó Backend và Frontend được phát triển độc lập và giao tiếp với nhau thông qua **RESTful API**.
+Batch job đọc database bằng tài khoản read-only ngoài giờ cao điểm, có bước data quality và quarantine.
 
-## Backend
+#### Dataset Engineering
+<img src="images/architecture/10-dataset-engineering.png" alt="Dataset Engineering" width="100%">
 
-| Công nghệ | Vai trò |
-|-----------|----------|
-| <img src="https://api.iconify.design/logos:java.svg" width="20"> **Java 21** | Ngôn ngữ lập trình chính của hệ thống Backend. |
-| <img src="https://api.iconify.design/logos:spring-icon.svg" width="20"> **Spring Boot** | Xây dựng RESTful API, xử lý Business Logic và quản lý Dependency Injection. |
-| <img src="https://api.iconify.design/fa6-solid:database.svg" width="20"> **JDBC** | Kết nối và thao tác cơ sở dữ liệu bằng JDBC thuần, không sử dụng ORM. |
-| <img src="https://api.iconify.design/fa6-solid:code.svg" width="20"> **SQL** | Toàn bộ truy vấn được xây dựng bằng SQL thuần nhằm tối ưu hiệu năng và kiểm soát câu lệnh. |
-| <img src="https://api.iconify.design/logos:mysql.svg" width="20"> **MySQL** | Hệ quản trị cơ sở dữ liệu của hệ thống. |
-| <img src="https://api.iconify.design/logos:apache-maven.svg" width="20"> **Maven** | Quản lý thư viện và Build Project. |
-| <img src="https://api.iconify.design/logos:swagger.svg" width="20"> **Swagger (OpenAPI)** | Tài liệu hóa và kiểm thử RESTful API. |
+Chia tập, đóng gói và version dataset với manifest và SHA-256; benchmark không vào tập train.
 
----
+#### Machine Learning Lifecycle
+<img src="images/architecture/11-ml-lifecycle.png" alt="Machine Learning Lifecycle" width="100%">
 
-## Frontend
+Huấn luyện, đánh giá so với baseline, quality gate, model registry và serving cho các bài toán doanh thu, nhu cầu, tỷ lệ lấp đầy.
 
-| Công nghệ | Vai trò |
-|-----------|----------|
-| <img src="https://api.iconify.design/logos:nextjs-icon.svg" width="20"> **Next.js** | Xây dựng giao diện người dùng và quản lý Routing. |
-| <img src="https://api.iconify.design/logos:react.svg" width="20"> **React** | Phát triển các UI Components. |
-| <img src="https://api.iconify.design/logos:typescript-icon.svg" width="20"> **TypeScript** | Kiểm tra kiểu dữ liệu và tăng khả năng bảo trì mã nguồn. |
-| <img src="https://api.iconify.design/logos:tailwindcss-icon.svg" width="20"> **Tailwind CSS** | Thiết kế giao diện hiện đại và Responsive. |
-| <img src="https://api.iconify.design/simple-icons:tanstackquery.svg" width="20"> **TanStack Query** | Quản lý trạng thái dữ liệu từ Server, Cache và đồng bộ dữ liệu API. |
-| <img src="https://api.iconify.design/logos:axios.svg" width="20"> **Axios** | Giao tiếp với Backend thông qua RESTful API. |
+</details>
 
----
+<details>
+<summary><strong>AI Agents</strong> — 8 sơ đồ</summary>
 
-## Công cụ phát triển
+#### Dual Agent Architecture
+<img src="images/architecture/12-dual-agent.png" alt="Dual Agent Architecture" width="100%">
 
-| Công cụ | Vai trò |
-|---------|----------|
-| <img src="https://api.iconify.design/logos:spring-icon.svg" width="20"> **Spring Tool Suite (STS)** | Phát triển Backend Spring Boot. |
-| <img src="https://api.iconify.design/logos:visual-studio-code.svg" width="20"> **Visual Studio Code** | Phát triển Frontend Next.js. |
-| <img src="https://api.iconify.design/logos:git-icon.svg" width="20"> **Git** | Quản lý phiên bản mã nguồn. |
-| <img src="https://api.iconify.design/logos:github-icon.svg" width="20"> **GitHub** | Quản lý và cộng tác phát triển dự án. |
-| <img src="https://api.iconify.design/logos:postman-icon.svg" width="20"> **Postman** | Kiểm thử RESTful API. |
-| <img src="https://api.iconify.design/logos:mysql.svg" width="20"> **DBeaver** | Quản lý và thao tác cơ sở dữ liệu MySQL. |
+Cinezo Assistant và Business Copilot dùng chung một agent runtime và một Qwen; mỗi agent có prompt, tool allowlist và chính sách quyền riêng.
 
----
+#### Qwen Inference Architecture
+<img src="images/architecture/13-qwen-inference.png" alt="Qwen Inference Architecture" width="100%">
 
+Qwen tự host qua Ollama hoặc vLLM, có hàng đợi và giới hạn tài nguyên để không chiếm tài nguyên của Core.
 
-# <img src="https://api.iconify.design/fa6-solid:diagram-project.svg" width="24" valign="middle"> Luồng hoạt động của hệ thống
+#### Tool Catalogue & Mock Environment
+<img src="images/architecture/14-tool-catalogue.png" alt="Tool Catalogue and Mock Environment" width="100%">
 
-Hệ thống được xây dựng theo mô hình **Role-Based Access Control (RBAC)**. Sau khi người dùng đăng nhập thành công, hệ thống sẽ kiểm tra vai trò (Role) và điều hướng đến giao diện phù hợp.
+Catalogue mô tả tool; Tool Executor kiểm schema, allowlist và quyền ở mỗi lần gọi. Mock environment chỉ dùng khi nghiên cứu.
 
-```mermaid
-flowchart TD
+#### LLM Dataset Engineering
+<img src="images/architecture/15-llm-dataset.png" alt="LLM Dataset Engineering" width="100%">
 
-User["fa:fa-user Người dùng"]
+Sinh, kiểm tra và version dataset function calling; chia tập theo `scenario_id` để tránh rò rỉ.
 
-User --> Login["fa:fa-right-to-bracket Đăng nhập"]
+#### AI Evaluation & Benchmark
+<img src="images/architecture/16-ai-evaluation.png" alt="AI Evaluation and Benchmark" width="100%">
 
-Login --> Auth{"fa:fa-lock Xác thực"}
+Benchmark customer, business và security; metric gồm chọn tool, tham số, hallucination, vi phạm phân quyền.
 
-Auth -->|Thành công| Role{"fa:fa-user-shield Phân quyền"}
+#### Customer Assistant Runtime
+<img src="images/architecture/17-customer-assistant-flow.png" alt="Customer Assistant Runtime" width="100%">
 
-Auth -->|Thất bại| Failed["fa:fa-circle-xmark Đăng nhập thất bại"]
+Luồng chat của khách: agent chỉ đọc qua Tool Executor → backend, không kết nối database, trả lời qua SSE.
 
-Role -->|Customer| Customer["fa:fa-film Cinema Booking Website"]
+#### Business Copilot Runtime
+<img src="images/architecture/18-business-copilot-flow.png" alt="Business Copilot Runtime" width="100%">
 
-Role -->|Administrator| Admin["fa:fa-user-gear Admin Dashboard"]
+Phân tích theo yêu cầu cho quản lý: backend kiểm branch scope, ML API chỉ được gọi qua backend.
 
-Role -->|Manager / Staff| Manager["fa:fa-briefcase Management Dashboard"]
-```
----
+#### Automated Business Insights
+<img src="images/architecture/19-business-insights.png" alt="Automated Business Insights" width="100%">
 
-### Mô tả luồng
+Báo cáo định kỳ do scheduler hệ thống kích hoạt; dashboard vẽ từ dữ liệu có cấu trúc, không từ văn bản LLM.
 
-- **Customer**
-  - Truy cập giao diện đặt vé.
-  - Xem phim đang chiếu.
-  - Đặt vé và thanh toán.
-  - Quản lý thông tin cá nhân.
-  - Theo dõi lịch sử đặt vé.
+</details>
 
-- **Administrator**
-  - Quản lý toàn bộ hệ thống.
-  - Quản lý người dùng.
-  - Quản lý phim.
-  - Quản lý thể loại.
-  - Quản lý rạp.
-  - Quản lý phòng chiếu.
-  - Quản lý ghế.
-  - Quản lý doanh thu.
-  - Quản lý phân quyền.
+<details>
+<summary><strong>Vận hành</strong> — 3 sơ đồ</summary>
 
-- **Manager / Staff**
-  - Quản lý hoạt động của chi nhánh.
-  - Quản lý suất chiếu.
-  - Quản lý lịch làm việc.
-  - Kiểm tra đặt vé.
-  - Hỗ trợ khách hàng.
-  - Theo dõi doanh thu của chi nhánh.
+#### Packaging, MLOps & LLMOps
+<img src="images/architecture/20-packaging-mlops-llmops.png" alt="Packaging, MLOps and LLMOps" width="100%">
 
----
+Vòng đời artifact của phần mềm, dữ liệu, mô hình và agent; mỗi pipeline có tiêu chí nghiệm thu riêng.
 
-# <img src="https://api.iconify.design/fa6-solid:user.svg" width="24" valign="middle"> Chức năng khách hàng (Customer)
+#### Deployment Architecture
+<img src="images/architecture/21-deployment.png" alt="Deployment Architecture" width="100%">
 
-Khách hàng là đối tượng sử dụng chính của hệ thống. Sau khi hoàn tất quá trình xác thực, người dùng có thể truy cập toàn bộ các chức năng của hệ thống như tìm kiếm phim, theo dõi lịch chiếu, đặt vé trực tuyến, sử dụng mã giảm giá, xem lịch sử giao dịch và quản lý thông tin cá nhân.
+Mục tiêu chia Docker Compose thành 7 profile; chỉ gateway publish cổng. Compose hiện tại mới có service mặc định và profile `monitoring`.
 
-Toàn bộ quy trình được thiết kế theo hướng trực quan, đơn giản và tối ưu trải nghiệm người dùng.
+#### Observability & Testing
+<img src="images/architecture/22-observability-testing.png" alt="Observability and Testing" width="100%">
 
----
+Prometheus scrape, Grafana query Prometheus, k6 cho kiểm thử tải. Kết quả chưa đo được ghi là Planned / Not Measured.
 
-## <img src="https://api.iconify.design/fa6-solid:right-to-bracket.svg" width="22"> Luồng xác thực (Authentication Flow)
+</details>
 
-Người dùng có thể đăng nhập nếu đã có tài khoản hoặc đăng ký tài khoản mới. Trong quá trình đăng ký, hệ thống sẽ gửi mã OTP đến Email để xác thực trước khi kích hoạt tài khoản.
+## AI trong Cinezo
 
-```mermaid
-flowchart LR
+<img src="images/cinezo-brand-kit/mascot/zobot-think.png" alt="Zobot" width="96" align="right">
 
-A[Truy cập Website]
-    --> B{"Đã có tài khoản?"}
+Cinezo thiết kế hai agent dùng chung **Qwen3.5 tự host** qua function calling:
 
-B -->|Có| C[Đăng nhập]
+- **Cinezo Assistant**: chỉ dành cho khách hàng **đã đăng nhập**, chỉ đọc. Ví dụ: tìm phim, suất chiếu, ghế trống, tính giá, xem vé của mình, tra cứu chính sách.
+- **Business Copilot**: dành cho Manager / Admin, giới hạn theo **branch scope**. Ví dụ: báo cáo doanh thu, so sánh kỳ, hiệu quả phim và chi nhánh, tỷ lệ lấp đầy, dự báo.
 
-B -->|Chưa có| D[Đăng ký]
+Agent không truy cập database trực tiếp và không tự đặt vé hay thanh toán.
 
-D --> E[Nhập thông tin]
+**Trạng thái hiện tại** (theo [`eda_summary.md`](cinezo-cinema-platform-data/reports/eda_summary.md) và [`tool-design.md`](cinezo-cinema-platform-data/docs/tool-design.md)):
 
-E --> F[Gửi OTP Email]
+| Hạng mục | Kết quả |
+|---|---|
+| Dataset xLAM (`Salesforce/xlam-function-calling-60k`) | 60.000 mẫu thô → **56.187** mẫu hợp lệ (93,64%) sau kiểm chất lượng |
+| Token mỗi mẫu (tokenizer `Qwen/Qwen3.5-4B`, sau chat template) | p50 / p95 / p99 = **617 / 1110 / 1368** |
+| Tool catalogue | **17 tool**: 9 cho Assistant, 8 cho Copilot |
+| Trạng thái tool so với backend | `available` 6 · `needs_change` 4 · `new_endpoint` 5 · `needs_ml` 2 |
+| Kịch bản tiếng Việt, benchmark, chạy Qwen | Chưa thực hiện |
 
-F --> G[Xác thực OTP]
+Chi tiết:
 
-G --> H[Tạo tài khoản]
+- [`cinezo-cinema-platform-data/`](cinezo-cinema-platform-data/) sản xuất dataset: ingest, kiểm chất lượng, EDA, chia tập, đóng gói release.
+- [`cinezo-cinema-platform-ai/`](cinezo-cinema-platform-ai/) tiêu thụ release: load, chạy Qwen, chấm điểm.
 
-H --> C
+Hai module không import nhau, chỉ gặp nhau qua `contracts/` và `datasets/releases/`.
 
-C --> I[Trang chủ]
+## Tech stack
+
+Chỉ liệt kê thành phần có trong code hoặc cấu hình hiện tại.
+
+| Nhóm | Thành phần | Nguồn kiểm chứng |
+|---|---|---|
+| Backend | Java 25, Spring Boot 3.5.16 (Web, JDBC, Security, Validation, Mail, Actuator), Maven Wrapper | `cinezo-cinema-platform-backend/pom.xml` |
+| Xác thực | Spring Security, JWT (jjwt 0.12.6) trong cookie, CSRF cookie, OAuth2 Google / Facebook | `security/SecurityConfig.java`, `pom.xml` |
+| API docs | springdoc-openapi 2.10.1 | `pom.xml`, `application.yml` |
+| Database | PostgreSQL 16 (`postgres:16.16`), Flyway với 3 migration trong `db/migration/postgresql` | `cinezo-cinema-platform-devops/compose.yaml`, `application-postgres.yml` |
+| Thanh toán | VNPay, MoMo (return URL + IPN) | `controllers/client/PaymentController.java` |
+| Email | Resend / Spring Mail cho OTP và email xác nhận đặt vé (ảnh QR lấy từ `api.qrserver.com`) | `service/mail` |
+| Frontend | Next.js 16.2.12, React 19.2.0, TypeScript 5.9.3, MUI 7.3.9, Tailwind CSS 4.1.17, TanStack Query 5.90.12, Redux Toolkit 2.11.2, Axios | `cinezo-cinema-platform-frontend/package-lock.json` |
+| Cache / realtime | Chưa có (Redis, WebSocket chỉ trong kiến trúc mục tiêu) | — |
+| DevOps | Docker Compose; profile `monitoring`: Prometheus v3.15.1, Grafana 12.4.16; Micrometer Prometheus registry | `compose.yaml`, `monitoring/` |
+| Data / AI | Python 3.12, uv, Pydantic, PyArrow, Hugging Face `datasets` / `transformers` (tokenizer), DVC, Jupyter + papermill, Ruff, mypy, pytest | `cinezo-cinema-platform-data/pyproject.toml`, `cinezo-cinema-platform-ai/pyproject.toml` |
+
+## Cấu trúc monorepo
+
+```text
+cinezo-cinema-platform/
+├── cinezo-cinema-plaform-architecture/  # Sơ đồ kiến trúc mục tiêu (.drawio và .pdf)
+├── cinezo-cinema-platform-backend/      # Spring Boot API: nghiệp vụ, bảo mật, thanh toán, Flyway
+├── cinezo-cinema-platform-frontend/     # Next.js: website khách hàng và dashboard quản trị
+├── cinezo-cinema-platform-devops/       # Docker Compose cục bộ: PostgreSQL, backend, Prometheus, Grafana
+├── cinezo-cinema-platform-data/         # Python: dataset function calling, EDA, DVC, seed demo PostgreSQL
+├── cinezo-cinema-platform-ai/           # Python: đánh giá Qwen trên release dataset
+├── cinezo-cinema-platform-docs/         # Báo cáo kỹ thuật theo tính năng (backend, frontend)
+├── movie-crawler/                       # Script bổ sung dữ liệu phim vào PostgreSQL
+├── images/                              # Brand kit và ảnh sơ đồ kiến trúc
+└── AGENTS.md                            # Quy ước làm việc cho coding agent
 ```
 
----
+## Chạy dự án
 
-## <img src="https://api.iconify.design/fa6-solid:ticket.svg" width="22"> Luồng đặt vé (Booking Flow)
+### Yêu cầu
 
-Sau khi đăng nhập thành công, khách hàng có thể lựa chọn bộ phim yêu thích, chọn rạp chiếu, suất chiếu và vị trí ghế trước khi tiến hành thanh toán.
+- Docker và Docker Compose v2: chạy PostgreSQL và backend (image build đã có JDK 25, không cần cài Java).
+- Node.js và npm: chạy frontend. Repo chưa ghim phiên bản Node.
+- Python 3.12 và [uv](https://docs.astral.sh/uv/): chỉ cần cho module data / AI.
 
-```mermaid
-flowchart LR
+### 1. Backend và database
 
-A[Trang chủ]
-    --> B[Xem danh sách phim]
-
-B --> C[Chọn phim]
-
-C --> D[Chọn rạp]
-
-D --> E[Chọn suất chiếu]
-
-E --> F[Chọn ghế]
-
-F --> G{"Sử dụng Voucher?"}
-
-G -->|Có| H[Áp dụng Voucher]
-
-G -->|Không| I[Thanh toán]
-
-H --> I
-
-I --> J[Đặt vé thành công]
-
-J --> K[Vé của tôi]
+```bash
+cd cinezo-cinema-platform-devops
+cp .env.example .env   # thay toàn bộ mật khẩu/khóa mẫu, JWT_SECRET đủ dài
+docker compose up --build -d
 ```
 
----
+- Backend chạy ở `http://localhost:8080`, Swagger UI ở `http://localhost:8080/api/v2/cinezo/swagger`.
+- Muốn kèm monitoring thì chạy `docker compose --profile monitoring up --build -d`: Prometheus ở `http://localhost:9090`, Grafana ở `http://localhost:3002`.
+- Profile Spring `dev,postgres` chạy Flyway khi khởi động. Migration V2 tạo tài khoản quản trị với mật khẩu khởi tạo cố định, phải đổi trước khi dùng ngoài máy cá nhân.
 
-## <img src="https://api.iconify.design/fa6-solid:user-gear.svg" width="22"> Luồng quản lý tài khoản (Account Flow)
+Chi tiết cổng, OAuth và volume: [`cinezo-cinema-platform-devops/README.md`](cinezo-cinema-platform-devops/README.md).
 
-Sau khi đặt vé thành công, người dùng có thể quản lý tài khoản và theo dõi toàn bộ lịch sử giao dịch của mình.
+### 2. Dữ liệu demo (tùy chọn)
 
-```mermaid
-flowchart TD
+Chạy từ gốc repo, sau khi stack đã khởi động. Script nạp rạp, phòng, ghế, suất chiếu, tài khoản demo và booking mẫu; **không dùng trên production**.
 
-A[Quản lý tài khoản]
-
-A --> B[Cập nhật thông tin]
-
-A --> C[Đổi mật khẩu]
-
-A --> D[Vé của tôi]
-
-A --> E[Lịch sử đặt vé]
-
-A --> F[Xem thông tin vé]
+```bash
+docker exec -i cinezo-postgres-1 psql -v ON_ERROR_STOP=1 -U cinezo -d cinezo -f - < cinezo-cinema-platform-data/demo/postgresql/seed_full_demo.sql
 ```
 
----
+Tài khoản demo và script reset: [`cinezo-cinema-platform-data/demo/postgresql/README.md`](cinezo-cinema-platform-data/demo/postgresql/README.md).
 
-# <img src="https://api.iconify.design/fa6-solid:list-check.svg" width="24" valign="middle"> Chức năng chính
+### 3. Frontend
 
-## <img src="https://api.iconify.design/fa6-solid:right-to-bracket.svg" width="18"> Đăng ký & Đăng nhập
-
-- Đăng ký tài khoản mới.
-- Xác thực Email bằng OTP.
-- Đăng nhập hệ thống.
-- Đăng xuất.
-- Quên mật khẩu.
-- Đổi mật khẩu.
-- Cập nhật thông tin cá nhân.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:film.svg" width="18"> Quản lý phim
-
-- Xem danh sách phim.
-- Xem phim đang chiếu.
-- Xem phim sắp chiếu.
-- Xem thông tin chi tiết phim.
-- Xem trailer.
-- Xem hình ảnh giới thiệu.
-- Tìm kiếm phim.
-- Lọc phim theo thể loại.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:calendar-days.svg" width="18"> Lịch chiếu
-
-- Theo dõi lịch chiếu.
-- Xem suất chiếu theo từng ngày.
-- Xem khung giờ chiếu.
-- Kiểm tra ghế còn trống.
-- Lựa chọn rạp chiếu phù hợp.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:ticket.svg" width="18"> Đặt vé trực tuyến
-
-- Chọn phim.
-- Chọn rạp.
-- Chọn suất chiếu.
-- Chọn vị trí ghế.
-- Thanh toán trực tuyến.
-- Nhận vé điện tử.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:tags.svg" width="18"> Voucher & Khuyến mãi
-
-- Áp dụng mã giảm giá.
-- Kiểm tra Voucher hợp lệ.
-- Tự động tính lại tổng tiền.
-- Hiển thị số tiền được giảm.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:star.svg" width="18"> Đánh giá phim
-
-- Xem điểm đánh giá.
-- Xem bình luận từ cộng đồng.
-- Theo dõi mức độ yêu thích của bộ phim.
-- Tham khảo đánh giá tích cực và tiêu cực.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:newspaper.svg" width="18"> Tin tức điện ảnh
-
-- Cập nhật phim mới.
-- Theo dõi tin tức điện ảnh.
-- Xem các chương trình khuyến mãi.
-- Theo dõi sự kiện của rạp.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:receipt.svg" width="18"> Quản lý vé
-
-- Xem danh sách vé đã đặt.
-- Xem chi tiết vé.
-- Theo dõi lịch sử đặt vé.
-- Kiểm tra thông tin suất chiếu.
-- Kiểm tra thông tin ghế ngồi.
-
----
-
-# <img src="https://api.iconify.design/fa6-solid:user-shield.svg" width="24" valign="middle"> Chức năng quản trị viên (Administrator)
-
-**Administrator** là vai trò có quyền cao nhất trong hệ thống, chịu trách nhiệm quản lý toàn bộ hoạt động của nền tảng Cinema Booking. Quản trị viên có quyền truy cập và thao tác trên tất cả các module, từ quản lý nội dung, vận hành hệ thống, nhân sự cho đến theo dõi doanh thu của từng chi nhánh.
-
-Ngoài việc quản lý dữ liệu, Administrator còn chịu trách nhiệm cấu hình hệ thống, phân quyền người dùng và giám sát toàn bộ hoạt động của các rạp chiếu phim.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:diagram-project.svg" width="22"> Luồng hoạt động của Administrator
-
-```mermaid
-flowchart TD
-
-A[Đăng nhập Admin]
-
-A --> B[Admin Dashboard]
-
-B --> C[Quản lý phim]
-
-B --> D[Quản lý rạp chiếu]
-
-B --> E[Quản lý suất chiếu]
-
-B --> F[Quản lý người dùng]
-
-B --> G[Quản lý nhân sự]
-
-B --> H[Quản lý đánh giá]
-
-B --> I[Quản lý vé]
-
-B --> J[Quản lý doanh thu]
-
-B --> K[Quản lý Voucher]
-
-B --> L[Quản lý Tin tức]
-
-B --> M[Theo dõi báo cáo & thống kê]
+```bash
+cd cinezo-cinema-platform-frontend
+cp .env.example .env   # NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api
+npm install
+npm run dev
 ```
 
----
+Mở `http://localhost:3000`. Đổi cổng backend thì phải cập nhật `.env` và khởi động lại Next.js: [`cinezo-cinema-platform-frontend/README.md`](cinezo-cinema-platform-frontend/README.md).
 
-# <img src="https://api.iconify.design/fa6-solid:list-check.svg" width="24" valign="middle"> Chức năng chính
+### 4. Data / AI (tùy chọn)
 
-## <img src="https://api.iconify.design/fa6-solid:film.svg" width="18"> Quản lý phim
-
-Administrator có thể quản lý toàn bộ thông tin phim trong hệ thống.
-
-Bao gồm:
-
-- Thêm phim mới.
-- Cập nhật thông tin phim.
-- Xóa phim.
-- Quản lý banner.
-- Quản lý trailer.
-- Quản lý thể loại.
-- Quản lý thời lượng.
-- Quản lý trạng thái phim (Đang chiếu / Sắp chiếu / Ngừng chiếu).
-- Phân phối phim đến từng rạp chiếu.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:building.svg" width="18"> Quản lý rạp chiếu
-
-Quản lý toàn bộ hệ thống rạp.
-
-Bao gồm:
-
-- Thêm rạp mới.
-- Chỉnh sửa thông tin rạp.
-- Quản lý chi nhánh.
-- Quản lý phòng chiếu.
-- Quản lý sơ đồ ghế.
-- Quản lý trạng thái hoạt động của rạp.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:calendar-days.svg" width="18"> Quản lý suất chiếu
-
-Administrator có thể tạo và quản lý lịch chiếu cho từng rạp.
-
-Bao gồm:
-
-- Tạo suất chiếu.
-- Cập nhật suất chiếu.
-- Xóa suất chiếu.
-- Gán phim cho từng suất chiếu.
-- Thiết lập thời gian chiếu.
-- Kiểm tra trùng lịch chiếu.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:users.svg" width="18"> Quản lý người dùng
-
-- Xem danh sách người dùng.
-- Cập nhật thông tin người dùng.
-- Khóa / Mở khóa tài khoản.
-- Quản lý phân quyền.
-- Theo dõi hoạt động người dùng.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:user-tie.svg" width="18"> Quản lý nhân sự
-
-Administrator có quyền quản lý toàn bộ nhân sự của hệ thống.
-
-Bao gồm:
-
-- Quản lý Manager.
-- Quản lý Staff.
-- Phân công chi nhánh.
-- Theo dõi lịch làm việc.
-- Cập nhật thông tin nhân viên.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:ticket.svg" width="18"> Quản lý vé
-
-- Theo dõi tất cả vé đã đặt.
-- Kiểm tra trạng thái thanh toán.
-- Quản lý lịch sử đặt vé.
-- Tra cứu thông tin vé.
-- Hỗ trợ xử lý các giao dịch phát sinh.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:star.svg" width="18"> Quản lý đánh giá
-
-Administrator có thể kiểm duyệt toàn bộ đánh giá của người dùng.
-
-Bao gồm:
-
-- Xem danh sách đánh giá.
-- Ẩn đánh giá không phù hợp.
-- Xóa đánh giá vi phạm.
-- Theo dõi mức độ hài lòng của khách hàng.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:money-bill-trend-up.svg" width="18"> Quản lý doanh thu
-
-Theo dõi doanh thu của toàn bộ hệ thống và từng chi nhánh.
-
-Bao gồm:
-
-- Doanh thu theo ngày.
-- Doanh thu theo tháng.
-- Doanh thu theo năm.
-- Doanh thu theo chi nhánh.
-- Thống kê phim bán chạy.
-- Thống kê số lượng vé đã bán.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:tags.svg" width="18"> Quản lý Voucher
-
-- Tạo Voucher.
-- Cập nhật Voucher.
-- Thiết lập thời gian áp dụng.
-- Thiết lập số lượng sử dụng.
-- Theo dõi lịch sử sử dụng Voucher.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:newspaper.svg" width="18"> Quản lý tin tức
-
-- Đăng bài viết mới.
-- Cập nhật bài viết.
-- Xóa bài viết.
-- Quản lý banner quảng bá.
-- Quản lý chương trình khuyến mãi.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:chart-line.svg" width="18"> Báo cáo & Thống kê
-
-Administrator có thể theo dõi tình hình hoạt động của toàn bộ hệ thống thông qua Dashboard.
-
-Bao gồm:
-
-- Thống kê số lượng người dùng.
-- Thống kê số lượng vé bán.
-- Thống kê doanh thu.
-- Thống kê phim được đặt nhiều nhất.
-- Thống kê rạp hoạt động hiệu quả.
-- Theo dõi các chỉ số vận hành của hệ thống.
-
----
-
-# <img src="https://api.iconify.design/fa6-solid:user-tie.svg" width="24" valign="middle"> Chức năng quản lý chi nhánh (Manager)
-
-**Manager** là người chịu trách nhiệm quản lý và vận hành **một chi nhánh rạp chiếu phim**. Khác với Administrator, Manager chỉ có quyền truy cập và thao tác trên dữ liệu thuộc chi nhánh mà mình được phân công quản lý.
-
-Manager chịu trách nhiệm điều phối hoạt động hàng ngày của chi nhánh, quản lý nhân sự, theo dõi doanh thu, hỗ trợ khách hàng tại quầy và đảm bảo hoạt động của rạp diễn ra ổn định.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:diagram-project.svg" width="22"> Luồng hoạt động của Manager
-
-```mermaid
-flowchart TD
-
-A[Đăng nhập Manager]
-
-A --> B[Manager Dashboard]
-
-B --> C[Quản lý nhân viên]
-
-B --> D[Quản lý lịch làm việc]
-
-B --> E[Theo dõi doanh thu chi nhánh]
-
-B --> F[Thanh toán tại quầy]
-
-B --> G[Quản lý bài viết]
-
-B --> H[Theo dõi báo cáo chi nhánh]
+```bash
+cd cinezo-cinema-platform-data
+make setup
+make lint
+make test
 ```
 
----
+- Module AI dùng cùng các lệnh trong `cinezo-cinema-platform-ai/`.
+- `make eda` của module data cần snapshot xLAM (DVC) và tokenizer `Qwen/Qwen3.5-4B` trong cache Hugging Face; pipeline chạy offline.
 
-# <img src="https://api.iconify.design/fa6-solid:list-check.svg" width="24" valign="middle"> Chức năng chính
+## Tài liệu
 
-## <img src="https://api.iconify.design/fa6-solid:users.svg" width="18"> Quản lý nhân viên
+| Tài liệu | Nội dung |
+|---|---|
+| [`cinezo-cinema-plaform-architecture/`](cinezo-cinema-plaform-architecture/) | Sơ đồ kiến trúc mục tiêu: [`.drawio`](cinezo-cinema-plaform-architecture/Architecture-Cinezo-Plaform.drawio), [`.pdf`](cinezo-cinema-plaform-architecture/Architecture-Cinezo-Plaform.drawio.pdf) |
+| [`cinezo-cinema-platform-docs/reports/backend/`](cinezo-cinema-platform-docs/reports/backend/) | Báo cáo kỹ thuật backend: database, booking, bảo mật, observability… |
+| [`cinezo-cinema-platform-docs/reports/frontend/`](cinezo-cinema-platform-docs/reports/frontend/) | Báo cáo kỹ thuật frontend |
+| [`cinezo-cinema-platform-backend/docs/`](cinezo-cinema-platform-backend/docs/) | Ghi chú backend: OAuth2, cookie auth, PostgreSQL bootstrap |
+| [`cinezo-cinema-platform-data/docs/architecture.md`](cinezo-cinema-platform-data/docs/architecture.md) | Kiến trúc module data và luồng raw → processed → release |
+| [`cinezo-cinema-platform-data/docs/adr/`](cinezo-cinema-platform-data/docs/adr/) | ADR 0001–0007: ranh giới module, design pattern, tool contract, phân quyền tool, rule chất lượng |
+| [`cinezo-cinema-platform-data/docs/tool-design.md`](cinezo-cinema-platform-data/docs/tool-design.md) | Thiết kế 17 tool, ánh xạ backend và yêu cầu cho endpoint chat |
+| [`AGENTS.md`](AGENTS.md) | Quy ước kỹ thuật và phân quyền cho coding agent |
 
-Manager chỉ được phép quản lý nhân viên thuộc **chi nhánh mình phụ trách**.
+## Tác giả
 
-Bao gồm:
+**Huỳnh Hậu** ([@HauCoder2005](https://github.com/HauCoder2005)) phát triển Cinezo: kiến trúc hệ thống, backend, frontend, DevOps, dữ liệu và AI.
 
-- Tạo tài khoản cho nhân viên.
-- Cập nhật thông tin nhân viên.
-- Khóa / Mở khóa tài khoản nhân viên.
-- Theo dõi danh sách nhân viên.
-- Phân công nhân viên theo từng bộ phận.
+Cinezo được phát triển tiếp từ đồ án nhóm *Cinema Booking System*; cảm ơn các thành viên đã cùng xây dựng phiên bản đầu tiên.
 
----
+## License
 
-## <img src="https://api.iconify.design/fa6-solid:calendar-days.svg" width="18"> Quản lý lịch làm việc
-
-Manager có thể phân công và sắp xếp lịch làm việc cho nhân viên tại chi nhánh.
-
-Bao gồm:
-
-- Tạo ca làm việc.
-- Phân công nhân viên theo ca.
-- Cập nhật lịch làm việc.
-- Theo dõi lịch làm việc trong ngày.
-- Điều chỉnh ca làm khi cần thiết.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:money-bill-trend-up.svg" width="18"> Theo dõi doanh thu chi nhánh
-
-Manager chỉ được xem dữ liệu doanh thu của **chi nhánh đang quản lý**.
-
-Bao gồm:
-
-- Doanh thu theo ngày.
-- Doanh thu theo tháng.
-- Doanh thu theo năm.
-- Thống kê số lượng vé đã bán.
-- Theo dõi hiệu suất hoạt động của chi nhánh.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:qrcode.svg" width="18"> Thanh toán tại quầy
-
-Manager có thể hỗ trợ khách hàng thanh toán trực tiếp tại quầy.
-
-Bao gồm:
-
-- Tạo đơn đặt vé tại quầy.
-- Quét mã QR để thanh toán.
-- Xác nhận thanh toán thành công.
-- In hoặc gửi vé điện tử cho khách hàng.
-- Kiểm tra trạng thái giao dịch.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:newspaper.svg" width="18"> Quản lý bài viết
-
-Manager có thể đăng tải nội dung dành riêng cho chi nhánh.
-
-Bao gồm:
-
-- Đăng bài viết mới.
-- Chỉnh sửa bài viết.
-- Xóa bài viết.
-- Đăng thông báo.
-- Đăng chương trình khuyến mãi của chi nhánh.
-- Quản lý nội dung hiển thị trên trang chi nhánh.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:chart-column.svg" width="18"> Báo cáo chi nhánh
-
-Manager có thể theo dõi các chỉ số hoạt động của chi nhánh thông qua Dashboard.
-
-Bao gồm:
-
-- Thống kê lượng khách hàng.
-- Thống kê số lượng vé bán.
-- Doanh thu theo từng khoảng thời gian.
-- Phim được đặt nhiều nhất tại chi nhánh.
-- Theo dõi hiệu quả hoạt động của nhân viên.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:shield-halved.svg" width="18"> Giới hạn quyền hạn
-
-Manager **không có quyền**:
-
-- Quản lý dữ liệu của các chi nhánh khác.
-- Quản lý Administrator.
-- Xem doanh thu toàn hệ thống.
-- Phân quyền Administrator.
-- Thay đổi cấu hình hệ thống.
-- Truy cập dữ liệu ngoài phạm vi chi nhánh được phân công.
-
----
-
-# <img src="https://api.iconify.design/fa6-solid:user-group.svg" width="24" valign="middle"> Chức năng nhân viên (Staff)
-
-**Staff** là nhóm nhân viên làm việc tại từng chi nhánh của rạp chiếu phim. Mỗi nhân viên được phân công một hoặc nhiều **Position (Chức vụ)** khác nhau, từ đó hệ thống sẽ tự động cấp quyền truy cập tương ứng.
-
-Khác với **Administrator** và **Manager**, nhân viên chỉ được phép thao tác trên các chức năng phục vụ công việc hằng ngày và chỉ trong phạm vi chi nhánh được phân công.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:diagram-project.svg" width="22"> Luồng hoạt động của Staff
-
-```mermaid
-flowchart TD
-
-A[Đăng nhập]
-
-A --> B[Staff Dashboard]
-
-B --> C[Xem lịch làm việc]
-
-B --> D[Đăng ký ca cuối tuần]
-
-B --> E[Xin đổi ca]
-
-B --> F[Xin đi làm muộn]
-
-B --> G[Xin nghỉ khẩn cấp]
-
-B --> H{Position}
-
-H -->|Ticket Staff| I[Thanh toán tại quầy]
-
-I --> J[Quét QR thanh toán]
-
-J --> K[In / Gửi vé]
-
-H -->|Khác| L[Không có quyền truy cập]
-```
-
----
-
-# <img src="https://api.iconify.design/fa6-solid:list-check.svg" width="24" valign="middle"> Chức năng chính
-
-## <img src="https://api.iconify.design/fa6-solid:id-badge.svg" width="18"> Quản lý Position
-
-Hệ thống hỗ trợ nhiều vị trí công việc khác nhau trong một chi nhánh.
-
-Ví dụ:
-
-- Ticket Staff (Nhân viên bán vé)
-- Customer Service (Chăm sóc khách hàng)
-- Cinema Staff (Nhân viên vận hành)
-- Cleaning Staff (Nhân viên vệ sinh)
-- Security (Bảo vệ)
-
-Mỗi Position sẽ được cấp quyền truy cập khác nhau theo đúng nghiệp vụ.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:calendar-days.svg" width="18"> Lịch làm việc
-
-Nhân viên có thể theo dõi lịch làm việc được Manager phân công.
-
-Bao gồm:
-
-- Xem lịch làm việc cá nhân.
-- Theo dõi ca làm trong tuần.
-- Kiểm tra trạng thái ca làm.
-- Nhận thông báo khi lịch làm việc được cập nhật.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:calendar-plus.svg" width="18"> Đăng ký ca cuối tuần
-
-Nhân viên được phép đăng ký làm thêm **vào Thứ Bảy và Chủ Nhật** nếu có nhu cầu.
-
-Bao gồm:
-
-- Đăng ký ca làm cuối tuần.
-- Hủy đăng ký trước thời hạn.
-- Theo dõi trạng thái phê duyệt từ Manager.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:people-arrows.svg" width="18"> Xin đổi ca làm
-
-Nhân viên có thể gửi yêu cầu đổi ca với nhân viên khác.
-
-Bao gồm:
-
-- Chọn ca cần đổi.
-- Chọn người thay ca.
-- Gửi yêu cầu đổi ca.
-- Theo dõi trạng thái phê duyệt.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:clock.svg" width="18"> Xin đi làm muộn
-
-Trong trường hợp phát sinh, nhân viên có thể gửi yêu cầu đi làm muộn.
-
-Bao gồm:
-
-- Chọn ca làm.
-- Nhập thời gian dự kiến đến.
-- Gửi lý do.
-- Chờ Manager phê duyệt.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:triangle-exclamation.svg" width="18"> Xin nghỉ khẩn cấp
-
-Khi có sự cố đột xuất, nhân viên có thể gửi yêu cầu nghỉ khẩn.
-
-Bao gồm:
-
-- Gửi yêu cầu nghỉ.
-- Đính kèm lý do (nếu cần).
-- Theo dõi trạng thái xét duyệt.
-- Nhận thông báo từ Manager.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:cash-register.svg" width="18"> Thanh toán tại quầy (Theo Position)
-
-Chức năng này **chỉ hiển thị đối với nhân viên có Position là Ticket Staff**.
-
-Bao gồm:
-
-- Tạo đơn bán vé tại quầy.
-- Chọn suất chiếu.
-- Chọn ghế ngồi.
-- Quét mã QR để thanh toán.
-- Xác nhận giao dịch.
-- In hoặc gửi vé điện tử cho khách hàng.
-
-> **Lưu ý:** Các Position khác sẽ không nhìn thấy chức năng này trên Dashboard.
-
----
-
-## <img src="https://api.iconify.design/fa6-solid:shield-halved.svg" width="18"> Giới hạn quyền hạn
-
-Nhân viên **không có quyền**:
-
-- Quản lý người dùng.
-- Quản lý phim.
-- Quản lý suất chiếu.
-- Quản lý doanh thu.
-- Quản lý nhân sự.
-- Truy cập dữ liệu của các chi nhánh khác.
-- Thay đổi cấu hình hệ thống.
-
----
+Repository chưa có file license.
