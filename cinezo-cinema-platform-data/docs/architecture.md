@@ -210,4 +210,9 @@ flowchart LR
 | `make setup` | `uv sync --all-groups` |
 | `make lint` | ruff check + ruff format --check + mypy strict cho `src/` |
 | `make test` | pytest |
-| `make eda`, `make build-release` | rỗng, chưa triển khai |
+| `HF_HUB_OFFLINE=1 make eda` | xử lý xLAM từ Parquet cục bộ, chạy notebook và tạo báo cáo |
+| `make build-release` | chưa triển khai |
+
+### Tái lập EDA trên WSL
+
+Trên máy thứ hai (WSL Ubuntu), pipeline xLAM chạy offline với cùng Parquet 60.000 dòng và tokenizer đầy đủ `Qwen/Qwen3.5-4B`. Lượt đối chiếu tái lập baseline của máy chính với 56.187 mẫu hợp lệ, 558 lỗi `required_arguments_present`, 233 mẫu `out_of_scope` và 1.404 cờ nhạy cảm trước allowlist. Khi áp dụng allowlist, số cờ giảm còn 1.320. Xem [báo cáo EDA](../reports/eda_summary.md).

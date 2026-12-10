@@ -60,6 +60,13 @@ class Settings(BaseSettings):
         "secret",
         "cvv",
     )
+    sensitive_parameter_allowlist: tuple[str, ...] = (
+        "next_token",
+        "next_page_token",
+        "page_token",
+        "token_id",
+        "token_ids",
+    )
     sensitive_parameter_exact: tuple[str, ...] = ("api_key", "card_number")
 
     # Đường dẫn local hoặc repo ID đã được cache; pipeline không tự gọi mạng.

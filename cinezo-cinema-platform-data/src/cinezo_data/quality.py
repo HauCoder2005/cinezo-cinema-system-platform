@@ -276,16 +276,19 @@ def _parameter_parts(name: str) -> tuple[str, ...]:
 
 
 def sensitive_parameter_matches(
-    sample: Sample, segments: Sequence[str], exact_names: Sequence[str]
+    sample: Sample, segments: Sequence[str], exact_names: Sequence[str], allowlist: Sequence[str] = ()
 ) -> tuple[tuple[str, str], ...]:
     """Return tool and parameter names that match a complete sensitive segment or name."""
     sensitive_segments = {item.lower() for item in segments}
     sensitive_exact = {item.lower() for item in exact_names}
+    allowed_names = set(allowlist)
     matches: list[tuple[str, str]] = []
     for tool in sample.xlam_tools:
         for name in tool.parameters.get("properties", {}):
             parts = _parameter_parts(name)
             canonical = "_".join(parts)
+            if canonical in allowed_names:
+                continue
             if canonical in sensitive_exact or sensitive_segments.intersection(parts):
                 matches.append((tool.name, name))
     return tuple(matches)
@@ -296,12 +299,15 @@ class SensitiveCredentials:
 
     name = "sensitive_credentials"
 
-    def __init__(self, segments: Sequence[str], exact_names: Sequence[str]) -> None:
+    def __init__(
+        self, segments: Sequence[str], exact_names: Sequence[str], allowlist: Sequence[str] = ()
+    ) -> None:
         self.segments = tuple(segments)
         self.exact_names = tuple(exact_names)
+        self.allowlist = tuple(allowlist)
 
     def check(self, sample: Sample) -> RuleResult:
-        matches = sensitive_parameter_matches(sample, self.segments, self.exact_names)
+        matches = sensitive_parameter_matches(sample, self.segments, self.exact_names, self.allowlist)
         return RuleResult(
             rule=self.name,
             sample_id=sample.sample_id,

@@ -9,7 +9,7 @@ Token đếm bằng `AutoTokenizer` từ snapshot đầy đủ của `Qwen/Qwen3
 - Trước lọc: **60,000**; sau lọc: **56,187** (93.64%). Giai đoạn 3 trước review: 54,561.
 - ERROR: **3,580** (5.97%); `out_of_scope`: **233** (0.39%).
 - WARNING ở **8,626** mẫu (14.38%); INFO ở **21,442** mẫu (35.74%). WARNING/INFO có thể chồng với ERROR.
-- `exclude_from_mix` (nhiều hơn 6 lời gọi): **1,443** mẫu hợp lệ; vẫn giữ trong processed.
+- `exclude_from_mix` (nhiều hơn 6 lời gọi hoặc có tên tham số nhạy cảm): **1,359** mẫu hợp lệ; vẫn giữ trong processed.
 
 | Rule | Số lần ghi | Tỷ lệ trên tập thô |
 |---|---:|---:|
@@ -17,7 +17,7 @@ Token đếm bằng `AutoTokenizer` từ snapshot đầy đủ của `Qwen/Qwen3
 | `ERROR:required_arguments_present` | 558 | 0.93% |
 | `ERROR:unique_query` | 1,820 | 3.03% |
 | `FLAG:max_calls` | 83 | 0.14% |
-| `FLAG:sensitive_credentials` | 1,404 | 2.34% |
+| `FLAG:sensitive_credentials` | 1,320 | 2.20% |
 | `INFO:dropped_unsupported_distractor` | 360 | 0.60% |
 | `INFO:empty_default` | 6,962 | 11.60% |
 | `INFO:stringified_default` | 17,475 | 29.12% |
@@ -37,6 +37,12 @@ Số đếm là số mẫu vi phạm. Cột “Codex” là giai đoạn 3 gốc
 | `INFO:stringified_default` | — | — | 17,475 | Số bọc trong chuỗi (`'250'` cho `int`); không ép kiểu |
 | `WARNING:default_type_mismatch` | — | 24,125 | 8,456 | Sai kiểu thật (`0.7` cho `int`) |
 | `FLAG:max_calls` | — | 83 | 83 | > 6 lời gọi → `exclude_from_mix` |
+
+| Kiểm tra | Trước sửa ngữ nghĩa | Sau sửa ngữ nghĩa, trước allowlist | Lượt EDA này |
+|---|---:|---:|---:|
+| `ERROR:required_arguments_present` | 1,906 | 558 | 558 |
+| `OUT_OF_SCOPE:unsupported_type` | 593 | 233 | 233 |
+| `FLAG:sensitive_credentials` | — | 1,404 | 1,320 |
 
 Hợp của ba rule default: **27,561** mẫu (bằng `defaults_match` cũ nếu không thiếu mẫu nào).
 
@@ -78,10 +84,12 @@ Token câu hỏi p50/p95/p99: **28/67/96**.
 
 Bộ phân loại `rule_based_v1` (rule-based, `cinezo_data.categorize`). Mẫu là `api_like` nếu ít nhất một hàm được gọi là `api_like`.
 
-| Loại | Mẫu hợp lệ | Tỷ lệ |
-|---|---:|---:|
-| `api_like` | 39,765 | 70.77% |
-| `compute_like` | 16,422 | 29.23% |
+| Loại | Mẫu hợp lệ | Tỷ lệ mẫu | Hàm duy nhất (baseline gán nhãn) | Tỷ lệ hàm |
+|---|---:|---:|---:|---:|
+| `api_like` | 39,765 | 70.77% | 2,868 | 91.95% |
+| `compute_like` | 16,422 | 29.23% | 251 | 8.05% |
+
+Số hàm duy nhất theo tên lấy từ `reports/labeling/function_category_sample.meta.json`.
 
 Chưa có nhãn tay nên chưa có precision/recall và **chưa chốt quota `api_like`**. Mẫu 100 hàm để gán nhãn: `reports/labeling/function_category_sample.csv` (phân tầng 50/50 theo nhãn dự đoán); điền cột `human_label` rồi chạy `make label-eval`. Ca biên đã biết: `reports/review_phase2_3.md`.
 
@@ -90,7 +98,7 @@ Chưa có nhãn tay nên chưa có precision/recall và **chưa chốt quota `ap
 Một mẫu xLAM được đưa vào tập trộn khi **đồng thời**:
 
 1. Nằm trong `xlam.parquet` (không ERROR, không `out_of_scope`).
-2. `exclude_from_mix = false` (không quá 6 lời gọi).
+2. `exclude_from_mix = false` (qua rule số lời gọi và rule tên tham số nhạy cảm).
 3. Tổng token ≤ **2048** (ngưỡng mềm; hard cap 4096 đã áp ở bước lọc).
 4. Ưu tiên `api_like`: lấy hết `api_like` đủ điều kiện trước, chỉ bổ sung `compute_like` khi chưa đủ quota xLAM. Quota chưa chốt, chờ kết quả đo bộ phân loại.
 
@@ -98,10 +106,12 @@ WARNING/INFO không loại mẫu; giữ metadata và không dùng default sai ki
 
 | Nhóm | Số mẫu |
 |---|---:|
-| Đủ điều kiện, `api_like` | 38,379 |
-| Đủ điều kiện, `compute_like` | 16,343 |
+| Qua kiểm tra chất lượng và cờ loại, trước ngưỡng token | 54,828 |
+| Qua kiểm tra chất lượng, cờ loại và ngưỡng ≤ 2048 token | 54,806 |
+| Đủ điều kiện, `api_like` | 38,456 |
+| Đủ điều kiện, `compute_like` | 16,350 |
 | Hợp lệ nhưng vượt ngưỡng mềm token | 22 |
-| Hợp lệ nhưng `exclude_from_mix` | 1,443 |
+| Hợp lệ nhưng `exclude_from_mix` | 1,359 |
 
 ## Năm phát hiện chính
 
