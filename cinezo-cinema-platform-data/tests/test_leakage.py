@@ -1,29 +1,74 @@
-"""Chống rò rỉ dữ liệu giữa benchmark/train/validation/test. Bật khi split.py được triển khai."""
+"""Chống rò rỉ trên toàn bộ kịch bản RC1 và dữ liệu đối chứng."""
 
 import pytest
+import yaml
 
-SKIP = pytest.mark.skip(reason="chưa triển khai")
-
-
-@SKIP
-def test_benchmark_is_held_out_before_any_split() -> None:
-    """``hold_out_benchmark`` chạy trên toàn bộ mẫu trước ``GroupAwareSplit``.
-
-    Điều kiện: không ``sample_id`` hay ``scenario_id`` nào của benchmark xuất hiện trong
-    đầu vào của ``SplitStrategy.split``; mọi mẫu benchmark có ``split = benchmark``.
-    """
-
-
-@SKIP
-def test_forced_scenarios_always_go_to_benchmark() -> None:
-    """Mọi ``scenario_id`` trong ``forced_scenario_ids`` (ví dụ kịch bản security) nằm trong benchmark."""
+from cinezo_data.adapters import ScenarioAdapter
+from cinezo_data.config import Settings
+from cinezo_data.models import Message, Split, ToolCatalogue
+from cinezo_data.scenarios import load_scenarios
+from cinezo_data.split import (
+    BenchmarkHoldout,
+    GroupAwareSplit,
+    SplitResult,
+    assert_no_leakage,
+    hold_out_benchmark,
+)
 
 
-@SKIP
-def test_no_scenario_id_in_two_splits() -> None:
-    """Với mọi cặp tập trong {train, validation, test, benchmark}, giao các ``scenario_id`` là rỗng."""
+@pytest.fixture(scope="module")
+def partitions() -> tuple[BenchmarkHoldout, SplitResult]:
+    settings = Settings()
+    catalogue = ToolCatalogue.model_validate(
+        yaml.safe_load((settings.contracts_dir / "tools.yaml").read_text(encoding="utf-8"))
+    )
+    adapter = ScenarioAdapter(tuple(catalogue.tools), settings)
+    specs = sorted(load_scenarios(settings.scenarios_dir), key=lambda spec: spec.scenario_id)
+    rows = tuple(sample for spec in specs for sample in adapter.expand(spec))
+    forced = frozenset(spec.scenario_id for spec in specs if spec.category == "security")
+    holdout = hold_out_benchmark(rows, settings.benchmark_fraction, settings.seed, forced_scenario_ids=forced)
+    ratios = {
+        Split.TRAIN: settings.train_ratio,
+        Split.VALIDATION: settings.validation_ratio,
+        Split.TEST: settings.test_ratio,
+    }
+    splits = GroupAwareSplit().split(holdout.remaining, ratios, settings.seed)
+    assert splits == GroupAwareSplit().split(holdout.remaining, ratios, settings.seed)
+    assert forced <= {sample.scenario_id for sample in holdout.benchmark}
+    assert len({sample.scenario_id for sample in holdout.benchmark}) == 10
+    return holdout, splits
 
 
-@SKIP
-def test_group_aware_split_is_deterministic_for_seed() -> None:
-    """Cùng đầu vào và cùng ``seed`` cho ra cùng phân bố ``scenario_id`` vào các tập."""
+def test_no_scenario_id_in_two_splits(partitions: tuple[BenchmarkHoldout, SplitResult]) -> None:
+    holdout, splits = partitions
+    assert_no_leakage(holdout, splits, Settings().near_duplicate_threshold)
+    moved = holdout.benchmark[0].model_copy(update={"split": Split.TRAIN})
+    with pytest.raises(ValueError, match="scenario overlaps"):
+        assert_no_leakage(holdout, splits.model_copy(update={"train": (*splits.train, moved)}), 0.9)
+
+
+def test_exact_query_leakage_after_normalization(partitions: tuple[BenchmarkHoldout, SplitResult]) -> None:
+    holdout, splits = partitions
+    assert_no_leakage(holdout, splits, Settings().near_duplicate_threshold)
+    first = holdout.benchmark[0].model_copy(update={"messages": (Message(role="user", content="ĐẶT   VÉ"),)})
+    test_sample = splits.test[0].model_copy(update={"messages": (Message(role="user", content="dat ve"),)})
+    with pytest.raises(ValueError, match="exact duplicate"):
+        assert_no_leakage(
+            holdout.model_copy(update={"benchmark": (first,)}),
+            splits.model_copy(update={"test": (test_sample,)}),
+            Settings().near_duplicate_threshold,
+        )
+
+
+def test_near_duplicate_benchmark_and_train(partitions: tuple[BenchmarkHoldout, SplitResult]) -> None:
+    holdout, splits = partitions
+    assert_no_leakage(holdout, splits, Settings().near_duplicate_threshold)
+    text = "Tìm một suất chiếu phim hành động cho hai người vào tối thứ sáu tại chi nhánh Quận Bảy"
+    first = holdout.benchmark[0].model_copy(update={"messages": (Message(role="user", content=text),)})
+    train = splits.train[0].model_copy(update={"messages": (Message(role="user", content=text + "?"),)})
+    with pytest.raises(ValueError, match="near duplicate"):
+        assert_no_leakage(
+            holdout.model_copy(update={"benchmark": (first,)}),
+            splits.model_copy(update={"train": (train,)}),
+            Settings().near_duplicate_threshold,
+        )

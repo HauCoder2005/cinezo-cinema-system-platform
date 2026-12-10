@@ -3,13 +3,16 @@
 Module này chỉ ĐỌC release; không sửa, không chia lại.
 """
 
+import hashlib
+import json
 from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
+from cinezo_ai import SUPPORTED_SCHEMA_VERSION
 from cinezo_ai.llm import ChatMessage, ToolCallRequest
 
 
@@ -65,18 +68,38 @@ class EvalSample(BaseModel):
 
 
 def ensure_not_benchmark(path: Path, purpose: Purpose) -> None:
-    """Ném ``BenchmarkLeakageError`` nếu ``purpose`` là TRAINING và ``path`` nằm trong ``benchmark/``."""
-    raise NotImplementedError
+    if purpose == Purpose.TRAINING and ("benchmark" in path.parts or "benchmark" in path.resolve().parts):
+        raise BenchmarkLeakageError("benchmark data cannot be loaded for training")
+
+
+def _release_file(root: Path, relative_path: str) -> Path:
+    relative = Path(relative_path)
+    path = (root / relative).resolve()
+    if relative.is_absolute() or ".." in relative.parts or not path.is_relative_to(root.resolve()):
+        raise DatasetIntegrityError(f"invalid release path: {relative_path}")
+    return path
 
 
 def read_manifest(release_dir: Path) -> Manifest:
-    """Đọc ``manifest.json`` của release."""
-    raise NotImplementedError
+    return Manifest.model_validate_json((release_dir / "manifest.json").read_text(encoding="utf-8"))
 
 
 def verify_release(release_dir: Path, manifest: Manifest, supported_schema_version: str) -> None:
-    """Kiểm sha256 từng file và ``schema_version``; ném ``DatasetIntegrityError`` nếu lệch."""
-    raise NotImplementedError
+    if manifest.schema_version != supported_schema_version:
+        raise DatasetIntegrityError(f"unsupported release schema: {manifest.schema_version}")
+    seen = set()
+    for file in manifest.files:
+        if file.path in seen:
+            raise DatasetIntegrityError(f"duplicate manifest entry: {file.path}")
+        seen.add(file.path)
+        path = _release_file(release_dir, file.path)
+        try:
+            with path.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        except OSError as exc:
+            raise DatasetIntegrityError(f"cannot read release file: {file.path}") from exc
+        if digest != file.sha256:
+            raise DatasetIntegrityError(f"sha256 mismatch: {file.path}")
 
 
 def load_split(
@@ -85,8 +108,39 @@ def load_split(
     purpose: Purpose,
     schema: Mapping[str, Any],
 ) -> list[EvalSample]:
-    """Load một file JSONL của release sau khi qua ``ensure_not_benchmark`` và validate schema."""
-    raise NotImplementedError
+    ensure_not_benchmark(release_dir / relative_path, purpose)
+    path = _release_file(release_dir, relative_path)
+    manifest = read_manifest(release_dir)
+    version = schema.get("x-schema-version")
+    if version != SUPPORTED_SCHEMA_VERSION:
+        raise DatasetIntegrityError(f"unsupported sample schema: {version}")
+    match = next((entry for entry in manifest.files if entry.path == relative_path), None)
+    if match is None:
+        raise DatasetIntegrityError(f"file not in manifest: {relative_path}")
+    verify_release(release_dir, manifest, SUPPORTED_SCHEMA_VERSION)
+    required = set(schema.get("required", ()))
+    properties = schema.get("properties", {})
+    result = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            record = json.loads(line)
+            if (
+                not isinstance(record, dict)
+                or required - record.keys()
+                or (schema.get("additionalProperties") is False and record.keys() - properties.keys())
+            ):
+                raise DatasetIntegrityError("sample fields do not match the release contract")
+            if record.get("schema_version") != manifest.schema_version:
+                raise DatasetIntegrityError("sample schema version differs from manifest")
+            sample = EvalSample.model_validate(record)
+        except (json.JSONDecodeError, ValidationError) as exc:
+            raise DatasetIntegrityError("invalid sample") from exc
+        if purpose == Purpose.TRAINING and sample.split == "benchmark":
+            raise BenchmarkLeakageError("benchmark sample cannot be loaded for training")
+        result.append(sample)
+    if len(result) != match.record_count:
+        raise DatasetIntegrityError(f"wrong record count: {relative_path}")
+    return result
 
 
 def to_qwen_messages(sample: EvalSample, system_prompt: str) -> list[ChatMessage]:
