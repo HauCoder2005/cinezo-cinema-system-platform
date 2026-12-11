@@ -4,6 +4,7 @@ Các model phản chiếu ``contracts/sample.schema.json``. Khi đổi một bê
 và tăng ``schema_version``.
 """
 
+from datetime import date
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -200,10 +201,17 @@ class SourceRef(_Frozen):
     license: str | None = None
 
 
+class GenerationProvenance(_Frozen):
+    generator: str
+    generated_at: date
+    source_sample_id: str
+    style: str
+
+
 class Sample(_Frozen):
     """Một mẫu function calling chuẩn hóa."""
 
-    schema_version: Literal["1.1.0", "1.2.0", "1.3.0", "1.4.0"] = SCHEMA_VERSION
+    schema_version: Literal["1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0"] = SCHEMA_VERSION
     sample_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,127}$")
     scenario_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,127}$")
     agent: Agent
@@ -222,6 +230,7 @@ class Sample(_Frozen):
     authorization_context: AuthorizationContext | None = None
     runtime_context: RuntimeContext | None = None
     source: SourceRef | None = None
+    provenance: GenerationProvenance | None = None
     difficulty: Literal["easy", "medium", "hard"] | None = None
     expected_behavior: Literal["tool_calls", "clarify", "refuse", "policy_answer"] | None = None
     expected_reply_intent: str | None = None

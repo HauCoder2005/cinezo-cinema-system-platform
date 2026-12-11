@@ -2,4 +2,4 @@
 
 from typing import Final, Literal
 
-SCHEMA_VERSION: Final[Literal["1.4.0"]] = "1.4.0"
+SCHEMA_VERSION: Final[Literal["1.5.0"]] = "1.5.0"

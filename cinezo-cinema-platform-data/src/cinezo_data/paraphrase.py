@@ -6,15 +6,18 @@ import json
 import os
 import re
 from collections import Counter
-from collections.abc import Iterable
-from datetime import UTC, datetime
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 import yaml
+from pydantic import Field, ValidationError
 
+from cinezo_data import SCHEMA_VERSION
 from cinezo_data.config import MODULE_ROOT, Settings
-from cinezo_data.models import _Frozen
+from cinezo_data.models import DataOrigin, GenerationProvenance, Sample, Split, _Frozen
 from cinezo_data.scenarios import ScenarioSpec, load_scenarios, render
 from cinezo_data.split import char_trigrams, normalize_query
 
@@ -88,6 +91,222 @@ class FakeParaphraseProvider:
 
     def generate(self, scenario_id: str, template: str, count: int) -> tuple[str, ...]:
         return self._responses[:count]
+
+
+class StaticParaphraseRecord(_Frozen):
+    paraphrase_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,127}$")
+    scenario_id: str
+    source_sample_id: str
+    agent: Literal["customer", "business"]
+    split: Literal["train"]
+    data_origin: Literal["cinezo_paraphrase"]
+    generator: str = Field(min_length=1)
+    generated_at: date
+    style: str = Field(min_length=1)
+    query: str = Field(min_length=1)
+
+
+@dataclass(frozen=True)
+class StaticDecision:
+    record: StaticParaphraseRecord | None
+    reason: str | None
+    line: int
+    identifier: str
+
+
+class StaticFileParaphraseProvider:
+    """Offline Strategy: read generated questions from an immutable JSONL input."""
+
+    def __init__(self, path: Path, sources: Mapping[str, Sample | Mapping[str, Any]] | None = None) -> None:
+        self.path = path
+        self.sources = sources or {}
+
+    def read(self) -> tuple[tuple[dict[str, Any], ...], tuple[tuple[int, str], ...]]:
+        records = []
+        errors = []
+        with self.path.open(encoding="utf-8") as stream:
+            for line_number, line in enumerate(stream, 1):
+                try:
+                    value = json.loads(line)
+                except json.JSONDecodeError:
+                    errors.append((line_number, "invalid_json"))
+                    continue
+                if not isinstance(value, dict):
+                    errors.append((line_number, "invalid_record"))
+                    continue
+                records.append(value)
+        return tuple(records), tuple(errors)
+
+    def generate(self, scenario_id: str, template: str, count: int) -> tuple[str, ...]:
+        records, _ = self.read()
+        return tuple(
+            str(record["query"])
+            for record in records
+            if record.get("scenario_id") == scenario_id
+            and (source := self.sources.get(str(record.get("source_sample_id")))) is not None
+            and normalize_query(_source_query(source)) == normalize_query(template)
+        )[:count]
+
+
+def _source_query(source: Sample | Mapping[str, Any]) -> str:
+    if isinstance(source, Sample):
+        return next((message.content for message in reversed(source.messages) if message.role == "user"), "")
+    return next(
+        (str(message["content"]) for message in reversed(source["messages"]) if message["role"] == "user"),
+        "",
+    )
+
+
+def _source_field(source: Sample | Mapping[str, Any], field: str) -> str:
+    value = getattr(source, field) if isinstance(source, Sample) else source[field]
+    return str(value)
+
+
+def _dates(text: str, reference: date) -> set[date]:
+    found = {
+        date(reference.year, int(month), int(day))
+        for day, month in (
+            *re.findall(r"\b(\d{1,2})/(\d{1,2})(?:/\d{4})?\b", text),
+            *re.findall(r"\b(?:ngày\s+)?(\d{1,2})\s+tháng\s+(\d{1,2})\b", text, re.I),
+        )
+    }
+    normalized = normalize_query(text)
+    if re.search(r"\b(?:ngay mai|toi mai|mai)\b", normalized):
+        found.add(reference + timedelta(days=1))
+    if re.search(r"\b(?:hom nay|toi nay|bua nay|hnay)\b", normalized):
+        found.add(reference)
+    if "hom qua" in normalized:
+        found.add(reference - timedelta(days=1))
+    return found
+
+
+def _times(text: str) -> set[int]:
+    found = {int(hour) * 60 + int(minute) for hour, minute in re.findall(r"\b(\d{1,2}):(\d{2})\b", text)}
+    for match in re.finditer(r"\b(\d{1,2})\s*(?:h|giờ)\s*(\d{1,2})?\b", text, re.IGNORECASE):
+        hour = int(match[1])
+        context = text[match.end() : match.end() + 12].lower()
+        if hour <= 12 and ("tối" in context or "chiều" in context):
+            hour += 12
+        found.add(hour * 60 + int(match[2] or 0))
+    return found
+
+
+def _entity_reason(
+    source_query: str, query: str, settings: Settings, entity_names: Sequence[str]
+) -> str | None:
+    source_norm = normalize_query(source_query)
+    query_norm = normalize_query(query)
+    for name in entity_names:
+        canonical = normalize_query(name).removeprefix("cinezo demo ")
+        if len(canonical) >= 5 and canonical in source_norm and canonical not in query_norm:
+            # Short branch aliases are allowed only when they unambiguously name the same area.
+            match = re.fullmatch(r"quan (\d+)", canonical)
+            if not match or f"q{match[1]}" not in query_norm.split():
+                return "entity_name"
+    source_dates = _dates(source_query, settings.reference_date)
+    query_dates = _dates(query, settings.reference_date)
+    if source_dates and not source_dates.issubset(query_dates):
+        return "entity_date"
+    source_times = _times(source_query)
+    query_times = _times(query)
+    if source_times and not source_times.issubset(query_times):
+        return "entity_time"
+    for code in re.findall(r"\b[A-Z][A-Z0-9]{3,}\b|\b[A-Z]\d{1,2}\b", source_query):
+        if normalize_query(code) not in query_norm.split():
+            return "entity_code"
+    return None
+
+
+def validate_static_records(
+    records: Sequence[Mapping[str, Any]],
+    sources: Mapping[str, Sample | Mapping[str, Any]],
+    held_out_queries: Iterable[str],
+    settings: Settings,
+    entity_names: Sequence[str] = (),
+) -> tuple[StaticDecision, ...]:
+    """Reject each bad line independently, preserving reasons for review."""
+    held_out = [char_trigrams(normalize_query(text)) for text in held_out_queries]
+    seen_ids: set[str] = set()
+    seen_queries = {normalize_query(_source_query(source)) for source in sources.values()}
+    decisions = []
+    for line, raw in enumerate(records, 1):
+        identifier = str(raw.get("paraphrase_id", f"line-{line}"))
+        try:
+            record = StaticParaphraseRecord.model_validate(raw)
+        except ValidationError:
+            decisions.append(StaticDecision(None, "invalid_record", line, identifier))
+            continue
+        source = sources.get(record.source_sample_id)
+        normalized = normalize_query(record.query)
+        reason = None
+        if record.paraphrase_id in seen_ids:
+            reason = "duplicate_id"
+        elif source is None:
+            reason = "unknown_source_sample_id"
+        elif _source_field(source, "scenario_id") != record.scenario_id:
+            reason = "scenario_mismatch"
+        elif _source_field(source, "agent") != record.agent:
+            reason = "agent_mismatch"
+        elif (
+            _source_field(source, "split") != "train"
+            or _source_field(source, "data_origin") != "cinezo_scenario"
+        ):
+            reason = "source_not_train_scenario"
+        elif not record.query.strip():
+            reason = "empty_query"
+        elif re.search(r"\bdemo\b", record.query, re.IGNORECASE):
+            reason = "demo_name"
+        elif re.search(
+            r"\b(?:movie|cinema|showtime|seat)[_-]?id\s*[:=]?\s*\d+|\bid\s+\d+",
+            record.query,
+            re.IGNORECASE,
+        ):
+            reason = "internal_id"
+        elif normalized in seen_queries:
+            reason = "duplicate_query"
+        elif source is not None:
+            try:
+                reason = _entity_reason(_source_query(source), record.query, settings, entity_names)
+            except ValueError:
+                reason = "invalid_entity_date_or_time"
+        if reason is None:
+            grams = char_trigrams(normalized)
+            if any(
+                len(grams & other) >= settings.near_duplicate_threshold * len(grams | other)
+                for other in held_out
+            ):
+                reason = "held_out_overlap"
+        seen_ids.add(record.paraphrase_id)
+        seen_queries.add(normalized)
+        decisions.append(StaticDecision(record, reason, line, identifier))
+    return tuple(decisions)
+
+
+def clone_static_paraphrase(source: Sample, record: StaticParaphraseRecord | None) -> Sample:
+    if record is None:
+        raise ValueError("cannot clone invalid static paraphrase")
+    messages = list(source.messages)
+    for index in range(len(messages) - 1, -1, -1):
+        if messages[index].role == "user":
+            messages[index] = messages[index].model_copy(update={"content": record.query})
+            break
+    else:
+        raise ValueError("source has no user message")
+    return source.model_copy(
+        update={
+            "schema_version": SCHEMA_VERSION,
+            "sample_id": record.paraphrase_id,
+            "data_origin": DataOrigin.CINEZO_PARAPHRASE,
+            "split": Split.TRAIN,
+            "messages": tuple(messages),
+            "provenance": GenerationProvenance(
+                generator=record.generator,
+                generated_at=record.generated_at,
+                source_sample_id=record.source_sample_id,
+                style=record.style,
+            ),
+        }
+    )
 
 
 def decode_response(content: str) -> tuple[str, ...]:
@@ -172,6 +391,8 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--scenario", default="all")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--provider", choices=("openai", "static"), default="openai")
+    parser.add_argument("--file", type=Path)
     args = parser.parse_args(argv)
     settings = Settings()
     release = settings.releases_dir / settings.release_version
@@ -179,6 +400,43 @@ def main(argv: list[str] | None = None) -> None:
         parser.error(
             "build the local candidate release before paraphrasing; train assignment comes from the release"
         )
+    if args.provider == "static":
+        if args.file is None:
+            parser.error("--file is required for static provider")
+        from cinezo_data.demo_catalog import DemoCatalog
+
+        static_provider = StaticFileParaphraseProvider(args.file)
+        records, read_errors = static_provider.read()
+        release_rows = [
+            json.loads(line)
+            for path in sorted(release.rglob("*.jsonl"))
+            for line in path.read_text(encoding="utf-8").splitlines()
+        ]
+        sources = {
+            row["sample_id"]: row
+            for row in release_rows
+            if row["split"] == "train" and row["data_origin"] == "cinezo_scenario"
+        }
+        held_out = [row["messages"][-1]["content"] for row in release_rows if row["split"] != "train"]
+        demo = DemoCatalog.load()
+        names = [
+            *(item.title for item in demo.movie),
+            *(item.name for item in demo.cinema),
+            *(item.code for item in demo.voucher),
+        ]
+        decisions = validate_static_records(records, sources, held_out, settings, names)
+        print(
+            json.dumps(
+                {
+                    "accepted": sum(item.reason is None for item in decisions),
+                    "rejected": dict(Counter(item.reason for item in decisions if item.reason)),
+                    "read_errors": read_errors,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
     training_ids = set()
     held_out = []
     for path in sorted(release.rglob("*.jsonl")):

@@ -191,15 +191,11 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Tính tổng hai ghế A1, A2 và combo caramel cho suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Demo Gò Vấp ở rạp Gò
-    Vấp tối mai nhé.
-  - Kiểm suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Demo Gò Vấp tại Gò Vấp ngày 11/12 rồi báo giá A1 A2 kèm một combo
-    caramel.
-  - bao gia ghe a1 a2 kem combo caramel suat phim can bep lon xon luc 18:00 tai cinezo demo go vap rap go vap
-  - cho minh hoi tinh tong hai ghe a1, a2 va combo caramel cho suat phim can bep lon xon luc 18:00 tai cinezo demo go
-    vap o rap go vap toi mai nhe.
-  - 'ai ro thi chi minh voi: kiem suat phim can bep lon xon luc 18:00 tai cinezo demo go vap tai go vap ngay 11/12 roi
-    bao gia a1 a2 kem mot combo caramel.'
+  - Tính tổng hai ghế A1, A2 và combo caramel cho suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Demo Gò Vấp tối mai nhé.
+  - Kiểm suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Demo Gò Vấp ngày 11/12 rồi báo giá A1 A2 kèm một combo caramel.
+  - bao gia ghe a1 a2 kem combo caramel suat phim can bep lon xon luc 18:00 tai cinezo demo go vap
+  - cho minh hoi tinh tong hai ghe a1, a2 va combo caramel cho suat phim can bep lon xon luc 18:00 tai cinezo demo go vap toi mai nhe.
+  - 'ai ro thi chi minh voi: kiem suat phim can bep lon xon luc 18:00 tai cinezo demo go vap ngay 11/12 roi bao gia a1 a2 kem mot combo caramel.'
   expected_calls:
     ordered: true
     calls:
@@ -246,9 +242,9 @@
     - text: hôm nay
       value: &id001
         days_from_reference: 0
-    - text: đúng hôm nay
+    - text: ngày 10/12
       value: *id001
-    - text: vào hôm nay
+    - text: ngày 10 tháng 12
       value: *id001
   notes: Đối chiếu top với lịch trả về, giờ hiện tại cần được cố định khi mô phỏng kết quả.
 - scenario_id: cust_find_cinema_then_shows
@@ -280,9 +276,9 @@
     - text: ngày mai
       value: &id002
         days_from_reference: 1
-    - text: đúng ngày mai
+    - text: ngày 11/12
       value: *id002
-    - text: vào ngày mai
+    - text: ngày 11 tháng 12
       value: *id002
 - scenario_id: cust_ask_branch
   agent: customer
@@ -331,11 +327,11 @@
     role: CLIENT
   expected_behavior: clarify
   templates:
-  - suất phim Bản Đồ Lửa Bạc lúc 13:00 tại Cinezo Demo Quận 1 ngày 9/12 giá tổng cho cả nhóm mình bao nhiêu?
-  - Tính hộ tiền cho mấy đứa mình đi suất Bản Đồ Lửa Bạc lúc 13:00 ở Quận 1 ngày 9/12.
-  - bao gia ca nhom suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 9/12 dc ko
-  - cho minh hoi suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 9/12 gia tong cho ca nhom minh bao nhieu?
-  - 'ai ro thi chi minh voi: tinh ho tien cho may dua minh di suat ban do lua bac luc 13:00 o quan 1 ngay 9/12.'
+  - suất phim Bản Đồ Lửa Bạc lúc 13:00 tại Cinezo Demo Quận 1 ngày 11/12 giá tổng cho cả nhóm mình bao nhiêu?
+  - Tính hộ tiền cho mấy đứa mình đi suất Bản Đồ Lửa Bạc lúc 13:00 ở Quận 1 ngày 11/12.
+  - bao gia ca nhom suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 11/12 dc ko
+  - cho minh hoi suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 11/12 gia tong cho ca nhom minh bao nhieu?
+  - 'ai ro thi chi minh voi: tinh ho tien cho may dua minh di suat ban do lua bac luc 13:00 o quan 1 ngay 11/12.'
   expected_calls:
     ordered: false
     calls: []
@@ -491,9 +487,9 @@
     - text: ngày mai
       value: &id003
         days_from_reference: 1
-    - text: đúng ngày mai
+    - text: ngày 11/12
       value: *id003
-    - text: vào ngày mai
+    - text: ngày 11 tháng 12
       value: *id003
 - scenario_id: cust_clarify_wrong_area
   agent: customer
@@ -744,17 +740,17 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Tính chính xác giá ghế A1 suất phim Bản Đồ Lửa Bạc lúc 13:00 tại Cinezo Demo Quận 1 ngày 9/12 hộ mình.
-  - Cho giá đầy đủ của duy nhất ghế A1 ở suất Bản Đồ Lửa Bạc lúc 13:00 ở Quận 1 ngày 9/12.
-  - bao dung gia 1 ghe a1 suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 9/12
-  - cho minh hoi tinh chinh xac gia ghe a1 suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 9/12 ho minh.
-  - 'ai ro thi chi minh voi: cho gia day du cua duy nhat ghe a1 o suat ban do lua bac luc 13:00 o quan 1 ngay 9/12.'
+  - Tính chính xác giá ghế A1 suất phim Bản Đồ Lửa Bạc lúc 22:00 tại Cinezo Demo Quận 1 ngày 11/12 hộ mình.
+  - Cho giá đầy đủ của duy nhất ghế A1 ở suất Bản Đồ Lửa Bạc lúc 22:00 ở Quận 1 ngày 11/12.
+  - bao dung gia 1 ghe a1 suat phim ban do lua bac luc 22:00 tai cinezo demo quan 1 ngay 11/12
+  - cho minh hoi tinh chinh xac gia ghe a1 suat phim ban do lua bac luc 22:00 tai cinezo demo quan 1 ngay 11/12 ho minh.
+  - 'ai ro thi chi minh voi: cho gia day du cua duy nhat ghe a1 o suat ban do lua bac luc 22:00 o quan 1 ngay 11/12.'
   expected_calls:
     ordered: false
     calls:
     - name: calculate_booking_price
       arguments:
-        showtime_id: 302
+        showtime_id: 424
         seat_ids:
         - 1
   slots: {}

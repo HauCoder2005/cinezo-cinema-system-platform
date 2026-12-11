@@ -53,3 +53,7 @@ build-release:
 .PHONY: paraphrase
 paraphrase:
 	$(UV) run --with 'openai>=1,<3' python -m cinezo_data.cli paraphrase --scenario all
+
+.PHONY: paraphrase-static
+paraphrase-static:
+	$(UV) run --no-sync python -m cinezo_data.cli paraphrase --provider static --file scenarios/paraphrases/paraphrases.jsonl

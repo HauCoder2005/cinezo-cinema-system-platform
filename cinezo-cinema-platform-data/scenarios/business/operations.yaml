@@ -47,15 +47,15 @@
         branch_id: 1
   slots:
     span:
-    - text: hôm qua
+    - text: ngày hôm qua
       value: &id001
         start:
           days_from_reference: -1
         end:
           days_from_reference: -1
-    - text: đúng hôm qua
+    - text: ngày 9/12
       value: *id001
-    - text: vào hôm qua
+    - text: ngày 9 tháng 12
       value: *id001
   notes: Tool trả theo suất, nhóm theo giờ từ dữ liệu kết quả.
 - scenario_id: biz_movie_result
@@ -84,15 +84,15 @@
         branch_id: 1
   slots:
     span:
-    - text: hôm qua
+    - text: ngày hôm qua
       value: &id002
         start:
           days_from_reference: -1
         end:
           days_from_reference: -1
-    - text: đúng hôm qua
+    - text: ngày 9/12
       value: *id002
-    - text: vào hôm qua
+    - text: ngày 9 tháng 12
       value: *id002
 - scenario_id: biz_promo_review
   agent: business
@@ -126,9 +126,9 @@
           days_from_reference: -5
         end:
           days_from_reference: -4
-    - text: đúng cuối tuần vừa rồi
+    - text: cuối tuần 5–6/12
       value: *id003
-    - text: vào cuối tuần vừa rồi
+    - text: hai ngày cuối tuần 5–6/12
       value: *id003
 - scenario_id: biz_branch_admin
   agent: business
@@ -154,15 +154,15 @@
         end_date: '{span.value.end}'
   slots:
     span:
-    - text: hôm qua
+    - text: ngày hôm qua
       value: &id004
         start:
           days_from_reference: -1
         end:
           days_from_reference: -1
-    - text: đúng hôm qua
+    - text: ngày 9/12
       value: *id004
-    - text: vào hôm qua
+    - text: ngày 9 tháng 12
       value: *id004
 - scenario_id: biz_compare_then_movie
   agent: business
@@ -239,9 +239,9 @@
           days_from_reference: -1
         end:
           days_from_reference: -1
-    - text: đúng ngày 9 tháng 12
+    - text: ngày 9/12
       value: *id005
-    - text: vào ngày 9 tháng 12
+    - text: ngày 9/12/2026
       value: *id005
 - scenario_id: biz_compare_two_branches
   agent: business
@@ -253,7 +253,7 @@
   expected_behavior: tool_calls
   templates:
   - So giúp hiệu suất của Cinezo Demo Quận 7 và Cinezo Demo Bình Thạnh {span}.
-  - Hôm {span} Cinezo Demo Quận 7 hay Cinezo Demo Bình Thạnh bán nhiều vé hơn?
+  - "{span}, Cinezo Demo Quận 7 hay Cinezo Demo Bình Thạnh bán nhiều vé hơn?"
   - doi chieu cinezo demo quan 7 vs cinezo demo binh thanh {span}
   - cho minh hoi so giup hieu suat cua cinezo demo quan 7 va 5 {span}.
   - 'ai ro thi chi minh voi: hom {span} cinezo demo quan 7 hay cinezo demo binh thanh ban nhieu ve hon?'
@@ -278,9 +278,9 @@
           days_from_reference: -2
         end:
           days_from_reference: -2
-    - text: đúng ngày 8 tháng 12
+    - text: ngày 8/12
       value: *id006
-    - text: vào ngày 8 tháng 12
+    - text: ngày 8/12/2026
       value: *id006
 - scenario_id: biz_revenue_and_forecast
   agent: business
@@ -311,15 +311,15 @@
         branch_id: 1
   slots:
     span:
-    - text: hôm qua
+    - text: ngày hôm qua
       value: &id007
         start:
           days_from_reference: -1
         end:
           days_from_reference: -1
-    - text: đúng hôm qua
+    - text: ngày 9/12
       value: *id007
-    - text: vào hôm qua
+    - text: ngày 9 tháng 12
       value: *id007
   notes: Tool needs_ml chỉ dùng để đánh giá lựa chọn tool; chưa có backend dự báo. Giữ thông tin độ bất định.
 - scenario_id: biz_ask_period
@@ -412,9 +412,9 @@
           days_from_reference: -3
         end:
           days_from_reference: -3
-    - text: đúng ngày 7 tháng 12
+    - text: ngày 7/12
       value: *id008
-    - text: vào ngày 7 tháng 12
+    - text: ngày 7/12/2026
       value: *id008
 - scenario_id: biz_exact_promo_no_causality
   agent: business
@@ -448,9 +448,9 @@
           days_from_reference: -4
         end:
           days_from_reference: -4
-    - text: đúng ngày 6 tháng 12
+    - text: ngày 6/12
       value: *id009
-    - text: vào ngày 6 tháng 12
+    - text: ngày 6/12/2026
       value: *id009
 - scenario_id: biz_compare_revenue_occupancy
   agent: business
