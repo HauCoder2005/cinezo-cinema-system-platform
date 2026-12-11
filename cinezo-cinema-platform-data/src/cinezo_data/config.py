@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     # Chia tập (tỷ lệ áp dụng SAU khi đã tách benchmark)
     benchmark_fraction: float = Field(default=0.25, gt=0, lt=1)
     freeform_benchmark_fraction: float = Field(default=0.3, gt=0, lt=1)
-    release_version: str = "agent-dataset-v0.1.0-rc4"
+    release_version: str = "agent-dataset-v0.1.0-rc5"
     # Earliest period used by the vetted freeform business fixture (ff_b005).
     report_data_start: date = date(2026, 10, 1)
     paraphrase_model: str = "gpt-4.1-mini"

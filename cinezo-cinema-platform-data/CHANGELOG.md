@@ -1,5 +1,12 @@
 # Changelog
 
+## agent-dataset-v0.1.0-rc5
+
+- Áp nhãn freeform tường minh từ `freeform_benchmark_labels.yaml`; 49/50 ô vào benchmark, `ff2_c11` bị loại vì ghế B6, B7 không có trong phòng của suất 425.
+- Thêm taxonomy `contracts/reply_intents.yaml`; bỏ intent chung `ask_missing_information`, `refuse_out_of_scope`.
+- Bỏ tên mô hình khỏi báo cáo freeform; nguồn cũ đổi thành `llm_freeform_v1.yaml`.
+- Quy đổi ngày tương đối khi kiểm tra paraphrase theo ADR 0009; nhận 835/870 câu.
+
 ## agent-dataset-v0.1.0-rc4
 
 - Nạp paraphrase LLM từ JSONL tĩnh, kiểm tra theo từng dòng và giữ provenance trong schema 1.5.0.
