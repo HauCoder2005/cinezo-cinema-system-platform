@@ -1,0 +1,2 @@
+notebooks/*.ipynb filter=nbstripout
+reports/notebooks/*.ipynb -filter
