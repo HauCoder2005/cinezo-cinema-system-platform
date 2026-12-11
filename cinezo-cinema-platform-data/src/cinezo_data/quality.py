@@ -9,6 +9,7 @@ from jsonschema import Draft202012Validator  # type: ignore[import-untyped]
 from pydantic import BaseModel, ConfigDict
 
 from cinezo_data.models import Sample
+from cinezo_data.split import normalize_query
 
 
 class RuleResult(BaseModel):
@@ -27,6 +28,31 @@ class QualityRule(Protocol):
     def check(self, sample: Sample) -> RuleResult:
         """Đánh giá một mẫu, không sửa mẫu."""
         ...
+
+
+# Decimal prices, dates, times, screen formats and alphanumeric seat labels are valid user text.
+_ENTITY_ID = re.compile(
+    r"\b(?:rap|chi nhanh|phong|phim|suat(?: chieu)?|ghe|combo)"
+    r"\s+(?:(?:so|id|ma|demo|thu)\s+)*#?\s*\d+"
+    r"(?![\w:/.\d-]|\s*(?:gio\b|phut\b|dong\b|ve\b))"
+    r"|\b(?:id|ma (?:rap|chi nhanh|phong|phim|suat|ghe|combo))\s*[:#=]?\s*\d+\b"
+    r"|\b(?:cinema|branch|room|movie|showtime|seat|combo)[_ ]ids?\s*[:#=]?\s*\d+\b"
+)
+
+
+class NoEntityIdInQuery:
+    name = "no_entity_id_in_query"
+
+    @staticmethod
+    def find(text: str) -> str | None:
+        match = _ENTITY_ID.search(normalize_query(text))
+        return match[0] if match else None
+
+    def check(self, sample: Sample) -> RuleResult:
+        match = self.find(sample.messages[-1].content)
+        return RuleResult(
+            rule=self.name, sample_id=sample.sample_id, passed=match is None, message=match or ""
+        )
 
 
 class JsonFieldsParseable:

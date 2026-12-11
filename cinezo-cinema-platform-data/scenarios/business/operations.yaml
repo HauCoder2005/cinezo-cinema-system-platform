@@ -82,11 +82,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Phim mã 105 bán được bao nhiêu vé và thu bao nhiêu {span}?{register}
-  - Lấy doanh thu với số vé của phim 105 {span} cho mình.{register}
-  - phim 105 ban dc bn ve {span}{register}
-  - cho minh hoi phim ma 105 ban duoc bao nhieu ve va thu bao nhieu {span}?{register}
-  - 'ai ro thi chi minh voi: lay doanh thu voi so ve cua phim 105 {span} cho minh.{register}'
+  - phim Bến Hẹn Màu Lam bán được bao nhiêu vé và thu bao nhiêu {span}?{register}
+  - Lấy doanh thu với số vé của phim Bến Hẹn Màu Lam {span} cho mình.{register}
+  - phim ben hen mau lam ban dc bn ve {span}{register}
+  - cho minh hoi phim ben hen mau lam ban duoc bao nhieu ve va thu bao nhieu {span}?{register}
+  - 'ai ro thi chi minh voi: lay doanh thu voi so ve cua phim ben hen mau lam {span} cho minh.{register}'
   expected_calls:
     ordered: false
     calls:
@@ -209,10 +209,10 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Đối chiếu tuần trước với tuần liền trước và xem riêng phim 110 có góp vào mức giảm không.{register}
+  - Đối chiếu tuần trước với tuần liền trước và xem riêng phim Căn Bếp Lộn Xộn có góp vào mức giảm không.{register}
   - So hai tuần trọn vẹn gần nhất rồi kiểm số liệu phim 110.{register}
-  - so 2 tuan day du roi kiem phim 110 keo giam ko{register}
-  - cho minh hoi doi chieu tuan truoc voi tuan lien truoc va xem rieng phim 110 co gop vao muc giam khong.{register}
+  - so 2 tuan day du roi kiem phim can bep lon xon keo giam ko{register}
+  - cho minh hoi doi chieu tuan truoc voi tuan lien truoc va xem rieng phim can bep lon xon co gop vao muc giam khong.{register}
   - 'ai ro thi chi minh voi: so hai tuan tron ven gan nhat roi kiem so lieu phim 110.{register}'
   expected_calls:
     ordered: true
@@ -301,11 +301,11 @@
     role: ADMIN
   expected_behavior: tool_calls
   templates:
-  - So giúp hiệu suất của chi nhánh 2 và 5 {span}.{register}
-  - Hôm {span} chi nhánh 2 hay 5 bán nhiều vé hơn?{register}
-  - doi chieu rap 2 vs rap 5 {span}{register}
-  - cho minh hoi so giup hieu suat cua chi nhanh 2 va 5 {span}.{register}
-  - 'ai ro thi chi minh voi: hom {span} chi nhanh 2 hay 5 ban nhieu ve hon?{register}'
+  - So giúp hiệu suất của Cinezo Demo Quận 7 và Cinezo Demo Bình Thạnh {span}.{register}
+  - Hôm {span} Cinezo Demo Quận 7 hay Cinezo Demo Bình Thạnh bán nhiều vé hơn?{register}
+  - doi chieu cinezo demo quan 7 vs cinezo demo binh thanh {span}{register}
+  - cho minh hoi so giup hieu suat cua cinezo demo quan 7 va 5 {span}.{register}
+  - 'ai ro thi chi minh voi: hom {span} cinezo demo quan 7 hay cinezo demo binh thanh ban nhieu ve hon?{register}'
   expected_calls:
     ordered: true
     calls:
@@ -683,10 +683,10 @@
   expected_behavior: tool_calls
   templates:
   - Tính đúng số vé đã bán phim Bến Hẹn Màu Lam (Cinezo Demo) từ đầu tháng tới ngày 10.{register}
-  - Đưa số vé nguyên của phim mã 105 trong mười ngày đầu tháng.{register}
-  - so ve dung phim id 105 dau thang den 10/12{register}
+  - Đưa số vé nguyên của phim Bến Hẹn Màu Lam trong mười ngày đầu tháng.{register}
+  - so ve dung phim ben hen mau lam dau thang den 10/12{register}
   - cho minh hoi tinh dung so ve da ban phim ben hen mau lam (cinezo demo) tu dau thang toi ngay 10.{register}
-  - 'ai ro thi chi minh voi: dua so ve nguyen cua phim ma 105 trong muoi ngay dau thang.{register}'
+  - 'ai ro thi chi minh voi: dua so ve nguyen cua phim ben hen mau lam trong muoi ngay dau thang.{register}'
   expected_calls:
     ordered: false
     calls:

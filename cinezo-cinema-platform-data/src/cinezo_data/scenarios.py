@@ -13,6 +13,7 @@ from pydantic import Field, model_validator
 
 from cinezo_data.config import Settings
 from cinezo_data.models import BACKEND_ROLES, ToolCall, ToolCatalogue, _Frozen
+from cinezo_data.quality import NoEntityIdInQuery
 
 Behavior = Literal["tool_calls", "clarify", "refuse", "policy_answer"]
 Difficulty = Literal["easy", "medium", "hard"]
@@ -197,7 +198,9 @@ def validate_scenarios(
                     raise ValueError(f"{name} needs_ml requires hard difficulty and notes")
             for assignment in spec.assignments():
                 for template in spec.templates:
-                    render(template, assignment, settings.reference_date, question=True)
+                    text = render(template, assignment, settings.reference_date, question=True)
+                    if match := NoEntityIdInQuery.find(text):
+                        raise ValueError(f"no_entity_id_in_query: {match}")
                 for calls in sequences:
                     for call in render_calls(calls, assignment, settings.reference_date):
                         if error := next(validators[call.name].iter_errors(call.arguments), None):

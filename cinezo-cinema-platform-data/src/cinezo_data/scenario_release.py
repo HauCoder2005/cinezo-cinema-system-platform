@@ -30,8 +30,9 @@ from cinezo_data.models import (
     ToolCatalogue,
 )
 from cinezo_data.paraphrase import PROMPT_VERSION, CachedParaphraseProvider, review_paraphrases
-from cinezo_data.quality import TokenBudget
+from cinezo_data.quality import NoEntityIdInQuery, TokenBudget
 from cinezo_data.release import ReleaseManifest, SourceInfo, build_release
+from cinezo_data.resolution import resolve_customer_calls
 from cinezo_data.scenarios import ScenarioSpec, load_scenarios, validate_scenarios
 from cinezo_data.split import (
     BenchmarkHoldout,
@@ -68,7 +69,7 @@ def write_review(
     examples = ["## Câu hỏi và lời gọi kỳ vọng", ""]
     for spec in specs:
         rows = by_id[spec.scenario_id]
-        tools = ", ".join(call.name for call in spec.expected_calls.calls) or "—"
+        tools = ", ".join(call.name for call in rows[0].expected_calls) or "—"
         header.append(
             f"| `{spec.scenario_id}` | {spec.agent} | {spec.category} | {spec.difficulty} "
             f"| {spec.expected_behavior} | {tools} | {rows[0].split} |"
@@ -172,6 +173,20 @@ def _labeled_sample(
     )
 
 
+def _with_resolution(sample: Sample, demo: DemoCatalog) -> Sample:
+    if sample.agent != Agent.CUSTOMER:
+        return sample
+    expected = resolve_customer_calls(sample.expected_calls, demo)
+    alternatives = tuple(resolve_customer_calls(calls, demo) for calls in sample.alternative_calls)
+    return sample.model_copy(
+        update={
+            "expected_calls": expected,
+            "alternative_calls": alternatives,
+            "ordered": bool(sample.ordered) or len(expected) > 1,
+        }
+    )
+
+
 def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     settings = settings or Settings()
     catalogue = ToolCatalogue.model_validate(
@@ -184,7 +199,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     demo = DemoCatalog.load()
     validate_scenarios(specs, catalogue, settings)
     adapter = ScenarioAdapter(tuple(catalogue.tools), settings)
-    samples = tuple(sample for spec in specs for sample in adapter.expand(spec))
+    samples = tuple(_with_resolution(sample, demo) for spec in specs for sample in adapter.expand(spec))
     source = settings.scenarios_dir / "freeform/claude_freeform_v1.yaml"
     freeform_adapter = FreeformAdapter(catalogue, demo)
     mappings = tuple(freeform_adapter.adapt(row) for row in load_freeform(source))
@@ -227,6 +242,8 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
         ).model_copy(update={"split": Split.BENCHMARK})
         for item in handwritten
     )
+    freeform = tuple(_with_resolution(row, demo) for row in freeform)
+    human_samples = tuple(_with_resolution(row, demo) for row in human_samples)
     forced = frozenset(
         sample.scenario_id for sample in (*samples, *freeform) if sample.category == "security"
     )
@@ -279,6 +296,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
                     rejected += 1
                     continue
                 for row in adapter.expand(spec.model_copy(update={"templates": (entry.text,)})):
+                    row = _with_resolution(row, demo)
                     query = normalize_query(row.messages[-1].content)
                     if query in generated_queries:
                         rejected += 1
@@ -311,6 +329,9 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     budget = TokenBudget(settings.max_sample_tokens)
     tokens: dict[str, int] = {}
     for sample in assigned:
+        result = NoEntityIdInQuery().check(sample)
+        if not result.passed:
+            raise ValueError(f"{result.rule}: {sample.sample_id}: {result.message}")
         auth = sample.authorization_context
         cinema_id = auth.branch_ids[0] if auth and auth.branch_ids else None
         for calls in (sample.expected_calls, *sample.alternative_calls):

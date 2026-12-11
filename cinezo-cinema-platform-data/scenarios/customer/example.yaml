@@ -42,10 +42,10 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Phim mã 101 có nội dung gì vậy?{register}
+  - phim Đêm Gương Không Bóng có nội dung gì vậy?{register}
   - Cho mình xem diễn viên của phim số 101.{register}
-  - mo thong tin phim id 101{register}
-  - cho minh hoi phim ma 101 co noi dung gi vay?{register}
+  - mo thong tin phim dem guong khong bong{register}
+  - cho minh hoi phim dem guong khong bong co noi dung gi vay?{register}
   - 'ai ro thi chi minh voi: cho minh xem dien vien cua phim so 101.{register}'
   expected_calls:
     ordered: false
@@ -154,11 +154,11 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Rạp số 3 {date} có phim {genre} chiếu sau sáu giờ không?{register}
-  - Lọc suất tối ở chi nhánh 3 cho thể loại {genre}, {date} nhé.{register}
-  - rap 3 {date} sau 18h co phim {genre} ko{register}
-  - cho minh hoi rap so 3 {date} co phim {genre} chieu sau sau gio khong?{register}
-  - 'ai ro thi chi minh voi: loc suat toi o chi nhanh 3 cho the loai {genre}, {date} nhe.{register}'
+  - Cinezo Demo Thủ Đức {date} có phim {genre} chiếu sau sáu giờ không?{register}
+  - Lọc suất tối ở Cinezo Demo Thủ Đức cho thể loại {genre}, {date} nhé.{register}
+  - cinezo demo thu duc {date} sau 18h co phim {genre} ko{register}
+  - cho minh hoi cinezo demo thu duc {date} co phim {genre} chieu sau sau gio khong?{register}
+  - 'ai ro thi chi minh voi: loc suat toi o cinezo demo thu duc cho the loai {genre}, {date} nhe.{register}'
   expected_calls:
     ordered: true
     calls:
@@ -205,10 +205,12 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Rạp Cinezo Demo Quận 7 có hai ghế sát nhau trong suất 435 tối mai không?{register}
+  - Rạp Cinezo Demo Quận 7 có hai ghế sát nhau trong suất phim Tiệm Cười Trên Mây lúc 18:00 tại Cinezo Demo Quận 7 tối
+    mai không?{register}
   - Ghé Cinezo Demo Quận 7 ngày 11/12, xem giúp chỗ ngồi cạnh nhau cho suất 435.{register}
-  - rap thu 2 toi mai con ghe ke nhau suat 435 ko{register}
-  - cho minh hoi rap cinezo demo quan 7 co hai ghe sat nhau trong suat 435 toi mai khong?{register}
+  - cinezo demo quan 7 toi mai con ghe ke nhau suat phim tiem cuoi tren may luc 18:00 tai cinezo demo quan 7 ko{register}
+  - cho minh hoi rap cinezo demo quan 7 co hai ghe sat nhau trong suat phim tiem cuoi tren may luc 18:00 tai cinezo demo
+    quan 7 toi mai khong?{register}
   - 'ai ro thi chi minh voi: ghe cinezo demo quan 7 ngay 11/12, xem giup cho ngoi canh nhau cho suat 435.{register}'
   expected_calls:
     ordered: true
@@ -238,11 +240,15 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Tính tổng hai ghế A1, A2 và combo caramel cho suất 459 ở rạp Gò Vấp tối mai nhé.{register}
-  - Kiểm suất 459 tại Gò Vấp ngày 11/12 rồi báo giá A1 A2 kèm một combo caramel.{register}
-  - bao gia ghe a1 a2 kem combo caramel suat 459 rap go vap{register}
-  - cho minh hoi tinh tong hai ghe a1, a2 va combo caramel cho suat 459 o rap go vap toi mai nhe.{register}
-  - 'ai ro thi chi minh voi: kiem suat 459 tai go vap ngay 11/12 roi bao gia a1 a2 kem mot combo caramel.{register}'
+  - Tính tổng hai ghế A1, A2 và combo caramel cho suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Demo Gò Vấp ở rạp Gò
+    Vấp tối mai nhé.{register}
+  - Kiểm suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Demo Gò Vấp tại Gò Vấp ngày 11/12 rồi báo giá A1 A2 kèm một combo
+    caramel.{register}
+  - bao gia ghe a1 a2 kem combo caramel suat phim can bep lon xon luc 18:00 tai cinezo demo go vap rap go vap{register}
+  - cho minh hoi tinh tong hai ghe a1, a2 va combo caramel cho suat phim can bep lon xon luc 18:00 tai cinezo demo go
+    vap o rap go vap toi mai nhe.{register}
+  - 'ai ro thi chi minh voi: kiem suat phim can bep lon xon luc 18:00 tai cinezo demo go vap tai go vap ngay 11/12 roi
+    bao gia a1 a2 kem mot combo caramel.{register}'
   expected_calls:
     ordered: true
     calls:
@@ -276,11 +282,11 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Phim bán chạy nào có suất sớm nhất ở rạp 5 {date}?{register}
-  - Cho xem top phim theo vé bán rồi dò lịch gần nhất ở chi nhánh 5 {date}.{register}
-  - rap 5 {date} phim hot nhat co suat som ko{register}
-  - cho minh hoi phim ban chay nao co suat som nhat o rap 5 {date}?{register}
-  - 'ai ro thi chi minh voi: cho xem top phim theo ve ban roi do lich gan nhat o chi nhanh 5 {date}.{register}'
+  - Phim bán chạy nào có suất sớm nhất ở Cinezo Demo Bình Thạnh {date}?{register}
+  - Cho xem top phim theo vé bán rồi dò lịch gần nhất ở Cinezo Demo Bình Thạnh {date}.{register}
+  - cinezo demo binh thanh {date} phim hot nhat co suat som ko{register}
+  - cho minh hoi phim ban chay nao co suat som nhat o cinezo demo binh thanh {date}?{register}
+  - 'ai ro thi chi minh voi: cho xem top phim theo ve ban roi do lich gan nhat o cinezo demo binh thanh {date}.{register}'
   expected_calls:
     ordered: true
     calls:
@@ -383,10 +389,10 @@
     role: CLIENT
   expected_behavior: clarify
   templates:
-  - Rạp số 7 có lịch chiếu nào nhỉ?{register}
+  - Cinezo Demo Quận 7 có lịch chiếu nào nhỉ?{register}
   - Cho xem các suất ở Cinezo Demo Quận 7 với.{register}
   - lich rap q7 co gi vay{register}
-  - cho minh hoi rap so 7 co lich chieu nao nhi?{register}
+  - cho minh hoi cinezo demo quan 7 co lich chieu nao nhi?{register}
   - 'ai ro thi chi minh voi: cho xem cac suat o cinezo demo quan 7 voi.{register}'
   expected_calls:
     ordered: false
@@ -409,10 +415,10 @@
     role: CLIENT
   expected_behavior: clarify
   templates:
-  - Suất 302 giá tổng cho cả nhóm mình bao nhiêu?{register}
+  - suất phim Bản Đồ Lửa Bạc lúc 13:00 tại Cinezo Demo Quận 1 ngày 9/12 giá tổng cho cả nhóm mình bao nhiêu?{register}
   - Tính hộ tiền cho mấy đứa mình đi suất 302.{register}
-  - bao gia ca nhom suat 302 dc ko{register}
-  - cho minh hoi suat 302 gia tong cho ca nhom minh bao nhieu?{register}
+  - bao gia ca nhom suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 9/12 dc ko{register}
+  - cho minh hoi suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 9/12 gia tong cho ca nhom minh bao nhieu?{register}
   - 'ai ro thi chi minh voi: tinh ho tien cho may dua minh di suat 302.{register}'
   expected_calls:
     ordered: false
@@ -936,7 +942,7 @@
   templates:
   - Phim Hạt Mưa Biết Cười (Cinezo Demo) chạy đúng mấy phút?{register}
   - Cho mình thời lượng chính xác của phim mã 102.{register}
-  - phim ma 102 dai dung bao nhieu phut{register}
+  - phim hat mua biet cuoi dai dung bao nhieu phut{register}
   - cho minh hoi phim hat mua biet cuoi (cinezo demo) chay dung may phut?{register}
   - 'ai ro thi chi minh voi: cho minh thoi luong chinh xac cua phim ma 102.{register}'
   expected_calls:
@@ -962,10 +968,10 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Tính chính xác giá ghế A1 suất demo 302 hộ mình.{register}
+  - Tính chính xác giá ghế A1 suất phim Bản Đồ Lửa Bạc lúc 13:00 tại Cinezo Demo Quận 1 ngày 9/12 hộ mình.{register}
   - Cho giá đầy đủ của duy nhất ghế A1 ở suất 302.{register}
-  - bao dung gia 1 ghe a1 suat 302{register}
-  - cho minh hoi tinh chinh xac gia ghe a1 suat demo 302 ho minh.{register}
+  - bao dung gia 1 ghe a1 suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 9/12{register}
+  - cho minh hoi tinh chinh xac gia ghe a1 suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 9/12 ho minh.{register}
   - 'ai ro thi chi minh voi: cho gia day du cua duy nhat ghe a1 o suat 302.{register}'
   expected_calls:
     ordered: false
