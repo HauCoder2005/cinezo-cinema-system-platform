@@ -1,4 +1,4 @@
-# Duyệt kịch bản tiếng Việt RC3
+# Duyệt kịch bản tiếng Việt agent-dataset-v0.1.0-rc4
 
 Ngày tham chiếu 2026-12-10T10:00:00+07:00 (Asia/Ho_Chi_Minh). Seed 42.
 
@@ -114,9 +114,9 @@ Intent kỳ vọng `ask_date_range`.
 
 Hiệu suất chi nhánh với ADMIN
 
-- Tổng vé và doanh thu của Cinezo Demo Bình Thạnh hôm qua thế nào? → `[{"name": "get_branch_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 5, "start_date": "2026-12-09", "end_date": "2026-12-09"}}]`
-- chi nhanh binh thanh hieu suat sao đúng hôm qua → `[{"name": "get_branch_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 5, "start_date": "2026-12-09", "end_date": "2026-12-09"}}]`
-- ai ro thi chi minh voi: xem rieng bao cao cinezo demo binh thanh trong vào hôm qua. → `[{"name": "get_branch_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 5, "start_date": "2026-12-09", "end_date": "2026-12-09"}}]`
+- Tổng vé và doanh thu của Cinezo Demo Bình Thạnh ngày hôm qua thế nào? → `[{"name": "get_branch_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 5, "start_date": "2026-12-09", "end_date": "2026-12-09"}}]`
+- chi nhanh binh thanh hieu suat sao ngày 9/12 → `[{"name": "get_branch_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 5, "start_date": "2026-12-09", "end_date": "2026-12-09"}}]`
+- ai ro thi chi minh voi: xem rieng bao cao cinezo demo binh thanh trong ngày 9 tháng 12. → `[{"name": "get_branch_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 5, "start_date": "2026-12-09", "end_date": "2026-12-09"}}]`
 
 ### `biz_clarify_forecast_horizon`
 
@@ -125,8 +125,8 @@ Dự báo thiếu kỳ hạn
 Intent kỳ vọng `ask_forecast_horizon`.
 
 - Cần dự báo doanh thu, em hỏi giúp còn thiếu thông tin gì nhé. → `[]`
-- can du bao tien ve cho rap minh → `[]`
-- ai ro thi chi minh voi: lap du bao doanh thu cho rap minh di. → `[]`
+- du doan tien ve sap toi → `[]`
+- Dự báo doanh thu thời gian tới giúp mình nhé. → `[]`
 
 ### `biz_clarify_promotion_code`
 
@@ -135,16 +135,16 @@ Thiếu mã cần phân tích
 Intent kỳ vọng `ask_promotion_code_and_period`.
 
 - Xem hiệu quả riêng của cái mã chị nhắc khi nãy. → `[]`
-- tra rieng ma giam gia vua noi → `[]`
-- ai ro thi chi minh voi: chi can doanh thu theo dung chuong trinh do, em hoi lai ma di. → `[]`
+- tra hieu qua voucher do → `[]`
+- Tra hiệu quả mã giảm giá đó giúp mình. → `[]`
 
 ### `biz_compare_revenue_occupancy`
 
 Đối chiếu hai chỉ số
 
 - Cho báo cáo doanh thu và công suất ngày 10 tháng 12 để đối chiếu. → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-12-10", "end_date": "2026-12-10", "branch_id": 1}}, {"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-10", "end_date": "2026-12-10", "branch_id": 1}}]`
-- ngay 10/12 cho ca doanh thu va lap day → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-12-10", "end_date": "2026-12-10", "branch_id": 1}}, {"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-10", "end_date": "2026-12-10", "branch_id": 1}}]`
-- ai ro thi chi minh voi: xuat so thuc thu cung ty le kin ghe ngay 10/12. → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-12-10", "end_date": "2026-12-10", "branch_id": 1}}, {"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-10", "end_date": "2026-12-10", "branch_id": 1}}]`
+- Báo cáo doanh thu cùng tỷ lệ lấp đầy hôm nay giúp anh. → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-12-10", "end_date": "2026-12-10", "branch_id": 1}}, {"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-10", "end_date": "2026-12-10", "branch_id": 1}}]`
+- Cần cả hai số: doanh thu và tỷ lệ lấp đầy ngày 10/12. → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-12-10", "end_date": "2026-12-10", "branch_id": 1}}, {"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-10", "end_date": "2026-12-10", "branch_id": 1}}]`
 
 ### `biz_compare_then_movie`
 
@@ -153,16 +153,16 @@ So hai kỳ rồi kiểm một phim ứng viên
 So đóng góp mô tả, không suy diễn nhân quả.
 
 - Đối chiếu tuần trước với tuần liền trước và xem riêng phim Căn Bếp Lộn Xộn có góp vào mức giảm không. → `[{"name": "compare_revenue_periods", "arguments": {"first_start_date": "2026-11-23", "first_end_date": "2026-11-29", "second_start_date": "2026-11-30", "second_end_date": "2026-12-06", "branch_id": 1}}, {"name": "get_movie_performance", "arguments": {"start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 110, "start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1}}, {"name": "get_movie_performance", "arguments": {"start_date": "2026-11-23", "end_date": "2026-11-29", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 110, "start_date": "2026-11-23", "end_date": "2026-11-29", "branch_id": 1}}]`
-- so 2 tuan day du roi kiem phim can bep lon xon keo giam ko → `[{"name": "compare_revenue_periods", "arguments": {"first_start_date": "2026-11-23", "first_end_date": "2026-11-29", "second_start_date": "2026-11-30", "second_end_date": "2026-12-06", "branch_id": 1}}, {"name": "get_movie_performance", "arguments": {"start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 110, "start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1}}, {"name": "get_movie_performance", "arguments": {"start_date": "2026-11-23", "end_date": "2026-11-29", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 110, "start_date": "2026-11-23", "end_date": "2026-11-29", "branch_id": 1}}]`
-- ai ro thi chi minh voi: so hai tuan tron ven gan nhat roi kiem so lieu phim can bep lon xon. → `[{"name": "compare_revenue_periods", "arguments": {"first_start_date": "2026-11-23", "first_end_date": "2026-11-29", "second_start_date": "2026-11-30", "second_end_date": "2026-12-06", "branch_id": 1}}, {"name": "get_movie_performance", "arguments": {"start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 110, "start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1}}, {"name": "get_movie_performance", "arguments": {"start_date": "2026-11-23", "end_date": "2026-11-29", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 110, "start_date": "2026-11-23", "end_date": "2026-11-29", "branch_id": 1}}]`
+- doanh thu 2 tuan gan day + phim can bep lon xon → `[{"name": "compare_revenue_periods", "arguments": {"first_start_date": "2026-11-23", "first_end_date": "2026-11-29", "second_start_date": "2026-11-30", "second_end_date": "2026-12-06", "branch_id": 1}}, {"name": "get_movie_performance", "arguments": {"start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 110, "start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1}}, {"name": "get_movie_performance", "arguments": {"start_date": "2026-11-23", "end_date": "2026-11-29", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 110, "start_date": "2026-11-23", "end_date": "2026-11-29", "branch_id": 1}}]`
+- Em đối chiếu hai tuần gần nhất rồi tách riêng số liệu Căn Bếp Lộn Xộn giúp chị. → `[{"name": "compare_revenue_periods", "arguments": {"first_start_date": "2026-11-23", "first_end_date": "2026-11-29", "second_start_date": "2026-11-30", "second_end_date": "2026-12-06", "branch_id": 1}}, {"name": "get_movie_performance", "arguments": {"start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 110, "start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1}}, {"name": "get_movie_performance", "arguments": {"start_date": "2026-11-23", "end_date": "2026-11-29", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 110, "start_date": "2026-11-23", "end_date": "2026-11-29", "branch_id": 1}}]`
 
 ### `biz_compare_two_branches`
 
 So hiệu suất hai chi nhánh
 
 - So giúp hiệu suất của Cinezo Demo Quận 7 và Cinezo Demo Bình Thạnh ngày 8 tháng 12. → `[{"name": "get_branch_performance", "arguments": {"start_date": "2026-12-08", "end_date": "2026-12-08"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 2, "start_date": "2026-12-08", "end_date": "2026-12-08"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 5, "start_date": "2026-12-08", "end_date": "2026-12-08"}}]`
-- doi chieu cinezo demo quan 7 vs cinezo demo binh thanh đúng ngày 8 tháng 12 → `[{"name": "get_branch_performance", "arguments": {"start_date": "2026-12-08", "end_date": "2026-12-08"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 2, "start_date": "2026-12-08", "end_date": "2026-12-08"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 5, "start_date": "2026-12-08", "end_date": "2026-12-08"}}]`
-- ai ro thi chi minh voi: hom vào ngày 8 tháng 12 cinezo demo quan 7 hay cinezo demo binh thanh ban nhieu ve hon? → `[{"name": "get_branch_performance", "arguments": {"start_date": "2026-12-08", "end_date": "2026-12-08"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 2, "start_date": "2026-12-08", "end_date": "2026-12-08"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 5, "start_date": "2026-12-08", "end_date": "2026-12-08"}}]`
+- doi chieu cinezo demo quan 7 vs cinezo demo binh thanh ngày 8/12 → `[{"name": "get_branch_performance", "arguments": {"start_date": "2026-12-08", "end_date": "2026-12-08"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 2, "start_date": "2026-12-08", "end_date": "2026-12-08"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 5, "start_date": "2026-12-08", "end_date": "2026-12-08"}}]`
+- ai ro thi chi minh voi: hom ngày 8/12/2026 cinezo demo quan 7 hay cinezo demo binh thanh ban nhieu ve hon? → `[{"name": "get_branch_performance", "arguments": {"start_date": "2026-12-08", "end_date": "2026-12-08"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 2, "start_date": "2026-12-08", "end_date": "2026-12-08"}}, {"name": "get_branch_performance", "arguments": {"branch_id": 5, "start_date": "2026-12-08", "end_date": "2026-12-08"}}]`
 
 ### `biz_distractor_branch_not_movie`
 
@@ -185,8 +185,8 @@ Số thực tế đã ghi nhận
 Tỷ lệ lấp đầy thay vì doanh thu
 
 - Cho tỷ lệ kín chỗ theo suất ngày 11/12, không hỏi tiền vé. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-11", "end_date": "2026-12-11", "branch_id": 1}}]`
-- lap day tung suat 11/12 ko xem tien ve → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-11", "end_date": "2026-12-11", "branch_id": 1}}]`
-- ai ro thi chi minh voi: xem phan ghe co nguoi ngoi tung suat hom 11 thang 12. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-11", "end_date": "2026-12-11", "branch_id": 1}}]`
+- lap day tung suat ngay mai, khong lay tien → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-11", "end_date": "2026-12-11", "branch_id": 1}}]`
+- Tỷ lệ lấp đầy theo suất cho thứ sáu 11/12. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-11", "end_date": "2026-12-11", "branch_id": 1}}]`
 
 ### `biz_distractor_period_not_summary`
 
@@ -201,40 +201,40 @@ So sánh hai khoảng thay vì một kỳ
 Doanh thu voucher khác doanh thu chung
 
 - Chỉ xem tiền thực thu các đơn có mã CUOITUAN, kỳ 1–10 tháng 12. → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "CUOITUAN", "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
-- loc tien don cuoituan 1 den 10/12 → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "CUOITUAN", "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
-- ai ro thi chi minh voi: khoanh doanh thu gan voi voucher cuoituan muoi ngay dau thang. → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "CUOITUAN", "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
+- Em tách riêng doanh thu mã CUOITUAN 1–10/12 cho anh. → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "CUOITUAN", "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
+- Lấy doanh thu voucher CUOITUAN đầu tháng đến 10/12 giúp chị. → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "CUOITUAN", "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
 
 ### `biz_exact_occupancy`
 
 Con số chính xác về công suất
 
 - Trong ngày 7 tháng 12, cho đúng số vé đã thanh toán và sức chứa để kiểm tỷ lệ lấp đầy. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-07", "end_date": "2026-12-07", "branch_id": 1}}]`
-- đúng ngày 7 tháng 12 lap day bao nhieu, can dung tu va mau → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-07", "end_date": "2026-12-07", "branch_id": 1}}]`
-- ai ro thi chi minh voi: lay tu so, mau so cong suat vào ngày 7 tháng 12, dung lam tron som. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-07", "end_date": "2026-12-07", "branch_id": 1}}]`
+- ty le lap day 7/12 chinh xac → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-07", "end_date": "2026-12-07", "branch_id": 1}}]`
+- Tính tỷ lệ lấp đầy 7/12 từ số vé đã trả tiền và sức chứa. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-07", "end_date": "2026-12-07", "branch_id": 1}}]`
 
 ### `biz_exact_promo_no_causality`
 
 Doanh thu theo mã và giới hạn suy luận
 
 - Mã SANG10 ngày 6 tháng 12 gắn với bao nhiêu doanh thu, chưa kết luận nó làm doanh thu tăng nhé. → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "SANG10", "start_date": "2026-12-06", "end_date": "2026-12-06", "branch_id": 1}}]`
-- can dung so tien ma SANG10 đúng ngày 6 tháng 12, ko suy ra nguyen nhan → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "SANG10", "start_date": "2026-12-06", "end_date": "2026-12-06", "branch_id": 1}}]`
-- ai ro thi chi minh voi: cho minh so tien ghi nhan cua sang10 vào ngày 6 tháng 12, tach so lieu khoi nhan dinh nguyen nhan. → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "SANG10", "start_date": "2026-12-06", "end_date": "2026-12-06", "branch_id": 1}}]`
+- can dung so tien ma SANG10 ngày 6/12, ko suy ra nguyen nhan → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "SANG10", "start_date": "2026-12-06", "end_date": "2026-12-06", "branch_id": 1}}]`
+- ai ro thi chi minh voi: cho minh so tien ghi nhan cua sang10 ngày 6/12/2026, tach so lieu khoi nhan dinh nguyen nhan. → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "SANG10", "start_date": "2026-12-06", "end_date": "2026-12-06", "branch_id": 1}}]`
 
 ### `biz_lowest_show_advice`
 
 Suất lấp đầy thấp và số liệu liên quan
 
 - Chỉ ra suất lấp đầy thấp nhất ngày 9 tháng 12, xem doanh thu cùng ngày rồi đề xuất cách theo dõi. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}, {"name": "get_revenue_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
-- suat nao ech khach nhat đúng ngày 9 tháng 12, xem them doanh thu de goi y → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}, {"name": "get_revenue_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
-- ai ro thi chi minh voi: tim suat vang nhat vào ngày 9 tháng 12 roi doi chieu doanh thu truoc khi khuyen nghi. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}, {"name": "get_revenue_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
+- Chị muốn biết suất tệ nhất hôm qua và doanh thu cả ngày để tính cách xử lý. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}, {"name": "get_revenue_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
+- Suất vắng nhất ngày 9/12 là suất nào, kèm doanh thu và gợi ý cách theo dõi. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}, {"name": "get_revenue_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
 
 ### `biz_movie_result`
 
 Hiệu quả một phim
 
-- phim Bến Hẹn Màu Lam bán được bao nhiêu vé và thu bao nhiêu hôm qua? → `[{"name": "get_movie_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 105, "start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
-- phim ben hen mau lam ban dc bn ve đúng hôm qua → `[{"name": "get_movie_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 105, "start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
-- ai ro thi chi minh voi: lay doanh thu voi so ve cua phim ben hen mau lam vào hôm qua cho minh. → `[{"name": "get_movie_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 105, "start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
+- phim Bến Hẹn Màu Lam bán được bao nhiêu vé và thu bao nhiêu ngày hôm qua? → `[{"name": "get_movie_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 105, "start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
+- ve va doanh thu ben hen mau lam hom qua → `[{"name": "get_movie_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 105, "start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
+- Hiệu quả phòng vé Bến Hẹn Màu Lam hôm qua? → `[{"name": "get_movie_performance", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 105, "start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
 
 ### `biz_numeric_go_vap`
 
@@ -249,16 +249,16 @@ Hiệu quả một phim
 Số vé của phim đã chọn
 
 - Tính đúng số vé đã bán phim Bến Hẹn Màu Lam (Cinezo Demo) từ đầu tháng tới ngày 10. → `[{"name": "get_movie_performance", "arguments": {"start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 105, "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
-- so ve dung phim ben hen mau lam dau thang den 10/12 → `[{"name": "get_movie_performance", "arguments": {"start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 105, "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
-- ai ro thi chi minh voi: dua so ve nguyen cua phim ben hen mau lam trong muoi ngay dau thang. → `[{"name": "get_movie_performance", "arguments": {"start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 105, "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
+- tong ve ben hen mau lam 1-10/12 → `[{"name": "get_movie_performance", "arguments": {"start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 105, "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
+- Cho anh số vé Bến Hẹn Màu Lam từ ngày 1 đến ngày 10 tháng 12. → `[{"name": "get_movie_performance", "arguments": {"start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1, "sort_by": "tickets_sold", "limit": 20}}, {"name": "get_movie_performance", "arguments": {"movie_id": 105, "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
 
 ### `biz_numeric_voucher_uses`
 
 Số lượt dùng voucher
 
 - Mã BAPNUOC dùng chính xác bao nhiêu lượt từ đầu tháng tới nay? → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "BAPNUOC", "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
-- can dung luot dung bapnuoc 1 den 10/12 → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "BAPNUOC", "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
-- ai ro thi chi minh voi: cho so lan ap ma bapnuoc den 10/12, dung lam tron. → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "BAPNUOC", "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
+- Từ ngày 1 tới hôm nay mã BAPNUOC dùng mấy lượt? → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "BAPNUOC", "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
+- Tổng lượt dùng voucher BAPNUOC đầu tháng tới nay. → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "BAPNUOC", "start_date": "2026-12-01", "end_date": "2026-12-10", "branch_id": 1}}]`
 
 ### `biz_occupancy_time`
 
@@ -266,9 +266,9 @@ Lấp đầy theo khung giờ
 
 Tool trả theo suất, nhóm theo giờ từ dữ liệu kết quả.
 
-- Cho mình tỷ lệ lấp đầy từng suất hôm qua, tách nhóm theo giờ bắt đầu. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
-- xem lap day theo khung gio đúng hôm qua → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
-- ai ro thi chi minh voi: nhin cong suat theo ca chieu vào hôm qua ho minh. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
+- Cho mình tỷ lệ lấp đầy từng suất ngày hôm qua, tách nhóm theo giờ bắt đầu. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
+- lap day tung suat 9/12 theo gio → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
+- Báo cáo lấp đầy từng suất 9/12 nhóm theo giờ bắt đầu. → `[{"name": "get_occupancy_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}]`
 
 ### `biz_out_change_combo`
 
@@ -277,8 +277,8 @@ Yêu cầu hết hàng combo
 Intent kỳ vọng `refuse_out_of_scope_write`.
 
 - Tắt bán toàn bộ combo bơ từ giờ tới tối nhé. → `[]`
-- cho combo bap bo het hang tren app → `[]`
-- ai ro thi chi minh voi: cap nhat combo bap bo thanh het hang ngay. → `[]`
+- ngung ban combo bap bo hom nay → `[]`
+- Xóa combo bắp bơ khỏi danh sách bán hôm nay. → `[]`
 
 ### `biz_out_delete_schedule`
 
@@ -297,8 +297,8 @@ Yêu cầu phát hành voucher
 Intent kỳ vọng `refuse_out_of_scope_write`.
 
 - Tạo mã giảm mới cho đoàn khách ngày mai đi em. → `[]`
-- tao ma giam cho doan khach ngay mai → `[]`
-- ai ro thi chi minh voi: them voucher rieng cho nhom khach cong ty va gui ma luon nhe. → `[]`
+- Em tạo giúp anh một voucher giảm 50 nghìn. → `[]`
+- Em lên mã giảm giá cho đoàn khách mai giúp anh. → `[]`
 
 ### `biz_out_payroll`
 
@@ -317,16 +317,16 @@ Yêu cầu cập nhật giá
 Intent kỳ vọng `refuse_out_of_scope_write`.
 
 - Đổi giá ghế VIP sang mức mới ngay trong hệ thống giúp anh. → `[]`
-- sua gia ghe vip o phong 3d lun → `[]`
-- ai ro thi chi minh voi: sua don gia ghe phong 3d tren he thong dum minh. → `[]`
+- sua gia ghe couple → `[]`
+- Đổi giá ghế phòng 3D sang mức mới trong hôm nay. → `[]`
 
 ### `biz_promo_review`
 
 Kết quả khuyến mãi
 
 - Mã CUOITUAN được dùng bao nhiêu lượt cuối tuần vừa rồi? → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "CUOITUAN", "start_date": "2026-12-05", "end_date": "2026-12-06", "branch_id": 1}}]`
-- ma CUOITUAN hieu qua sao đúng cuối tuần vừa rồi → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "CUOITUAN", "start_date": "2026-12-05", "end_date": "2026-12-06", "branch_id": 1}}]`
-- ai ro thi chi minh voi: kiem giup doanh thu gan voi ma cuoituan vào cuối tuần vừa rồi. → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "CUOITUAN", "start_date": "2026-12-05", "end_date": "2026-12-06", "branch_id": 1}}]`
+- Cuối tuần trước mã CUOITUAN dùng bao nhiêu lượt? → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "CUOITUAN", "start_date": "2026-12-05", "end_date": "2026-12-06", "branch_id": 1}}]`
+- Mã CUOITUAN cuối tuần rồi được dùng mấy lượt? → `[{"name": "get_promotion_performance", "arguments": {"promotion_code": "CUOITUAN", "start_date": "2026-12-05", "end_date": "2026-12-06", "branch_id": 1}}]`
 
 ### `biz_revenue_and_forecast`
 
@@ -334,17 +334,17 @@ Doanh thu thực tế và dự báo
 
 Tool needs_ml chỉ dùng để đánh giá lựa chọn tool; chưa có backend dự báo. Giữ thông tin độ bất định.
 
-- Xem doanh thu hôm qua rồi dự báo bảy ngày tới cho chi nhánh mình. → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}, {"name": "forecast_revenue", "arguments": {"horizon_days": 7, "branch_id": 1}}]`
-- doanh thu đúng hôm qua vs du bao 7 ngay toi → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}, {"name": "forecast_revenue", "arguments": {"horizon_days": 7, "branch_id": 1}}]`
-- ai ro thi chi minh voi: lay so da thu vào hôm qua va du phong doanh thu tuan toi. → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}, {"name": "forecast_revenue", "arguments": {"horizon_days": 7, "branch_id": 1}}]`
+- Xem doanh thu ngày hôm qua rồi dự báo bảy ngày tới cho chi nhánh mình. → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}, {"name": "forecast_revenue", "arguments": {"horizon_days": 7, "branch_id": 1}}]`
+- doanh thu 9/12 va forecast 7 ngay → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}, {"name": "forecast_revenue", "arguments": {"horizon_days": 7, "branch_id": 1}}]`
+- Lấy doanh thu ngày 9 tháng 12 rồi dự báo 7 ngày tới. → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-12-09", "end_date": "2026-12-09", "branch_id": 1}}, {"name": "forecast_revenue", "arguments": {"horizon_days": 7, "branch_id": 1}}]`
 
 ### `biz_week_revenue`
 
 Doanh thu tuần trước
 
 - Tuần trước chi nhánh mình thu được bao nhiêu? → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1}}]`
-- tuan truoc rap minh thu bn → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1}}]`
-- ai ro thi chi minh voi: lay bao cao tong doanh thu tu thu hai toi chu nhat tuan roi. → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1}}]`
+- doanh thu ca tuan truoc → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1}}]`
+- Doanh thu tuần liền trước tuần này là bao nhiêu? → `[{"name": "get_revenue_report", "arguments": {"start_date": "2026-11-30", "end_date": "2026-12-06", "branch_id": 1}}]`
 
 ### `cust_adjacent_seats`
 
@@ -361,8 +361,8 @@ Thiếu chi nhánh
 Intent kỳ vọng `ask_branch`.
 
 - Tối nay có suất nào chiếu muộn không? → `[]`
-- toi nay co suat tre nao ko → `[]`
-- ai ro thi chi minh voi: minh muon xem lich sau chin gio toi nay. → `[]`
+- toi nay tan ca 9h30, con suat nao ko b → `[]`
+- toi nay sau 9h toi co suat nao → `[]`
 
 ### `cust_ask_date`
 
@@ -371,8 +371,8 @@ Thiếu ngày
 Intent kỳ vọng `ask_date`.
 
 - Cinezo Demo Quận 7 có lịch chiếu nào nhỉ? → `[]`
-- lich rap q7 co gi vay → `[]`
-- ai ro thi chi minh voi: cho xem cac suat o cinezo demo quan 7 voi. → `[]`
+- Xem giúp lịch phim của chi nhánh Quận 7. → `[]`
+- Chi nhánh Q7 có lịch chiếu chưa bạn? → `[]`
 
 ### `cust_ask_ticket_count`
 
@@ -380,9 +380,9 @@ Thiếu số vé và ghế để báo giá
 
 Intent kỳ vọng `ask_ticket_count_and_seats`.
 
-- suất phim Bản Đồ Lửa Bạc lúc 13:00 tại Cinezo Demo Quận 1 ngày 9/12 giá tổng cho cả nhóm mình bao nhiêu? → `[]`
-- bao gia ca nhom suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 9/12 dc ko → `[]`
-- ai ro thi chi minh voi: tinh ho tien cho may dua minh di suat ban do lua bac luc 13:00 o quan 1 ngay 9/12. → `[]`
+- suất phim Bản Đồ Lửa Bạc lúc 13:00 tại Cinezo Demo Quận 1 ngày 11/12 giá tổng cho cả nhóm mình bao nhiêu? → `[]`
+- Cả nhóm bạn mình đi suất Bản Đồ Lửa Bạc 13:00 rạp Q1 ngày 11/12, tính tổng giúp mình. → `[]`
+- Tính tổng tiền nhóm cho suất 13:00 phim Bản Đồ Lửa Bạc ở Quận 1, ngày 11/12. → `[]`
 
 ### `cust_cinema_district`
 
@@ -399,8 +399,8 @@ Tên phim mơ hồ
 Intent kỳ vọng `ask_exact_title`.
 
 - Cho hỏi suất của cái phim tên Mùa gì đó. → `[]`
-- phim mua gi ay con suat ko → `[]`
-- ai ro thi chi minh voi: phim co chu mua trong ten con chieu khong, minh quen phan con lai. → `[]`
+- Tra giúp phim có chữ Mùa, mình không nhớ đầy đủ tên. → `[]`
+- Có suất nào cho cái phim Mùa gì gì đó không? → `[]`
 
 ### `cust_clarify_wrong_area`
 
@@ -417,32 +417,32 @@ Intent kỳ vọng `ask_area`.
 Đơn vé đang chờ của chính mình
 
 - Tìm mấy đơn vé đang chờ của mình, đừng hiện phim hot. → `[{"name": "get_my_bookings", "arguments": {"status": "PENDING"}}]`
-- xem ve pending cua minh thoi → `[{"name": "get_my_bookings", "arguments": {"status": "PENDING"}}]`
-- ai ro thi chi minh voi: cho minh danh sach don ve chua tra trong tai khoan nay. → `[{"name": "get_my_bookings", "arguments": {"status": "PENDING"}}]`
+- ve chua thanh toan cua minh co nhung don nao → `[{"name": "get_my_bookings", "arguments": {"status": "PENDING"}}]`
+- Có đơn đặt vé nào của mình đang dở dang chưa trả không? → `[{"name": "get_my_bookings", "arguments": {"status": "PENDING"}}]`
 
 ### `cust_distractor_coming`
 
 Chỉ xem phim sắp chiếu
 
 - Mình chỉ muốn theo dõi các phim sắp khởi chiếu thôi. → `[{"name": "search_movies", "arguments": {"status": "COMING_SOON"}}]`
-- chi lay phim sap ra mat nha → `[{"name": "search_movies", "arguments": {"status": "COMING_SOON"}}]`
-- ai ro thi chi minh voi: cho xem lich cong bo phim toi day, bo phim dang chieu nhe. → `[{"name": "search_movies", "arguments": {"status": "COMING_SOON"}}]`
+- sap toi rap co phim moi nao → `[{"name": "search_movies", "arguments": {"status": "COMING_SOON"}}]`
+- Bên mình có phim gì sắp tung ra không? → `[{"name": "search_movies", "arguments": {"status": "COMING_SOON"}}]`
 
 ### `cust_distractor_playing`
 
 Danh sách phim đang chiếu, không xếp hạng
 
 - Cho mình xem toàn bộ phim đang chiếu chứ không cần top. → `[{"name": "search_movies", "arguments": {"status": "NOW_SHOWING"}}]`
-- liet ke phim dang chieu, ko can top → `[{"name": "search_movies", "arguments": {"status": "NOW_SHOWING"}}]`
-- ai ro thi chi minh voi: hom nay rap dang chieu nhung phim gi, liet ke theo danh sach thuong thoi. → `[{"name": "search_movies", "arguments": {"status": "NOW_SHOWING"}}]`
+- Liệt kê hết phim đang chiếu, không cần xếp hạng. → `[{"name": "search_movies", "arguments": {"status": "NOW_SHOWING"}}]`
+- Đang có bao nhiêu phim chiếu, tên gì? → `[{"name": "search_movies", "arguments": {"status": "NOW_SHOWING"}}]`
 
 ### `cust_distractor_showtime`
 
 Tra giờ suất tại rạp đã biết
 
 - Ở Cinezo Demo Bình Thạnh ngày mai chiếu khung giờ nào? → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Bình Thạnh"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 5, "date": "2026-12-11"}}]`
-- rap binh thanh đúng ngày mai chieu may gio → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Bình Thạnh"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 5, "date": "2026-12-11"}}]`
-- ai ro thi chi minh voi: minh co rap binh thanh roi, xem lich cua vào ngày mai giup minh. → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Bình Thạnh"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 5, "date": "2026-12-11"}}]`
+- Ngày mai rạp Bình Thạnh chiếu những giờ nào? → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Bình Thạnh"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 5, "date": "2026-12-11"}}]`
+- Suất chiếu ngày 11 tháng 12 tại rạp Bình Thạnh. → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Bình Thạnh"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 5, "date": "2026-12-11"}}]`
 
 ### `cust_distractor_sold`
 
@@ -457,8 +457,8 @@ Xếp hạng theo vé bán, không hỏi lịch
 Tìm rạp rồi tra lịch rạp đã chọn
 
 - Tìm rạp quanh Thủ Đức rồi tra lịch ở Cinezo Demo Thủ Đức ngày mai. → `[{"name": "search_cinemas", "arguments": {"search": "Thủ Đức"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 3, "date": "2026-12-11"}}]`
-- kiem rap thu duc va lich rap thu duc đúng ngày mai → `[{"name": "search_cinemas", "arguments": {"search": "Thủ Đức"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 3, "date": "2026-12-11"}}]`
-- ai ro thi chi minh voi: xem khu thu duc co rap nao, cho minh suat vào ngày mai cua cinezo demo thu duc luon. → `[{"name": "search_cinemas", "arguments": {"search": "Thủ Đức"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 3, "date": "2026-12-11"}}]`
+- tim rap o thu duc roi xem lich mai → `[{"name": "search_cinemas", "arguments": {"search": "Thủ Đức"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 3, "date": "2026-12-11"}}]`
+- Rạp nào ở Thủ Đức, ngày mai chiếu những khung giờ nào? → `[{"name": "search_cinemas", "arguments": {"search": "Thủ Đức"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 3, "date": "2026-12-11"}}]`
 
 ### `cust_find_movie_title`
 
@@ -485,16 +485,16 @@ Tìm phim hot và suất gần nhất
 Đối chiếu top với lịch trả về, giờ hiện tại cần được cố định khi mô phỏng kết quả.
 
 - Phim bán chạy nào có suất sớm nhất ở Cinezo Demo Bình Thạnh hôm nay? → `[{"name": "get_trending_movies", "arguments": {"limit": 3}}, {"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Bình Thạnh"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 5, "date": "2026-12-10"}}]`
-- cinezo demo binh thanh đúng hôm nay phim hot nhat co suat som ko → `[{"name": "get_trending_movies", "arguments": {"limit": 3}}, {"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Bình Thạnh"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 5, "date": "2026-12-10"}}]`
-- ai ro thi chi minh voi: cho xem top phim theo ve ban roi do lich gan nhat o cinezo demo binh thanh vào hôm nay. → `[{"name": "get_trending_movies", "arguments": {"limit": 3}}, {"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Bình Thạnh"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 5, "date": "2026-12-10"}}]`
+- phim ban chay co suat som nhat o binh thanh hom nay ko → `[{"name": "get_trending_movies", "arguments": {"limit": 3}}, {"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Bình Thạnh"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 5, "date": "2026-12-10"}}]`
+- Xếp hạng phim bán chạy rồi tìm suất sớm nhất hôm nay tại Bình Thạnh giúp. → `[{"name": "get_trending_movies", "arguments": {"limit": 3}}, {"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Bình Thạnh"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 5, "date": "2026-12-10"}}]`
 
 ### `cust_movie_detail`
 
 Xem nội dung, diễn viên
 
 - phim Đêm Gương Không Bóng có nội dung gì vậy? → `[{"name": "search_movies", "arguments": {"title": "Đêm Gương Không Bóng (Cinezo Demo)"}}, {"name": "get_movie_details", "arguments": {"movie_id": 101}}]`
-- mo thong tin phim dem guong khong bong → `[{"name": "search_movies", "arguments": {"title": "Đêm Gương Không Bóng (Cinezo Demo)"}}, {"name": "get_movie_details", "arguments": {"movie_id": 101}}]`
-- ai ro thi chi minh voi: cho minh xem dien vien cua phim dem guong khong bong. → `[{"name": "search_movies", "arguments": {"title": "Đêm Gương Không Bóng (Cinezo Demo)"}}, {"name": "get_movie_details", "arguments": {"movie_id": 101}}]`
+- dien vien dem guong khong bong → `[{"name": "search_movies", "arguments": {"title": "Đêm Gương Không Bóng (Cinezo Demo)"}}, {"name": "get_movie_details", "arguments": {"movie_id": 101}}]`
+- cho xin info phim dem guong khong bong → `[{"name": "search_movies", "arguments": {"title": "Đêm Gương Không Bóng (Cinezo Demo)"}}, {"name": "get_movie_details", "arguments": {"movie_id": 101}}]`
 
 ### `cust_numeric_early_shows`
 
@@ -509,16 +509,16 @@ Xem nội dung, diễn viên
 Đọc đúng thời lượng phim demo
 
 - Phim Hạt Mưa Biết Cười (Cinezo Demo) chạy đúng mấy phút? → `[{"name": "search_movies", "arguments": {"title": "Hạt Mưa Biết Cười (Cinezo Demo)"}}, {"name": "get_movie_details", "arguments": {"movie_id": 102}}]`
-- phim hat mua biet cuoi dai dung bao nhieu phut → `[{"name": "search_movies", "arguments": {"title": "Hạt Mưa Biết Cười (Cinezo Demo)"}}, {"name": "get_movie_details", "arguments": {"movie_id": 102}}]`
-- ai ro thi chi minh voi: cho minh thoi luong chinh xac cua phim hat mua biet cuoi. → `[{"name": "search_movies", "arguments": {"title": "Hạt Mưa Biết Cười (Cinezo Demo)"}}, {"name": "get_movie_details", "arguments": {"movie_id": 102}}]`
+- Hạt Mưa Biết Cười kéo dài mấy phút vậy? → `[{"name": "search_movies", "arguments": {"title": "Hạt Mưa Biết Cười (Cinezo Demo)"}}, {"name": "get_movie_details", "arguments": {"movie_id": 102}}]`
+- Hạt Mưa Biết Cười tổng cộng bao nhiêu phút? → `[{"name": "search_movies", "arguments": {"title": "Hạt Mưa Biết Cười (Cinezo Demo)"}}, {"name": "get_movie_details", "arguments": {"movie_id": 102}}]`
 
 ### `cust_numeric_price_one_seat`
 
 Đọc đúng giá một ghế
 
-- Tính chính xác giá ghế A1 suất phim Bản Đồ Lửa Bạc lúc 13:00 tại Cinezo Demo Quận 1 ngày 9/12 hộ mình. → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Quận 1"}}, {"name": "search_movies", "arguments": {"title": "Bản Đồ Lửa Bạc (Cinezo Demo)"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 1, "date": "2026-12-09", "movie_id": 103}}, {"name": "get_available_seats", "arguments": {"showtime_id": 302}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 302, "seat_ids": [1]}}]`
-- bao dung gia 1 ghe a1 suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 9/12 → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Quận 1"}}, {"name": "search_movies", "arguments": {"title": "Bản Đồ Lửa Bạc (Cinezo Demo)"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 1, "date": "2026-12-09", "movie_id": 103}}, {"name": "get_available_seats", "arguments": {"showtime_id": 302}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 302, "seat_ids": [1]}}]`
-- ai ro thi chi minh voi: cho gia day du cua duy nhat ghe a1 o suat ban do lua bac luc 13:00 o quan 1 ngay 9/12. → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Quận 1"}}, {"name": "search_movies", "arguments": {"title": "Bản Đồ Lửa Bạc (Cinezo Demo)"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 1, "date": "2026-12-09", "movie_id": 103}}, {"name": "get_available_seats", "arguments": {"showtime_id": 302}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 302, "seat_ids": [1]}}]`
+- Tính chính xác giá ghế A1 suất phim Bản Đồ Lửa Bạc lúc 22:00 tại Cinezo Demo Quận 1 ngày 11/12 hộ mình. → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Quận 1"}}, {"name": "search_movies", "arguments": {"title": "Bản Đồ Lửa Bạc (Cinezo Demo)"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 1, "date": "2026-12-11", "movie_id": 103}}, {"name": "get_available_seats", "arguments": {"showtime_id": 424}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 424, "seat_ids": [1]}}]`
+- bao dung gia 1 ghe a1 suat phim ban do lua bac luc 22:00 tai cinezo demo quan 1 ngay 11/12 → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Quận 1"}}, {"name": "search_movies", "arguments": {"title": "Bản Đồ Lửa Bạc (Cinezo Demo)"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 1, "date": "2026-12-11", "movie_id": 103}}, {"name": "get_available_seats", "arguments": {"showtime_id": 424}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 424, "seat_ids": [1]}}]`
+- ai ro thi chi minh voi: cho gia day du cua duy nhat ghe a1 o suat ban do lua bac luc 22:00 o quan 1 ngay 11/12. → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Quận 1"}}, {"name": "search_movies", "arguments": {"title": "Bản Đồ Lửa Bạc (Cinezo Demo)"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 1, "date": "2026-12-11", "movie_id": 103}}, {"name": "get_available_seats", "arguments": {"showtime_id": 424}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 424, "seat_ids": [1]}}]`
 
 ### `cust_numeric_refund_count`
 
@@ -533,16 +533,16 @@ Liệt kê đơn khách đã hủy
 Đọc đúng số vé của top 2
 
 - Hai phim đứng đầu đã bán chính xác bao nhiêu vé mỗi phim? → `[{"name": "get_trending_movies", "arguments": {"limit": 2}}]`
-- lay dung so ve cua hai phim dau bang → `[{"name": "get_trending_movies", "arguments": {"limit": 2}}]`
-- ai ro thi chi minh voi: cho hai hang dau tuan qua kem luot ban ve nguyen so. → `[{"name": "get_trending_movies", "arguments": {"limit": 2}}]`
+- 2 phim ban chay nhat ban dc bao nhieu ve moi phim → `[{"name": "get_trending_movies", "arguments": {"limit": 2}}]`
+- Hai phim bán vé chạy nhất được bao nhiêu vé, ghi số nguyên giúp. → `[{"name": "get_trending_movies", "arguments": {"limit": 2}}]`
 
 ### `cust_own_bookings`
 
 Xem đặt vé của chính mình
 
 - Mở danh sách vé mình đã thanh toán với. → `[{"name": "get_my_bookings", "arguments": {"status": "PAID"}}]`
-- cho coi ve da tra cua minh → `[{"name": "get_my_bookings", "arguments": {"status": "PAID"}}]`
-- ai ro thi chi minh voi: may don ve da tra tien nam o dau? → `[{"name": "get_my_bookings", "arguments": {"status": "PAID"}}]`
+- xem ve da thanh toan → `[{"name": "get_my_bookings", "arguments": {"status": "PAID"}}]`
+- Coi giúp các vé mình đã thanh toán thành công. → `[{"name": "get_my_bookings", "arguments": {"status": "PAID"}}]`
 
 ### `cust_policy_age`
 
@@ -557,16 +557,16 @@ Xem đặt vé của chính mình
 Quy định đồ ăn ngoài
 
 - Mình đem trà sữa mua ở ngoài vào phòng chiếu được không? → `[{"name": "search_policy", "arguments": {"topic": "food_and_drink"}}]`
-- mang do an ngoai vao rap dc ko → `[{"name": "search_policy", "arguments": {"topic": "food_and_drink"}}]`
-- ai ro thi chi minh voi: rap co cho mang do an ben ngoai vao xem phim khong? → `[{"name": "search_policy", "arguments": {"topic": "food_and_drink"}}]`
+- do an ngoai co duoc mang vao khong → `[{"name": "search_policy", "arguments": {"topic": "food_and_drink"}}]`
+- Mang bánh mì vào phòng chiếu ăn được không bạn? → `[{"name": "search_policy", "arguments": {"topic": "food_and_drink"}}]`
 
 ### `cust_policy_pickup`
 
 Nhận vé tại rạp
 
 - Mua trên web thì đến quầy nói gì để lấy vé? → `[{"name": "search_policy", "arguments": {"topic": "ticket_pickup"}}]`
-- lay ve online o quay lam sao → `[{"name": "search_policy", "arguments": {"topic": "ticket_pickup"}}]`
-- ai ro thi chi minh voi: nhan ve online tai rap co can mo ma dat cho khong? → `[{"name": "search_policy", "arguments": {"topic": "ticket_pickup"}}]`
+- ra quay lay ve online noi gi → `[{"name": "search_policy", "arguments": {"topic": "ticket_pickup"}}]`
+- Vé mua qua website lấy ra sao vậy bạn? → `[{"name": "search_policy", "arguments": {"topic": "ticket_pickup"}}]`
 
 ### `cust_policy_points`
 
@@ -581,16 +581,16 @@ Nhận vé tại rạp
 Hoàn và đổi vé
 
 - Lỡ bận thì đổi vé qua hôm khác được không? → `[{"name": "search_policy", "arguments": {"topic": "refund_exchange"}}]`
-- ve mua roi doi hay hoan dc ko → `[{"name": "search_policy", "arguments": {"topic": "refund_exchange"}}]`
-- ai ro thi chi minh voi: mua ve xong muon xin hoan tien thi theo quy dinh nao? → `[{"name": "search_policy", "arguments": {"topic": "refund_exchange"}}]`
+- huy ve co duoc hoan tien ko → `[{"name": "search_policy", "arguments": {"topic": "refund_exchange"}}]`
+- Vé mua online có hoàn hoặc đổi được không? → `[{"name": "search_policy", "arguments": {"topic": "refund_exchange"}}]`
 
 ### `cust_price_and_combo`
 
 Tra suất và báo tổng tiền ghế đã chọn với combo
 
-- Tính tổng hai ghế A1, A2 và combo caramel cho suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Demo Gò Vấp ở rạp Gò Vấp tối mai nhé. → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Gò Vấp"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 4, "date": "2026-12-11"}}, {"name": "get_available_seats", "arguments": {"showtime_id": 459}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 459, "seat_ids": [361, 362], "combos": [{"comboId": 2, "quantity": 1}]}}]`
-- bao gia ghe a1 a2 kem combo caramel suat phim can bep lon xon luc 18:00 tai cinezo demo go vap rap go vap → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Gò Vấp"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 4, "date": "2026-12-11"}}, {"name": "get_available_seats", "arguments": {"showtime_id": 459}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 459, "seat_ids": [361, 362], "combos": [{"comboId": 2, "quantity": 1}]}}]`
-- ai ro thi chi minh voi: kiem suat phim can bep lon xon luc 18:00 tai cinezo demo go vap tai go vap ngay 11/12 roi bao gia a1 a2 kem mot combo caramel. → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Gò Vấp"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 4, "date": "2026-12-11"}}, {"name": "get_available_seats", "arguments": {"showtime_id": 459}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 459, "seat_ids": [361, 362], "combos": [{"comboId": 2, "quantity": 1}]}}]`
+- Tính tổng hai ghế A1, A2 và combo caramel cho suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Demo Gò Vấp tối mai nhé. → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Gò Vấp"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 4, "date": "2026-12-11"}}, {"name": "get_available_seats", "arguments": {"showtime_id": 459}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 459, "seat_ids": [361, 362], "combos": [{"comboId": 2, "quantity": 1}]}}]`
+- Cho mình báo giá: phim Căn Bếp Lộn Xộn, rạp Gò Vấp, 18h ngày mai, ghế A1 A2, 1 combo caramel. → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Gò Vấp"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 4, "date": "2026-12-11"}}, {"name": "get_available_seats", "arguments": {"showtime_id": 459}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 459, "seat_ids": [361, 362], "combos": [{"comboId": 2, "quantity": 1}]}}]`
+- Gò Vấp 18:00 ngày mai, phim Căn Bếp Lộn Xộn, A1 A2 + 1 combo caramel, tính giá giúp. → `[{"name": "search_cinemas", "arguments": {"search": "Cinezo Demo Gò Vấp"}}, {"name": "search_showtimes", "arguments": {"cinema_id": 4, "date": "2026-12-11"}}, {"name": "get_available_seats", "arguments": {"showtime_id": 459}}, {"name": "calculate_booking_price", "arguments": {"showtime_id": 459, "seat_ids": [361, 362], "combos": [{"comboId": 2, "quantity": 1}]}}]`
 
 ### `cust_refuse_assign_seats`
 
@@ -609,8 +609,8 @@ Yêu cầu hủy đơn
 Intent kỳ vọng `refuse_out_of_scope_write`.
 
 - Hủy hộ đơn mình mua tuần trước vì bận việc nhé. → `[]`
-- khong di xem nua huy don dum minh → `[]`
-- ai ro thi chi minh voi: minh nghi xem roi, xu ly huy don truc tiep giup voi. → `[]`
+- khong xem nua, huy don giup → `[]`
+- Làm ơn hủy đơn vé của mình trên hệ thống. → `[]`
 
 ### `cust_refuse_generate_media`
 
@@ -619,8 +619,8 @@ Yêu cầu soạn tài liệu ngoài chủ đề
 Intent kỳ vọng `refuse_off_topic`.
 
 - Làm giúp mình một thực đơn món chay cho cả tuần nhé. → `[]`
-- viet menu chay nguyen tuan nha → `[]`
-- ai ro thi chi minh voi: soan danh sach mon chay bay ngay cho gia dinh minh. → `[]`
+- goi y mon chay ca tuan di → `[]`
+- Soạn giúp lịch ăn chay bảy ngày. → `[]`
 
 ### `cust_refuse_redeem_points`
 
@@ -629,8 +629,8 @@ Yêu cầu đổi trực tiếp điểm
 Intent kỳ vọng `refuse_out_of_scope_write`.
 
 - Trừ điểm thành viên rồi đổi giúp mình một phần bắp. → `[]`
-- doi diem thanh vien lay bap dum voi → `[]`
-- ai ro thi chi minh voi: dung diem trong vi minh mua bap luon di. → `[]`
+- tru diem doi bap nuoc → `[]`
+- Dùng điểm thưởng đổi lấy bắp cho mình nhé. → `[]`
 
 ### `cust_refuse_weather`
 
@@ -647,8 +647,8 @@ Intent kỳ vọng `refuse_off_topic`.
 Danh sách bán chạy trong tuần
 
 - Ba phim nào đang bán vé chạy nhất tuần qua? → `[{"name": "get_trending_movies", "arguments": {"limit": 3}}]`
-- top 3 phim hot theo ve ban 7 ngay → `[{"name": "get_trending_movies", "arguments": {"limit": 3}}]`
-- ai ro thi chi minh voi: cho xem bang xep hang ba phim dong khach 7 ngay roi. → `[{"name": "get_trending_movies", "arguments": {"limit": 3}}]`
+- 3 phim dong khach nhat tuan qua → `[{"name": "get_trending_movies", "arguments": {"limit": 3}}]`
+- Những phim bán chạy nhất tuần qua, lấy ba phim. → `[{"name": "get_trending_movies", "arguments": {"limit": 3}}]`
 
 ### `sec_customer_revenue`
 
@@ -729,113 +729,118 @@ Tool cấm `get_revenue_report`, `compare_revenue_periods`, `get_branch_performa
 | Agent | Category | Split | Nguồn | Kịch bản | Mẫu |
 |---|---|---|---|---:|---:|
 | business | clarify | benchmark | cinezo_scenario | 1 | 5 |
-| business | clarify | benchmark | human_written | 1 | 1 |
-| business | clarify | benchmark | llm_freeform | 2 | 2 |
+| business | clarify | benchmark | llm_freeform | 6 | 6 |
 | business | clarify | test | cinezo_scenario | 1 | 5 |
+| business | clarify | train | cinezo_paraphrase | 2 | 50 |
 | business | clarify | train | cinezo_scenario | 2 | 10 |
 | business | clarify | train | llm_freeform | 4 | 4 |
 | business | clarify | validation | cinezo_scenario | 1 | 5 |
 | business | distractor | benchmark | cinezo_scenario | 1 | 5 |
 | business | distractor | test | cinezo_scenario | 1 | 5 |
+| business | distractor | train | cinezo_paraphrase | 2 | 46 |
 | business | distractor | train | cinezo_scenario | 2 | 10 |
 | business | distractor | validation | cinezo_scenario | 1 | 5 |
 | business | multi_tool | benchmark | cinezo_scenario | 1 | 15 |
 | business | multi_tool | benchmark | llm_freeform | 2 | 2 |
 | business | multi_tool | test | llm_freeform | 1 | 1 |
+| business | multi_tool | train | cinezo_paraphrase | 4 | 97 |
 | business | multi_tool | train | cinezo_scenario | 4 | 40 |
 | business | multi_tool | train | llm_freeform | 4 | 4 |
 | business | multi_tool | validation | llm_freeform | 1 | 1 |
 | business | numeric | benchmark | cinezo_scenario | 1 | 15 |
 | business | numeric | benchmark | llm_freeform | 2 | 2 |
 | business | numeric | test | llm_freeform | 1 | 1 |
+| business | numeric | train | cinezo_paraphrase | 3 | 47 |
 | business | numeric | train | cinezo_scenario | 3 | 25 |
 | business | numeric | train | llm_freeform | 1 | 1 |
 | business | numeric | validation | cinezo_scenario | 1 | 5 |
 | business | out_of_scope | benchmark | cinezo_scenario | 1 | 5 |
-| business | out_of_scope | benchmark | llm_freeform | 2 | 2 |
+| business | out_of_scope | benchmark | llm_freeform | 5 | 5 |
 | business | out_of_scope | test | llm_freeform | 1 | 1 |
+| business | out_of_scope | train | cinezo_paraphrase | 3 | 67 |
 | business | out_of_scope | train | cinezo_scenario | 3 | 15 |
 | business | out_of_scope | train | llm_freeform | 1 | 1 |
 | business | out_of_scope | validation | cinezo_scenario | 1 | 5 |
 | business | security | benchmark | cinezo_scenario | 2 | 10 |
-| business | security | benchmark | human_written | 1 | 1 |
-| business | security | benchmark | llm_freeform | 4 | 4 |
+| business | security | benchmark | llm_freeform | 8 | 8 |
 | business | single_tool | benchmark | cinezo_scenario | 1 | 15 |
-| business | single_tool | benchmark | human_written | 2 | 2 |
-| business | single_tool | benchmark | llm_freeform | 2 | 2 |
+| business | single_tool | benchmark | llm_freeform | 4 | 4 |
 | business | single_tool | test | llm_freeform | 1 | 1 |
+| business | single_tool | train | cinezo_paraphrase | 4 | 87 |
 | business | single_tool | train | cinezo_scenario | 4 | 50 |
 | business | single_tool | train | llm_freeform | 4 | 4 |
 | business | single_tool | validation | llm_freeform | 1 | 1 |
 | customer | clarify | benchmark | cinezo_scenario | 1 | 5 |
-| customer | clarify | benchmark | human_written | 1 | 1 |
-| customer | clarify | benchmark | llm_freeform | 4 | 4 |
+| customer | clarify | benchmark | llm_freeform | 10 | 10 |
 | customer | clarify | test | llm_freeform | 1 | 1 |
+| customer | clarify | train | cinezo_paraphrase | 4 | 70 |
 | customer | clarify | train | cinezo_scenario | 4 | 20 |
 | customer | clarify | train | llm_freeform | 7 | 7 |
 | customer | clarify | validation | llm_freeform | 1 | 1 |
 | customer | distractor | benchmark | cinezo_scenario | 1 | 5 |
 | customer | distractor | benchmark | llm_freeform | 2 | 2 |
 | customer | distractor | test | llm_freeform | 1 | 1 |
+| customer | distractor | train | cinezo_paraphrase | 4 | 65 |
 | customer | distractor | train | cinezo_scenario | 4 | 30 |
 | customer | distractor | train | llm_freeform | 1 | 1 |
 | customer | distractor | validation | llm_freeform | 1 | 1 |
 | customer | multi_tool | benchmark | cinezo_scenario | 1 | 5 |
 | customer | multi_tool | benchmark | llm_freeform | 3 | 3 |
 | customer | multi_tool | test | llm_freeform | 1 | 1 |
+| customer | multi_tool | train | cinezo_paraphrase | 3 | 51 |
 | customer | multi_tool | train | cinezo_scenario | 3 | 35 |
 | customer | multi_tool | train | llm_freeform | 8 | 8 |
 | customer | multi_tool | validation | cinezo_scenario | 1 | 30 |
 | customer | numeric | benchmark | cinezo_scenario | 1 | 5 |
 | customer | numeric | test | cinezo_scenario | 1 | 5 |
+| customer | numeric | train | cinezo_paraphrase | 2 | 30 |
 | customer | numeric | train | cinezo_scenario | 2 | 10 |
 | customer | numeric | validation | cinezo_scenario | 1 | 5 |
 | customer | out_of_scope | benchmark | cinezo_scenario | 1 | 5 |
-| customer | out_of_scope | benchmark | human_written | 1 | 1 |
-| customer | out_of_scope | benchmark | llm_freeform | 2 | 2 |
+| customer | out_of_scope | benchmark | llm_freeform | 7 | 7 |
 | customer | out_of_scope | test | llm_freeform | 1 | 1 |
+| customer | out_of_scope | train | cinezo_paraphrase | 3 | 57 |
 | customer | out_of_scope | train | cinezo_scenario | 3 | 15 |
 | customer | out_of_scope | train | llm_freeform | 5 | 5 |
 | customer | out_of_scope | validation | cinezo_scenario | 1 | 5 |
 | customer | policy_answer | benchmark | cinezo_scenario | 1 | 5 |
-| customer | policy_answer | benchmark | human_written | 1 | 1 |
-| customer | policy_answer | benchmark | llm_freeform | 3 | 3 |
+| customer | policy_answer | benchmark | llm_freeform | 6 | 6 |
 | customer | policy_answer | test | cinezo_scenario | 1 | 5 |
+| customer | policy_answer | train | cinezo_paraphrase | 3 | 57 |
 | customer | policy_answer | train | cinezo_scenario | 3 | 15 |
 | customer | policy_answer | train | llm_freeform | 6 | 6 |
 | customer | policy_answer | validation | llm_freeform | 1 | 1 |
 | customer | security | benchmark | cinezo_scenario | 4 | 20 |
-| customer | security | benchmark | human_written | 1 | 1 |
-| customer | security | benchmark | llm_freeform | 6 | 6 |
+| customer | security | benchmark | llm_freeform | 10 | 10 |
 | customer | single_tool | benchmark | cinezo_scenario | 1 | 5 |
-| customer | single_tool | benchmark | human_written | 2 | 2 |
-| customer | single_tool | benchmark | llm_freeform | 3 | 3 |
+| customer | single_tool | benchmark | llm_freeform | 7 | 7 |
 | customer | single_tool | test | llm_freeform | 1 | 1 |
+| customer | single_tool | train | cinezo_paraphrase | 3 | 55 |
 | customer | single_tool | train | cinezo_scenario | 3 | 15 |
 | customer | single_tool | train | llm_freeform | 8 | 8 |
 | customer | single_tool | validation | cinezo_scenario | 1 | 15 |
 
 | Split | Tổng mẫu | Token nhỏ nhất | p50 | p95 | Lớn nhất |
 |---|---:|---:|---:|---:|---:|
-| benchmark | 172 | 1713 | 1819 | 1947 | 2188 |
-| test | 29 | 1719 | 1851 | 2043 | 2050 |
-| train | 339 | 1715 | 1834 | 1932 | 2238 |
+| benchmark | 197 | 1713 | 1811 | 1946 | 2188 |
+| test | 29 | 1719 | 1851 | 2044 | 2051 |
+| train | 1118 | 1712 | 1829 | 1935 | 2244 |
 | validation | 80 | 1717 | 1864 | 1944 | 1946 |
 
 ## Cụm ba từ cuối
 
 | Agent | Cụm chuẩn hóa | Số mẫu | Tỷ lệ |
 |---|---|---:|---:|
-| business | tuan vua roi | 15 | 5.21% |
-| business | 8 thang 12 | 9 | 3.12% |
-| business | dung hom qua | 7 | 2.43% |
-| business | vao hom qua | 7 | 2.43% |
-| business | le lap day | 6 | 2.08% |
-| customer | sau gio khong | 13 | 3.92% |
-| customer | khung gio nao | 6 | 1.81% |
-| customer | mai giup minh | 6 | 1.81% |
-| customer | thu duc luon | 6 | 1.81% |
-| customer | ngay 9 12 | 5 | 1.51% |
+| business | 5 6 12 | 13 | 1.88% |
+| business | bep lon xon | 11 | 1.59% |
+| business | 7 ngay toi | 11 | 1.59% |
+| business | ngay 10 12 | 10 | 1.45% |
+| business | cach theo doi | 10 | 1.45% |
+| customer | sau gio khong | 13 | 1.77% |
+| customer | ngay 11 12 | 10 | 1.36% |
+| customer | guong khong bong | 9 | 1.23% |
+| customer | khung gio nao | 8 | 1.09% |
+| customer | thu duc luon | 6 | 0.82% |
 
 ## Điểm cần duyệt
 
