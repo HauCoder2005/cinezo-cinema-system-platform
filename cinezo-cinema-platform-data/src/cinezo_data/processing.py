@@ -199,6 +199,7 @@ def process_xlam(settings: Settings, categorizer: FunctionCategorizer | None = N
                             "expected_reply_intent",
                             "ordered",
                             "forbidden_tools",
+                            "runtime_context",
                         }
                     ),
                     "feature": feature.model_dump_json(),

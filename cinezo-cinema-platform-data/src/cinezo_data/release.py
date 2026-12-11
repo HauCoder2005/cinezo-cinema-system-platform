@@ -45,6 +45,7 @@ class ReleaseManifest(BaseModel):
     catalog_version: str
     catalog_sha256: str
     paraphrase_prompt_version: str
+    system_prompt_version: str
     ratios: dict[str, float]
     train_mix: dict[str, float]
     warnings: tuple[str, ...]
@@ -99,6 +100,7 @@ def build_release(
     catalog_version: str,
     catalog_sha256: str,
     paraphrase_prompt_version: str,
+    system_prompt_version: str,
     ratios: dict[str, float],
     train_mix: dict[str, float],
     warnings: tuple[str, ...],
@@ -157,6 +159,7 @@ def build_release(
             catalog_version=catalog_version,
             catalog_sha256=catalog_sha256,
             paraphrase_prompt_version=paraphrase_prompt_version,
+            system_prompt_version=system_prompt_version,
             ratios=ratios,
             train_mix=train_mix,
             warnings=warnings,

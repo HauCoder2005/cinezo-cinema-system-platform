@@ -65,6 +65,7 @@ class EvalSample(BaseModel):
     expected_calls: tuple[ToolCallRequest, ...]
     alternative_calls: tuple[tuple[ToolCallRequest, ...], ...] = ()
     authorization_context: Mapping[str, Any] | None = None
+    runtime_context: Mapping[str, Any] | None = None
 
 
 def ensure_not_benchmark(path: Path, purpose: Purpose) -> None:
@@ -112,7 +113,7 @@ def load_split(
     path = _release_file(release_dir, relative_path)
     manifest = read_manifest(release_dir)
     version = schema.get("x-schema-version")
-    if version not in ("1.2.0", SUPPORTED_SCHEMA_VERSION):
+    if version not in ("1.2.0", "1.3.0", SUPPORTED_SCHEMA_VERSION):
         raise DatasetIntegrityError(f"unsupported sample schema: {version}")
     match = next((entry for entry in manifest.files if entry.path == relative_path), None)
     if match is None:
@@ -144,8 +145,11 @@ def load_split(
 
 
 def to_qwen_messages(sample: EvalSample, system_prompt: str) -> list[ChatMessage]:
-    """Ghép system prompt theo agent và hội thoại của mẫu theo chat template Qwen."""
-    raise NotImplementedError
+    """Use the release prompt when present and keep the legacy fallback."""
+    messages = [ChatMessage.model_validate(message) for message in sample.messages]
+    if not messages or messages[0].role != "system":
+        messages.insert(0, ChatMessage(role="system", content=system_prompt))
+    return messages
 
 
 def to_tool_definitions(sample: EvalSample) -> Sequence[Mapping[str, Any]]:

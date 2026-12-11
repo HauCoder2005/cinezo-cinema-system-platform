@@ -94,7 +94,9 @@ def count_qwen_tokens(sample: Sample, tokenizer: Any) -> tuple[int, int]:
         {"name": tool.name, "description": tool.description, "parameters": tool.parameters}
         for tool in sample.xlam_tools or sample.tools
     ]
-    messages: list[dict[str, Any]] = [{"role": "user", "content": query}]
+    messages: list[dict[str, Any]] = [
+        message.model_dump(mode="json", exclude_none=True) for message in sample.messages
+    ]
     if sample.expected_calls:
         messages.append(
             {

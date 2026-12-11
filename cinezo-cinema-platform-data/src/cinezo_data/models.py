@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from jsonschema import Draft202012Validator  # type: ignore[import-untyped]
 from jsonschema.exceptions import SchemaError  # type: ignore[import-untyped]
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from cinezo_data import SCHEMA_VERSION
 
@@ -166,7 +166,7 @@ class XlamTool(_Frozen):
 
 
 class Message(_Frozen):
-    role: Literal["user", "assistant", "tool"]
+    role: Literal["system", "user", "assistant", "tool"]
     content: str
     tool_calls: tuple[ToolCall, ...] | None = None
     name: str | None = None
@@ -175,6 +175,14 @@ class Message(_Frozen):
 class AuthorizationContext(_Frozen):
     role: Role
     branch_ids: tuple[int, ...] = ()
+
+
+class RuntimeContext(_Frozen):
+    now: AwareDatetime
+    timezone: Literal["Asia/Ho_Chi_Minh"]
+    role: Role
+    branch_ids: tuple[int, ...]
+    user_id_present: bool
 
 
 class SourceRef(_Frozen):
@@ -187,7 +195,7 @@ class SourceRef(_Frozen):
 class Sample(_Frozen):
     """Một mẫu function calling chuẩn hóa."""
 
-    schema_version: Literal["1.1.0", "1.2.0", "1.3.0"] = SCHEMA_VERSION
+    schema_version: Literal["1.1.0", "1.2.0", "1.3.0", "1.4.0"] = SCHEMA_VERSION
     sample_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,127}$")
     scenario_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,127}$")
     agent: Agent
@@ -204,6 +212,7 @@ class Sample(_Frozen):
     has_parallel_calls: bool = False
     alternative_calls: tuple[tuple[ToolCall, ...], ...] = ()
     authorization_context: AuthorizationContext | None = None
+    runtime_context: RuntimeContext | None = None
     source: SourceRef | None = None
     difficulty: Literal["easy", "medium", "hard"] | None = None
     expected_behavior: Literal["tool_calls", "clarify", "refuse", "policy_answer"] | None = None

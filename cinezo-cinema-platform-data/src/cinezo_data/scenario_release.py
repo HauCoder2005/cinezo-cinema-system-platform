@@ -33,6 +33,7 @@ from cinezo_data.paraphrase import PROMPT_VERSION, CachedParaphraseProvider, rev
 from cinezo_data.quality import NoEntityIdInQuery, TokenBudget
 from cinezo_data.release import ReleaseManifest, SourceInfo, build_release
 from cinezo_data.resolution import resolve_customer_calls
+from cinezo_data.runtime_context import SYSTEM_PROMPT_VERSION, attach_runtime_context, load_system_prompts
 from cinezo_data.scenarios import ScenarioSpec, load_scenarios, validate_scenarios
 from cinezo_data.split import (
     BenchmarkHoldout,
@@ -324,6 +325,17 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     )
     mixture = mix_train(combined_train, settings)
     splits = SplitResult(train=mixture.rows, validation=splits.validation, test=splits.test)
+    system_prompts = load_system_prompts(settings.contracts_dir)
+
+    def with_context(rows: tuple[Sample, ...]) -> tuple[Sample, ...]:
+        return tuple(attach_runtime_context(row, settings, system_prompts[row.agent]) for row in rows)
+
+    splits = SplitResult(
+        train=with_context(splits.train),
+        validation=with_context(splits.validation),
+        test=with_context(splits.test),
+    )
+    holdout = holdout.model_copy(update={"benchmark": with_context(holdout.benchmark)})
     assigned = (*splits.train, *splits.validation, *splits.test, *holdout.benchmark)
     loaded = load_qwen_tokenizer(settings.qwen_tokenizer, allow_fallback=False)
     budget = TokenBudget(settings.max_sample_tokens)
@@ -375,6 +387,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
         catalog_version=demo.version,
         catalog_sha256=demo.sha256,
         paraphrase_prompt_version=PROMPT_VERSION,
+        system_prompt_version=SYSTEM_PROMPT_VERSION,
         ratios={
             **{split.value: value for split, value in ratios.items()},
             "scenario_benchmark": settings.benchmark_fraction,
