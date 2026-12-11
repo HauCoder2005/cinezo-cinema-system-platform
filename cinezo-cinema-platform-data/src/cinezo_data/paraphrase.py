@@ -8,7 +8,7 @@ import re
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
@@ -16,8 +16,9 @@ import yaml
 from pydantic import Field, ValidationError
 
 from cinezo_data import SCHEMA_VERSION
+from cinezo_data.business_time import DateSpan, merge_spans, resolve_date_spans, resolve_horizon_days
 from cinezo_data.config import MODULE_ROOT, Settings
-from cinezo_data.models import DataOrigin, GenerationProvenance, Sample, Split, _Frozen
+from cinezo_data.models import DataOrigin, GenerationProvenance, Sample, Split, ToolCall, _Frozen
 from cinezo_data.scenarios import ScenarioSpec, load_scenarios, render
 from cinezo_data.split import char_trigrams, normalize_query
 
@@ -162,22 +163,42 @@ def _source_field(source: Sample | Mapping[str, Any], field: str) -> str:
     return str(value)
 
 
-def _dates(text: str, reference: date) -> set[date]:
-    found = {
-        date(reference.year, int(month), int(day))
-        for day, month in (
-            *re.findall(r"\b(\d{1,2})/(\d{1,2})(?:/\d{4})?\b", text),
-            *re.findall(r"\b(?:ngày\s+)?(\d{1,2})\s+tháng\s+(\d{1,2})\b", text, re.I),
-        )
-    }
-    normalized = normalize_query(text)
-    if re.search(r"\b(?:ngay mai|toi mai|mai)\b", normalized):
-        found.add(reference + timedelta(days=1))
-    if re.search(r"\b(?:hom nay|toi nay|bua nay|hnay)\b", normalized):
-        found.add(reference)
-    if "hom qua" in normalized:
-        found.add(reference - timedelta(days=1))
-    return found
+def _call_dates(source: Sample | Mapping[str, Any]) -> tuple[frozenset[DateSpan], int | None, bool]:
+    """Date spans, forecast horizon and showtime references carried by the source's expected calls."""
+    calls = source.expected_calls if isinstance(source, Sample) else source.get("expected_calls", ())
+    spans: set[DateSpan] = set()
+    horizon = None
+    showtime = False
+    for call in calls:
+        arguments = call.arguments if isinstance(call, ToolCall) else call["arguments"]
+        if "date" in arguments:
+            value = date.fromisoformat(str(arguments["date"]))
+            spans.add((value, value))
+        if "start_date" in arguments and "end_date" in arguments:
+            start = date.fromisoformat(str(arguments["start_date"]))
+            spans.add((start, date.fromisoformat(str(arguments["end_date"]))))
+        if "horizon_days" in arguments:
+            horizon = int(arguments["horizon_days"])
+        showtime = showtime or "showtime_id" in arguments
+    return frozenset(spans), horizon, showtime
+
+
+def _date_reason(source: Sample | Mapping[str, Any], query: str, reference: date) -> str | None:
+    """Relative dates resolve per ADR 0009 and must match the dates the source calls use."""
+    expected, horizon, showtime = _call_dates(source)
+    expected = merge_spans(expected)
+    found = merge_spans(resolve_date_spans(query, reference))
+    if expected:
+        if not found:
+            return "entity_date_missing"
+        if found != expected:
+            return "entity_date"
+    elif showtime and merge_spans(resolve_date_spans(_source_query(source), reference)) != found:
+        # The showtime fixes the date even though no call argument spells it out.
+        return "entity_date"
+    if horizon is not None and resolve_horizon_days(query) != horizon:
+        return "entity_horizon"
+    return None
 
 
 def _times(text: str) -> set[int]:
@@ -192,8 +213,9 @@ def _times(text: str) -> set[int]:
 
 
 def _entity_reason(
-    source_query: str, query: str, settings: Settings, entity_names: Sequence[str]
+    source: Sample | Mapping[str, Any], query: str, settings: Settings, entity_names: Sequence[str]
 ) -> str | None:
+    source_query = _source_query(source)
     source_norm = normalize_query(source_query)
     query_norm = normalize_query(query)
     for name in entity_names:
@@ -203,10 +225,8 @@ def _entity_reason(
             match = re.fullmatch(r"quan (\d+)", canonical)
             if not match or f"q{match[1]}" not in query_norm.split():
                 return "entity_name"
-    source_dates = _dates(source_query, settings.reference_date)
-    query_dates = _dates(query, settings.reference_date)
-    if source_dates and not source_dates.issubset(query_dates):
-        return "entity_date"
+    if reason := _date_reason(source, query, settings.reference_date):
+        return reason
     source_times = _times(source_query)
     query_times = _times(query)
     if source_times and not source_times.issubset(query_times):
@@ -266,7 +286,7 @@ def validate_static_records(
             reason = "duplicate_query"
         elif source is not None:
             try:
-                reason = _entity_reason(_source_query(source), record.query, settings, entity_names)
+                reason = _entity_reason(source, record.query, settings, entity_names)
             except ValueError:
                 reason = "invalid_entity_date_or_time"
         if reason is None:

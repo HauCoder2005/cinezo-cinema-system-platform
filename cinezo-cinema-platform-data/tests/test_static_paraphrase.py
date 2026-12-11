@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from cinezo_data.config import Settings
-from cinezo_data.models import Agent, DataOrigin, Message, Sample, Split
+from cinezo_data.models import Agent, DataOrigin, Message, Sample, Split, ToolCall
 from cinezo_data.paraphrase import (
     StaticFileParaphraseProvider,
     clone_static_paraphrase,
@@ -11,7 +11,11 @@ from cinezo_data.paraphrase import (
 )
 
 
-def _source() -> Sample:
+def _source(
+    calls: tuple[ToolCall, ...] | None = None, question: str = "Suất 18:00 ngày 11/12 ở Quận 1?"
+) -> Sample:
+    if calls is None:
+        calls = (ToolCall(name="search_showtimes", arguments={"cinema_id": 1, "date": "2026-12-11"}),)
     return Sample(
         sample_id="source.001",
         scenario_id="source",
@@ -20,9 +24,9 @@ def _source() -> Sample:
         data_origin=DataOrigin.CINEZO_SCENARIO,
         split=Split.TRAIN,
         language="vi",
-        messages=(Message(role="user", content="Suất 18:00 ngày 11/12 ở Quận 1?"),),
+        messages=(Message(role="user", content=question),),
         tools=(),
-        expected_calls=(),
+        expected_calls=calls,
         expected_reply_intent="answer",
     )
 
@@ -59,7 +63,7 @@ def test_static_validator_isolates_bad_lines_and_clone_preserves_truth() -> None
         "entity_date",
         "duplicate_query",
         None,
-        "entity_date",
+        "entity_date_missing",
     ]
     clone = clone_static_paraphrase(source, decisions[0].record)
     assert clone.sample_id == "para.001"
@@ -75,3 +79,63 @@ def test_static_provider_reads_file_without_network(tmp_path: Path) -> None:
     records, errors = StaticFileParaphraseProvider(path).read()
     assert len(records) == 1
     assert errors == ((2, "invalid_json"),)
+
+
+def _reasons(source: Sample, *queries: str) -> list[str | None]:
+    records = [_record(f"para.{index:03d}", query) for index, query in enumerate(queries, 1)]
+    return [
+        item.reason for item in validate_static_records(records, {source.sample_id: source}, (), Settings())
+    ]
+
+
+def test_relative_dates_resolve_against_source_calls() -> None:
+    tomorrow = _source()
+    assert _reasons(tomorrow, "Quận 1 thứ sáu này còn suất 18h?", "q1 mai co suat 18h ko") == [None, None]
+    assert _reasons(tomorrow, "Quận 1 hôm nay còn suất 18h?") == ["entity_date"]
+    window = _source(
+        (
+            ToolCall(
+                name="get_promotion_performance",
+                arguments={"start_date": "2026-12-01", "end_date": "2026-12-10"},
+            ),
+        ),
+        "Mã BAPNUOC dùng bao nhiêu lượt từ 1 đến 10/12?",
+    )
+    assert _reasons(
+        window,
+        "BAPNUOC từ đầu tháng dùng bao nhiêu lượt",
+        "luot ap ma bapnuoc thang nay",
+        "BAPNUOC 10 ngày đầu tháng mấy lượt",
+        "BAPNUOC tuần trước mấy lượt",
+        "BAPNUOC dùng bao nhiêu lượt",
+    ) == [None, None, None, "entity_date", "entity_date_missing"]
+    weekend = _source(
+        (
+            ToolCall(
+                name="get_promotion_performance",
+                arguments={"start_date": "2026-12-05", "end_date": "2026-12-06"},
+            ),
+        ),
+        "Mã CUOITUAN dùng bao nhiêu lượt cuối tuần 5–6/12?",
+    )
+    assert _reasons(weekend, "cuoituan cuoi tuan truoc may luot", "CUOITUAN cuối tuần này mấy lượt") == [
+        None,
+        "entity_date",
+    ]
+
+
+def test_dateless_calls_do_not_require_a_date() -> None:
+    source = _source(
+        (ToolCall(name="search_movies", arguments={"status": "NOW_SHOWING"}),), "Hôm nay chiếu phim gì?"
+    )
+    assert _reasons(source, "Đang chiếu phim gì vậy?") == [None]
+
+
+def test_forecast_horizon_must_match() -> None:
+    source = _source(
+        (ToolCall(name="forecast_revenue", arguments={"horizon_days": 7}),), "Dự báo doanh thu 7 ngày tới"
+    )
+    assert _reasons(source, "du bao doanh thu mot tuan toi", "du bao doanh thu 3 ngay toi") == [
+        None,
+        "entity_horizon",
+    ]
