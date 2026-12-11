@@ -109,6 +109,7 @@ def test_repository_labels_cover_every_cell() -> None:
     )
     by_id = {row.identifier: row for row in decisions}
     assert len(by_id) == 50
+    assert [row.identifier for row in decisions if row.needs_review] == []
     assert by_id["ff2_c05"].expected_calls[0].arguments == {"status": "PAID"}
     assert by_id["ff2_c06"].expected_calls[0].arguments == {"limit": 5}
     assert by_id["ff2_c15"].category == "out_of_scope"

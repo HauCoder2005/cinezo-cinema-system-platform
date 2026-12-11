@@ -785,7 +785,7 @@ Tool cấm `get_revenue_report`, `compare_revenue_periods`, `get_branch_performa
 | customer | distractor | train | llm_freeform | 1 | 1 |
 | customer | distractor | validation | llm_freeform | 1 | 1 |
 | customer | multi_tool | benchmark | cinezo_scenario | 1 | 5 |
-| customer | multi_tool | benchmark | llm_freeform | 8 | 8 |
+| customer | multi_tool | benchmark | llm_freeform | 9 | 9 |
 | customer | multi_tool | test | llm_freeform | 1 | 1 |
 | customer | multi_tool | train | cinezo_paraphrase | 3 | 53 |
 | customer | multi_tool | train | cinezo_scenario | 3 | 35 |
@@ -823,7 +823,7 @@ Tool cấm `get_revenue_report`, `compare_revenue_periods`, `get_branch_performa
 
 | Split | Tổng mẫu | Token nhỏ nhất | p50 | p95 | Lớn nhất |
 |---|---:|---:|---:|---:|---:|
-| benchmark | 221 | 1713 | 1819 | 1967 | 2188 |
+| benchmark | 222 | 1713 | 1819 | 1967 | 2188 |
 | test | 29 | 1719 | 1851 | 2044 | 2051 |
 | train | 1159 | 1712 | 1829 | 1931 | 2244 |
 | validation | 80 | 1717 | 1864 | 1944 | 1946 |

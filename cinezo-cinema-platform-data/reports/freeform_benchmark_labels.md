@@ -1,6 +1,6 @@
 # Nhãn freeform (LLM)
 
-Đã điền: 50; cần duyệt: 1.
+Đã điền: 50; cần duyệt: 0.
 
 ## ff2_c01
 
@@ -114,14 +114,14 @@
 
 ## ff2_c11
 
-- Câu: Mua 3 vé B5 B6 B7 suất Đàn Cá Mang Ô 9h sáng mai ở Quận 1, không lấy bắp nước, hết bao nhiêu?
+- Câu: Mua 3 vé B3 B4 B5 suất Đàn Cá Mang Ô 9h sáng mai ở Quận 1, không lấy bắp nước, hết bao nhiêu?
 - Writer: llm
 - Agent/category/role: customer / multi_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: []; forbidden: []
+- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Quận 1'}}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 1, 'date': '2026-12-11'}}, {'name': 'get_available_seats', 'arguments': {'showtime_id': 425}}, {'name': 'calculate_booking_price', 'arguments': {'showtime_id': 425, 'seat_ids': [48, 49, 50]}}]; forbidden: []
 - Alternative calls: []
 - Note: Không combo/sản phẩm. seat_ids tra từ seat.csv theo room của showtime 425.
-- Quyết định: FAIL: ff2_c11: seat not found in showtime room: ['B5', 'B6', 'B7'] — FAIL: ff2_c11: seat not found in showtime room: ['B5', 'B6', 'B7']
+- Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
 
 ## ff2_c12
 

@@ -130,7 +130,7 @@ labels:
     - name: calculate_booking_price
       arguments:
         showtime_id: 425
-        seat_ids: SEAT_IDS_FROM_CATALOG:B5,B6,B7
+        seat_ids: SEAT_IDS_FROM_CATALOG:B3,B4,B5
     note: Không combo/sản phẩm. seat_ids tra từ seat.csv theo room của showtime 425.
   ff2_c12:
     expected_behavior: tool_calls

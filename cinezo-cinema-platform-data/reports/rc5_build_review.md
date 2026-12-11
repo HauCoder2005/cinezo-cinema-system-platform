@@ -9,7 +9,7 @@ Phase 4.5b, nối tiếp RC4 của Codex (`6859582`, `a246158`, `504f287`). Nhá
 | customer | train | 140 | 387 | 33 | 560 |
 | customer | validation | 55 | 0 | 3 | 58 |
 | customer | test | 10 | 0 | 5 | 15 |
-| customer | benchmark | 55 | 0 | 60 | 115 |
+| customer | benchmark | 55 | 0 | 61 | 116 |
 | business | train | 150 | 435 | 14 | 599 |
 | business | validation | 20 | 0 | 2 | 22 |
 | business | test | 10 | 0 | 4 | 14 |
@@ -20,8 +20,8 @@ Tỷ lệ template trong train: customer 140/560 = 0,250; business 150/599 ≈ 0
 ## Freeform (LLM)
 
 - Nhãn lấy từ `scenarios/freeform/freeform_benchmark_labels.yaml`, ưu tiên hơn nhãn tự suy; thiếu nhãn cho ô nào thì build lỗi.
-- 49/50 ô vào `benchmark/freeform`. `ff2_c05` dùng `status: PAID`, `ff2_c06` dùng `limit: 5`, `ff2_c15` đổi category sang `out_of_scope`.
-- FAIL 1 ô: `ff2_c11`. Placeholder `SEAT_IDS_FROM_CATALOG:B5,B6,B7` với suất 425 (phòng 2): `seat.csv` mỗi phòng chỉ có cột 1–5 (A1…H5), không có B6, B7. Theo quy tắc không đoán, ô bị loại. Cần sửa câu hoặc nhãn (ví dụ B3, B4, B5) rồi build lại.
+- 50/50 ô vào `benchmark/freeform`, 0 `needs_review`. `ff2_c05` dùng `status: PAID`, `ff2_c06` dùng `limit: 5`, `ff2_c15` đổi category sang `out_of_scope`.
+- `ff2_c11` ban đầu FAIL: nhãn `SEAT_IDS_FROM_CATALOG:B5,B6,B7` với suất 425 (phòng 2), nhưng `seat.csv` mỗi phòng chỉ có cột 1–5. Theo quyết định của người dùng, câu hỏi, tình huống và nhãn đổi sang ghế B3, B4, B5.
 - Chi tiết: [freeform_benchmark_labels.md](freeform_benchmark_labels.md).
 
 ## Paraphrase

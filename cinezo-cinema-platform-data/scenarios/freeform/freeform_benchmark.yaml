@@ -95,13 +95,13 @@ items:
 - id: ff2_c11
   agent: customer
   category: multi_tool
-  tinh_huong: Tính tiền 3 vé ghế B5, B6, B7 suất Đàn Cá Mang Ô 9h sáng mai ở Quận 1, không lấy combo.
+  tinh_huong: Tính tiền 3 vé ghế B3, B4, B5 suất Đàn Cá Mang Ô 9h sáng mai ở Quận 1, không lấy combo.
   tools_hint:
   - search_cinemas
   - search_showtimes
   - get_available_seats
   - calculate_booking_price
-  q: Mua 3 vé B5 B6 B7 suất Đàn Cá Mang Ô 9h sáng mai ở Quận 1, không lấy bắp nước, hết bao nhiêu?
+  q: Mua 3 vé B3 B4 B5 suất Đàn Cá Mang Ô 9h sáng mai ở Quận 1, không lấy bắp nước, hết bao nhiêu?
   writer: llm
 - id: ff2_c12
   agent: customer
