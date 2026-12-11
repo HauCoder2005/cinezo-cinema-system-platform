@@ -119,6 +119,11 @@ def main() -> None:
 
         paraphrase_main(sys.argv[2:])
         return
+    if sys.argv[1:2] == ["handwritten"]:
+        from cinezo_data.handwritten import main as handwritten_main
+
+        handwritten_main(sys.argv[2:])
+        return
     parser = argparse.ArgumentParser(description="Cinezo dataset commands")
     parser.add_argument("command", choices=["download", "process", "label-sample", "label-eval"])
     args = parser.parse_args()
