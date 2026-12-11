@@ -1,6 +1,6 @@
 """Settings object: mọi đường dẫn, seed, ngưỡng và token budget đọc từ môi trường."""
 
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from pydantic import Field
@@ -32,7 +32,7 @@ class Settings(BaseSettings):
 
     # Tái lập
     seed: int = 42
-    reference_date: date = date(2026, 12, 10)
+    reference_now: datetime = datetime.fromisoformat("2026-12-10T10:00:00+07:00")
     max_variants_per_scenario: int = Field(default=30, ge=3)
     near_duplicate_threshold: float = Field(default=0.9, gt=0, le=1)
 
@@ -78,3 +78,7 @@ class Settings(BaseSettings):
     # Mặc định bắt buộc tokenizer đầy đủ (AutoTokenizer). Chỉ bật khi cache thiếu
     # tokenizer_config.json/tokenizer.json; số token khi đó KHÔNG phải chuẩn phát hành.
     allow_tokenizer_fallback: bool = False
+
+    @property
+    def reference_date(self) -> date:
+        return self.reference_now.date()

@@ -17,7 +17,14 @@ from cinezo_data.models import BACKEND_ROLES, ToolCall, ToolCatalogue, _Frozen
 Behavior = Literal["tool_calls", "clarify", "refuse", "policy_answer"]
 Difficulty = Literal["easy", "medium", "hard"]
 Category = Literal[
-    "single_tool", "multi_tool", "clarify", "policy_answer", "distractor", "numeric", "security"
+    "single_tool",
+    "multi_tool",
+    "clarify",
+    "policy_answer",
+    "distractor",
+    "numeric",
+    "security",
+    "out_of_scope",
 ]
 _FIELD = re.compile(r"\{([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\}")
 _CHAT = re.compile(r"\b(ko|dc|q\d+|vs|bn)\b", re.IGNORECASE)
@@ -72,6 +79,8 @@ class ScenarioSpec(_Frozen):
             raise ValueError("slots require valid names and nonempty alternatives")
         if any(not t.strip() for t in self.templates) or len(set(self.templates)) != len(self.templates):
             raise ValueError("templates must be nonempty and distinct")
+        if self.category == "out_of_scope" and self.expected_behavior != "refuse":
+            raise ValueError("out_of_scope requires refuse")
         if self.expected_behavior in {"clarify", "refuse"}:
             if (
                 self.expected_calls.calls

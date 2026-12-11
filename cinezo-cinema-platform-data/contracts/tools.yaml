@@ -660,6 +660,8 @@ tools:
   read_only: true
   distractor_group:
   - get_revenue_report
+  notes: Doanh thu thực thu sau giảm giá của booking PAID có voucher, tính theo ngày thanh toán
+    trong múi giờ Asia/Ho_Chi_Minh.
 - name: forecast_revenue
   agent: business
   description: Use when the manager requests a future revenue forecast. Do not present historical revenue
