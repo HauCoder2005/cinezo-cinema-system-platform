@@ -121,6 +121,8 @@ def build_release(
     def benchmark_partition(sample: Sample) -> str:
         if sample.data_origin == DataOrigin.HUMAN_WRITTEN:
             return "handwritten"
+        if sample.data_origin == DataOrigin.LLM_FREEFORM and sample.scenario_id.startswith(("ff2_", "hw_")):
+            return "freeform"
         if sample.category == "security":
             return "security"
         return "freeform" if sample.data_origin == DataOrigin.LLM_FREEFORM else "scenario"

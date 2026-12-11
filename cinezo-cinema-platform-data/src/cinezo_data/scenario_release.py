@@ -10,11 +10,11 @@ from jsonschema import Draft202012Validator, FormatChecker  # type: ignore[impor
 
 from cinezo_data.adapters import ScenarioAdapter
 from cinezo_data.analysis import count_qwen_tokens, load_qwen_tokenizer
+from cinezo_data.benchmark_labels import LabelDecision, label_entries, load_slots, write_label_report
 from cinezo_data.config import MODULE_ROOT, Settings
 from cinezo_data.demo_catalog import DemoCatalog
 from cinezo_data.freeform import FreeformAdapter, load_freeform, write_mapping_report
 from cinezo_data.handwritten import (
-    assert_handwritten_isolated,
     read_handwritten,
     validate_handwritten,
     write_handwritten_report,
@@ -31,9 +31,15 @@ from cinezo_data.models import (
     ToolCatalogue,
     validate_call_scope,
 )
-from cinezo_data.paraphrase import PROMPT_VERSION, CachedParaphraseProvider, review_paraphrases
+from cinezo_data.paraphrase import (
+    PROMPT_VERSION,
+    StaticFileParaphraseProvider,
+    clone_static_paraphrase,
+    validate_static_records,
+)
 from cinezo_data.quality import NoEntityIdInQuery, TokenBudget, assert_suffix_diversity, suffix_distribution
 from cinezo_data.release import ReleaseManifest, SourceInfo, build_release
+from cinezo_data.release_guard import validate_origin_and_mix
 from cinezo_data.resolution import resolve_business_calls, resolve_customer_calls
 from cinezo_data.runtime_context import SYSTEM_PROMPT_VERSION, attach_runtime_context, load_system_prompts
 from cinezo_data.scenarios import ScenarioSpec, load_scenarios, validate_scenarios
@@ -43,7 +49,6 @@ from cinezo_data.split import (
     SplitResult,
     assert_no_leakage,
     hold_out_benchmark,
-    normalize_query,
 )
 from cinezo_data.train_mix import mix_train
 
@@ -61,7 +66,7 @@ def write_review(
         by_id[sample.scenario_id].append(sample)
         by_split[str(sample.split)].append(tokens[sample.sample_id])
     header = [
-        "# Duyệt kịch bản tiếng Việt RC3",
+        f"# Duyệt kịch bản tiếng Việt {manifest.dataset_version}",
         "",
         f"Ngày tham chiếu {manifest.reference_now.isoformat()} (Asia/Ho_Chi_Minh). Seed {manifest.seed}.",
         "",
@@ -234,15 +239,16 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
         for item in mappings
         if item.needs_review is None
     )
-    handwritten = validate_handwritten(
+    legacy_handwritten = validate_handwritten(
         read_handwritten(settings.scenarios_dir / "handwritten"), catalogue, demo
     )
-    human_samples = tuple(
+    # The old hw_* fixtures were drafted by an agent, not written by a user.
+    legacy_freeform = tuple(
         _labeled_sample(
             item.id,
             item.agent,
             item.category,
-            DataOrigin.HUMAN_WRITTEN,
+            DataOrigin.LLM_FREEFORM,
             item.question,
             item.auth_context.role,
             item.auth_context.cinema_id,
@@ -252,10 +258,48 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
             catalogue,
             alternatives=item.alternative_calls,
         ).model_copy(update={"split": Split.BENCHMARK})
-        for item in handwritten
+        for item in legacy_handwritten
     )
+    human_decisions = label_entries(
+        load_slots(settings.scenarios_dir / "handwritten/human_written.yaml"),
+        source="handwritten",
+        catalogue=catalogue,
+    )
+    freeform_decisions = label_entries(
+        load_slots(settings.scenarios_dir / "freeform/freeform_benchmark.yaml"),
+        source="freeform",
+        catalogue=catalogue,
+    )
+    reports = MODULE_ROOT / "reports"
+    write_label_report(human_decisions, reports / "human_written_labels.md", "Nhãn câu người dùng viết")
+    write_label_report(freeform_decisions, reports / "freeform_benchmark_labels.md", "Nhãn freeform Claude")
+
+    def labeled_benchmark(decisions: tuple[LabelDecision, ...], origin: DataOrigin) -> tuple[Sample, ...]:
+        return tuple(
+            _labeled_sample(
+                item.identifier,
+                item.agent,
+                item.category,
+                origin,
+                item.question,
+                item.role,
+                item.cinema_id,
+                item.expected_behavior,
+                item.expected_reply_intent,
+                item.expected_calls,
+                catalogue,
+                forbidden=item.forbidden_tools,
+            ).model_copy(update={"split": Split.BENCHMARK})
+            for item in decisions
+            if item.needs_review is None
+        )
+
+    human_samples = labeled_benchmark(human_decisions, DataOrigin.HUMAN_WRITTEN)
+    freeform_benchmark = labeled_benchmark(freeform_decisions, DataOrigin.LLM_FREEFORM)
     freeform = tuple(_with_resolution(row, demo) for row in freeform)
     human_samples = tuple(_with_resolution(row, demo) for row in human_samples)
+    legacy_freeform = tuple(_with_resolution(row, demo) for row in legacy_freeform)
+    freeform_benchmark = tuple(_with_resolution(row, demo) for row in freeform_benchmark)
     forced = frozenset(
         sample.scenario_id for sample in (*samples, *freeform) if sample.category == "security"
     )
@@ -270,7 +314,14 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
         free_other, settings.freeform_benchmark_fraction, settings.seed, cover_strata=True
     )
     holdout = BenchmarkHoldout(
-        benchmark=(*scenarios_out.benchmark, *free_out.benchmark, *free_security, *human_samples),
+        benchmark=(
+            *scenarios_out.benchmark,
+            *free_out.benchmark,
+            *free_security,
+            *legacy_freeform,
+            *freeform_benchmark,
+            *human_samples,
+        ),
         remaining=(*scenarios_out.remaining, *free_out.remaining),
     )
     ratios = {
@@ -282,59 +333,47 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     held_out = tuple(
         row.messages[-1].content for row in (*holdout.benchmark, *splits.validation, *splits.test)
     )
-    training_ids = {row.scenario_id for row in splits.train if row.data_origin == DataOrigin.CINEZO_SCENARIO}
-    paraphrase_cache = CachedParaphraseProvider(settings.scenarios_dir / "paraphrases")
-    paraphrases = []
-    para_report = [
-        "# Duyệt paraphrase",
-        "",
-        "| Scenario | Template có cache | Chấp nhận | Loại |",
-        "|---|---:|---:|---:|",
-    ]
-    generated_queries = {
-        normalize_query(row.messages[-1].content) for row in (*samples, *freeform, *human_samples)
+    provider = StaticFileParaphraseProvider(settings.scenarios_dir / "paraphrases/paraphrases.jsonl")
+    records, read_errors = provider.read()
+    source_by_id = {
+        row.sample_id: row for row in splits.train if row.data_origin == DataOrigin.CINEZO_SCENARIO
     }
-    for spec in specs:
-        if spec.scenario_id not in training_ids:
-            continue
-        accepted = rejected = cached = 0
-        for template in spec.templates:
-            candidates = paraphrase_cache.generate(
-                spec.scenario_id, template, settings.paraphrases_per_template
-            )
-            cached += bool(candidates)
-            for entry in review_paraphrases(spec, template, candidates, held_out, settings):
-                if entry.status == "rejected":
-                    rejected += 1
-                    continue
-                for row in adapter.expand(spec.model_copy(update={"templates": (entry.text,)})):
-                    row = _with_resolution(row, demo)
-                    query = normalize_query(row.messages[-1].content)
-                    if query in generated_queries:
-                        rejected += 1
-                        continue
-                    generated_queries.add(query)
-                    accepted += 1
-                    paraphrases.append(
-                        row.model_copy(
-                            update={
-                                "sample_id": f"{spec.scenario_id}.p{accepted:04d}",
-                                "split": Split.TRAIN,
-                                "data_origin": DataOrigin.CINEZO_PARAPHRASE,
-                            }
-                        )
-                    )
-        para_report.append(f"| {spec.scenario_id} | {cached} | {accepted} | {rejected} |")
-    combined_train = (*splits.train, *paraphrases)
-    assert_handwritten_isolated(
-        handwritten,
+    decisions = validate_static_records(
+        records,
+        source_by_id,
+        held_out,
+        settings,
         (
-            (row.sample_id, row.messages[-1].content)
-            for row in (*combined_train, *splits.validation, *splits.test)
+            *(item.title for item in demo.movie),
+            *(item.name for item in demo.cinema),
+            *(item.code for item in demo.voucher),
         ),
-        settings.near_duplicate_threshold,
     )
+    paraphrases = tuple(
+        clone_static_paraphrase(source_by_id[item.record.source_sample_id], item.record)
+        for item in decisions
+        if item.reason is None and item.record is not None
+    )
+    para_report = [
+        "# Duyệt paraphrase static",
+        "",
+        f"Nhận {len(paraphrases)}/{len(records)} dòng; lỗi đọc {len(read_errors)}.",
+        "",
+        "| ID | Kết quả | Lý do |",
+        "|---|---|---|",
+    ]
+    para_report.extend(
+        f"| `{item.identifier}` | {'nhận' if item.reason is None else 'loại'} | {item.reason or '—'} |"
+        for item in decisions
+    )
+    para_report.extend(f"| dòng {line} | loại | {reason} |" for line, reason in read_errors)
+    combined_train = (*splits.train, *paraphrases)
     mixture = mix_train(combined_train, settings)
+    if any(
+        abs(share - settings.train_template_share) > settings.train_mix_tolerance
+        for share in mixture.template_share.values()
+    ):
+        raise ValueError(f"train template share outside tolerance: {mixture.template_share}")
     splits = SplitResult(train=mixture.rows, validation=splits.validation, test=splits.test)
     system_prompts = load_system_prompts(settings.contracts_dir)
 
@@ -348,6 +387,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     )
     holdout = holdout.model_copy(update={"benchmark": with_context(holdout.benchmark)})
     assigned = (*splits.train, *splits.validation, *splits.test, *holdout.benchmark)
+    validate_origin_and_mix(assigned, settings.train_template_share, settings.train_mix_tolerance)
     assert_suffix_diversity(assigned)
     assert_no_leakage(holdout, splits, settings.near_duplicate_threshold)
     validators = {
@@ -423,7 +463,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     reports = MODULE_ROOT / "reports"
     write_review(specs, assigned, tokens, manifest, reports / "scenario_review.md")
     write_mapping_report(mappings, reports / "freeform_mapping.md")
-    write_handwritten_report(handwritten, reports / "handwritten_review.md")
+    write_handwritten_report(legacy_handwritten, reports / "handwritten_review.md")
     (reports / "paraphrase_review.md").write_text("\n".join(para_report) + "\n", encoding="utf-8")
     return manifest
 
