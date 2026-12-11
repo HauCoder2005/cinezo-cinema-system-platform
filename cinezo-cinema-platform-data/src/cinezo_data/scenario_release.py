@@ -140,15 +140,7 @@ def _labeled_sample(
     difficulty: str = "easy",
 ) -> Sample:
     names = {call.name for seq in (calls, *alternatives) for call in seq}
-    distractors = {name for tool in catalogue.tools if tool.name in names for name in tool.distractor_group}
-    tools = tuple(
-        tool
-        for tool in catalogue.tools
-        if (tool.name in names or tool.name in distractors)
-        and tool.name not in forbidden
-        and tool.agent == agent
-        and role in tool.allowed_roles
-    )
+    tools = tuple(tool for tool in catalogue.tools if tool.agent == agent)
     return Sample.model_validate(
         {
             "sample_id": f"{id}.001",
@@ -179,8 +171,10 @@ def _with_resolution(sample: Sample, demo: DemoCatalog) -> Sample:
         return sample
     expected = resolve_customer_calls(sample.expected_calls, demo)
     alternatives = tuple(resolve_customer_calls(calls, demo) for calls in sample.alternative_calls)
+    called = {call.name for calls in (expected, *alternatives) for call in calls}
     return sample.model_copy(
         update={
+            "n_distractor_tools": sum(tool.name not in called for tool in sample.tools),
             "expected_calls": expected,
             "alternative_calls": alternatives,
             "ordered": bool(sample.ordered) or len(expected) > 1,

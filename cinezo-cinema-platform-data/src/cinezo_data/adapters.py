@@ -143,21 +143,7 @@ class ScenarioAdapter:
 
         sequences = (spec.expected_calls.calls, *spec.alternative_calls)
         called = {call.name for calls in sequences for call in calls}
-        distractors = (
-            {distractor for name in called for distractor in self._catalogue[name].distractor_group}
-            - called
-            - set(spec.forbidden_tools)
-        )
-        tools = tuple(
-            tool
-            for name, tool in sorted(self._catalogue.items())
-            if name in called
-            or (
-                name in distractors
-                and tool.agent == spec.agent
-                and spec.auth_context.role in tool.allowed_roles
-            )
-        )
+        tools = tuple(tool for tool in self._catalogue.values() if tool.agent == spec.agent)
         branch_ids = (spec.auth_context.cinema_id,) if spec.auth_context.cinema_id is not None else ()
         seen: dict[str, tuple[tuple[ToolCall, ...], ...]] = {}
         for template, assignment_id in options:
