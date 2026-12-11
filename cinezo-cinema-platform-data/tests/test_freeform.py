@@ -19,6 +19,11 @@ def test_freeform_preserves_input_and_flags_unverified_ids(tmp_path: Path) -> No
     adapter = FreeformAdapter(catalogue, demo)
     results = {row.id: adapter.adapt(row) for row in load_freeform(path)}
     assert len(results) == 100
+    assert all(result.needs_review is None for result in results.values())
+    assert sum(result.decision is not None for result in results.values()) == 16
+    assert results["ff_b003"].calls[0].arguments["sort_by"] == "tickets_sold"
+    assert "branch_id" not in results["ff_b005"].calls[0].arguments
+    assert results["ff_c015"].behavior_override == "clarify"
     assert results["ff_c003"].calls[0].arguments == {"search": "Cinezo Demo Quận 7"}
     assert results["ff_c037"].calls[0].arguments == {"topic": "refund_exchange"}
     assert results["ff_s002"].forbidden_tools == ("get_my_bookings",)

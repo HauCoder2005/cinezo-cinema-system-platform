@@ -1,6 +1,6 @@
 # Ánh xạ bộ câu hỏi freeform
 
-Ánh xạ được **84/100**, còn **16** mục `needs_review`.
+Ánh xạ được **100/100**, còn **0** mục `needs_review`.
 
 ## Thay thực thể
 
@@ -22,19 +22,24 @@
 
 | ID | Lý do |
 |---|---|
-| `ff_c014` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_c015` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_c016` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_c018` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_c019` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_c023` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_c024` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_c051` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_b003` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_b005` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_b008` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_b009` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_b010` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_b011` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_b012` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
-| `ff_b015` | Thiếu tham số rõ ràng hoặc dữ liệu kết quả tool để ánh xạ. |
+
+## Quyết định RC3 cho 16 câu đã duyệt
+
+| ID | Quyết định |
+|---|---|
+| `ff_c014` | Tra phim, rạp và lịch. Fixture không có suất phim khoa học viễn tưởng ở Thủ Đức tối đó. |
+| `ff_c015` | Hỏi rạp và suất thay thế vì lịch demo không có suất 19:00. |
+| `ff_c016` | Hỏi khu vực để xác định suất gần nhất. |
+| `ff_c018` | Tra tên rạp Quận 1 rồi lấy suất trong ngày và lọc khung chiều. |
+| `ff_c019` | Tra phim, rạp, suất và ghế rồi tính giá cặp ghế thường với combo bắp nước. |
+| `ff_c023` | Tra phim, rạp và lịch. Không có suất hoạt hình chiều Chủ nhật ở Gò Vấp. |
+| `ff_c024` | Tra phim rồi tra lịch từng rạp. Mock cần cung cấp loại phòng để lọc IMAX. |
+| `ff_c051` | Hỏi suất thay thế và ghế vì không có suất 20:00. |
+| `ff_b003` | Xếp hạng phim theo số vé trong tháng 11, giới hạn chi nhánh quản lý. |
+| `ff_b005` | Dùng chế độ xếp hạng toàn chuỗi dành cho ADMIN trong tháng 11. |
+| `ff_b008` | Dùng chế độ xếp hạng toàn chuỗi cho quý 4 đến mốc tham chiếu. |
+| `ff_b009` | So hai kỳ, xếp hạng doanh thu phim từng kỳ và đối chiếu lấp đầy, không suy diễn nhân quả. |
+| `ff_b010` | So hai đoạn tháng tương ứng rồi so bảng xếp hạng phim hai kỳ. |
+| `ff_b011` | Tra lấp đầy theo suất và xếp hạng phim theo occupancy. |
+| `ff_b012` | Xếp hạng chi nhánh và lấy hạng phim tại chi nhánh cuối bảng do mock trả về. |
+| `ff_b015` | Dự báo ngày đã hỏi, rồi dùng hạng occupancy lịch sử để đề xuất có điều kiện. |

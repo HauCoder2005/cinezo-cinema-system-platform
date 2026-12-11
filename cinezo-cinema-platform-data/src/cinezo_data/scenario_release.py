@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 import yaml
+from jsonschema import Draft202012Validator, FormatChecker  # type: ignore[import-untyped]
 
 from cinezo_data.adapters import ScenarioAdapter
 from cinezo_data.analysis import count_qwen_tokens, load_qwen_tokenizer
@@ -28,17 +29,19 @@ from cinezo_data.models import (
     Split,
     ToolCall,
     ToolCatalogue,
+    validate_call_scope,
 )
 from cinezo_data.paraphrase import PROMPT_VERSION, CachedParaphraseProvider, review_paraphrases
-from cinezo_data.quality import NoEntityIdInQuery, TokenBudget
+from cinezo_data.quality import NoEntityIdInQuery, TokenBudget, assert_suffix_diversity, suffix_distribution
 from cinezo_data.release import ReleaseManifest, SourceInfo, build_release
-from cinezo_data.resolution import resolve_customer_calls
+from cinezo_data.resolution import resolve_business_calls, resolve_customer_calls
 from cinezo_data.runtime_context import SYSTEM_PROMPT_VERSION, attach_runtime_context, load_system_prompts
 from cinezo_data.scenarios import ScenarioSpec, load_scenarios, validate_scenarios
 from cinezo_data.split import (
     BenchmarkHoldout,
     GroupAwareSplit,
     SplitResult,
+    assert_no_leakage,
     hold_out_benchmark,
     normalize_query,
 )
@@ -58,7 +61,7 @@ def write_review(
         by_id[sample.scenario_id].append(sample)
         by_split[str(sample.split)].append(tokens[sample.sample_id])
     header = [
-        "# Duyệt kịch bản tiếng Việt RC2",
+        "# Duyệt kịch bản tiếng Việt RC3",
         "",
         f"Ngày tham chiếu {manifest.reference_now.isoformat()} (Asia/Ho_Chi_Minh). Seed {manifest.seed}.",
         "",
@@ -108,11 +111,21 @@ def write_review(
         ordered = sorted(values)
         p50, p95 = (ordered[int((len(ordered) - 1) * p)] for p in (0.5, 0.95))
         stats.append(f"| {split} | {len(ordered)} | {ordered[0]} | {p50} | {p95} | {ordered[-1]} |")
+    stats += [
+        "",
+        "## Cụm ba từ cuối",
+        "",
+        "| Agent | Cụm chuẩn hóa | Số mẫu | Tỷ lệ |",
+        "|---|---|---:|---:|",
+    ]
+    for agent, (total, counts) in sorted(suffix_distribution(samples).items()):
+        for suffix, count in counts.most_common(5):
+            stats.append(f"| {agent} | {suffix} | {count} | {count / total:.2%} |")
     decisions = [
         "## Điểm cần duyệt",
         "",
         "- Ground truth dùng catalogue version hóa. Cần nạp SQL demo trước khi đối chiếu backend thật.",
-        "- Chốt giờ bắt đầu buổi tối (tạm dùng 18:00), cuối tuần và giờ hiện tại giả lập.",
+        "- Giờ buổi tối và các mốc tương đối theo ADR 0009.",
         "- Catalogue chưa có bộ lọc giờ, thao tác chọn ghế liền kề hay đối tượng tham chiếu tool trước. "
         "Các ca nhiều bước dùng ID fixture hoặc đối chiếu kết quả trả về.",
         "- Duyệt nguồn chính sách hoàn vé, độ tuổi và đồ ăn trước khi chấm nội dung câu trả lời.",
@@ -167,10 +180,14 @@ def _labeled_sample(
 
 
 def _with_resolution(sample: Sample, demo: DemoCatalog) -> Sample:
-    if sample.agent != Agent.CUSTOMER:
-        return sample
-    expected = resolve_customer_calls(sample.expected_calls, demo)
-    alternatives = tuple(resolve_customer_calls(calls, demo) for calls in sample.alternative_calls)
+    def resolve(calls: tuple[ToolCall, ...]) -> tuple[ToolCall, ...]:
+        if sample.agent == Agent.CUSTOMER:
+            return resolve_customer_calls(calls, demo)
+        role = sample.authorization_context.role if sample.authorization_context else ""
+        return resolve_business_calls(calls, role)
+
+    expected = resolve(sample.expected_calls)
+    alternatives = tuple(resolve(calls) for calls in sample.alternative_calls)
     called = {call.name for calls in (expected, *alternatives) for call in calls}
     return sample.model_copy(
         update={
@@ -202,12 +219,12 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
         _labeled_sample(
             item.source.id,
             item.source.agent,
-            item.source.category,
+            "clarify" if item.behavior_override == "clarify" else item.source.category,
             DataOrigin.LLM_FREEFORM,
             item.question,
             item.source.role,
             item.cinema_id,
-            item.source.behavior,
+            item.behavior_override or item.source.behavior,
             item.reply_intent,
             item.calls,
             catalogue,
@@ -331,6 +348,12 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     )
     holdout = holdout.model_copy(update={"benchmark": with_context(holdout.benchmark)})
     assigned = (*splits.train, *splits.validation, *splits.test, *holdout.benchmark)
+    assert_suffix_diversity(assigned)
+    assert_no_leakage(holdout, splits, settings.near_duplicate_threshold)
+    validators = {
+        tool.name: Draft202012Validator(tool.parameters, format_checker=FormatChecker())
+        for tool in catalogue.tools
+    }
     loaded = load_qwen_tokenizer(settings.qwen_tokenizer, allow_fallback=False)
     budget = TokenBudget(settings.max_sample_tokens)
     tokens: dict[str, int] = {}
@@ -342,6 +365,10 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
         cinema_id = auth.branch_ids[0] if auth and auth.branch_ids else None
         for calls in (sample.expected_calls, *sample.alternative_calls):
             demo.validate_calls(calls, cinema_id)
+            for call in calls:
+                validators[call.name].validate(call.arguments)
+                if auth is not None:
+                    validate_call_scope(call, auth.role, cinema_id)
         _, total = count_qwen_tokens(sample, loaded.tokenizer)
         if not budget.check_count(sample.sample_id, total).passed:
             raise ValueError(f"token budget exceeded: {sample.sample_id} ({total})")

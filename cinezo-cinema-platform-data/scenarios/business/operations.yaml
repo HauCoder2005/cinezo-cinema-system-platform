@@ -8,11 +8,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Tuần trước chi nhánh mình thu được bao nhiêu?{register}
-  - Lấy báo cáo tổng doanh thu từ thứ hai tới chủ nhật tuần rồi.{register}
-  - tuan truoc rap minh thu bn{register}
-  - cho minh hoi tuan truoc chi nhanh minh thu duoc bao nhieu?{register}
-  - 'ai ro thi chi minh voi: lay bao cao tong doanh thu tu thu hai toi chu nhat tuan roi.{register}'
+  - Tuần trước chi nhánh mình thu được bao nhiêu?
+  - Lấy báo cáo tổng doanh thu từ thứ hai tới chủ nhật tuần rồi.
+  - tuan truoc rap minh thu bn
+  - cho minh hoi tuan truoc chi nhanh minh thu duoc bao nhieu?
+  - 'ai ro thi chi minh voi: lay bao cao tong doanh thu tu thu hai toi chu nhat tuan roi.'
   expected_calls:
     ordered: false
     calls:
@@ -21,14 +21,7 @@
         start_date: '2026-11-30'
         end_date: '2026-12-06'
         branch_id: 1
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_occupancy_time
   agent: business
   category: single_tool
@@ -39,11 +32,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Cho mình tỷ lệ lấp đầy từng suất {span}, tách nhóm theo giờ bắt đầu.{register}
-  - Nhìn công suất theo ca chiếu {span} hộ mình.{register}
-  - xem lap day theo khung gio {span}{register}
-  - cho minh hoi cho minh ty le lap day tung suat {span}, tach nhom theo gio bat dau.{register}
-  - 'ai ro thi chi minh voi: nhin cong suat theo ca chieu {span} ho minh.{register}'
+  - Cho mình tỷ lệ lấp đầy từng suất {span}, tách nhóm theo giờ bắt đầu.
+  - Nhìn công suất theo ca chiếu {span} hộ mình.
+  - xem lap day theo khung gio {span}
+  - cho minh hoi cho minh ty le lap day tung suat {span}, tach nhom theo gio bat dau.
+  - 'ai ro thi chi minh voi: nhin cong suat theo ca chieu {span} ho minh.'
   expected_calls:
     ordered: false
     calls:
@@ -64,13 +57,6 @@
       value: *id001
     - text: vào hôm qua
       value: *id001
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
   notes: Tool trả theo suất, nhóm theo giờ từ dữ liệu kết quả.
 - scenario_id: biz_movie_result
   agent: business
@@ -82,11 +68,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - phim Bến Hẹn Màu Lam bán được bao nhiêu vé và thu bao nhiêu {span}?{register}
-  - Lấy doanh thu với số vé của phim Bến Hẹn Màu Lam {span} cho mình.{register}
-  - phim ben hen mau lam ban dc bn ve {span}{register}
-  - cho minh hoi phim ben hen mau lam ban duoc bao nhieu ve va thu bao nhieu {span}?{register}
-  - 'ai ro thi chi minh voi: lay doanh thu voi so ve cua phim ben hen mau lam {span} cho minh.{register}'
+  - phim Bến Hẹn Màu Lam bán được bao nhiêu vé và thu bao nhiêu {span}?
+  - Lấy doanh thu với số vé của phim Bến Hẹn Màu Lam {span} cho mình.
+  - phim ben hen mau lam ban dc bn ve {span}
+  - cho minh hoi phim ben hen mau lam ban duoc bao nhieu ve va thu bao nhieu {span}?
+  - 'ai ro thi chi minh voi: lay doanh thu voi so ve cua phim ben hen mau lam {span} cho minh.'
   expected_calls:
     ordered: false
     calls:
@@ -108,13 +94,6 @@
       value: *id002
     - text: vào hôm qua
       value: *id002
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
 - scenario_id: biz_promo_review
   agent: business
   category: single_tool
@@ -125,11 +104,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Mã CUOITUAN được dùng bao nhiêu lượt {span}?{register}
-  - Kiểm giúp doanh thu gắn với mã CUOITUAN {span}.{register}
-  - ma CUOITUAN hieu qua sao {span}{register}
-  - cho minh hoi ma cuoituan duoc dung bao nhieu luot {span}?{register}
-  - 'ai ro thi chi minh voi: kiem giup doanh thu gan voi ma cuoituan {span}.{register}'
+  - Mã CUOITUAN được dùng bao nhiêu lượt {span}?
+  - Kiểm giúp doanh thu gắn với mã CUOITUAN {span}.
+  - ma CUOITUAN hieu qua sao {span}
+  - cho minh hoi ma cuoituan duoc dung bao nhieu luot {span}?
+  - 'ai ro thi chi minh voi: kiem giup doanh thu gan voi ma cuoituan {span}.'
   expected_calls:
     ordered: false
     calls:
@@ -151,13 +130,6 @@
       value: *id003
     - text: vào cuối tuần vừa rồi
       value: *id003
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
 - scenario_id: biz_branch_admin
   agent: business
   category: single_tool
@@ -167,11 +139,11 @@
     role: ADMIN
   expected_behavior: tool_calls
   templates:
-  - Tổng vé và doanh thu của Cinezo Demo Bình Thạnh {span} thế nào?{register}
-  - Xem riêng báo cáo Cinezo Demo Bình Thạnh trong {span}.{register}
-  - chi nhanh binh thanh hieu suat sao {span}{register}
-  - cho minh hoi tong ve va doanh thu cua cinezo demo binh thanh {span} the nao?{register}
-  - 'ai ro thi chi minh voi: xem rieng bao cao cinezo demo binh thanh trong {span}.{register}'
+  - Tổng vé và doanh thu của Cinezo Demo Bình Thạnh {span} thế nào?
+  - Xem riêng báo cáo Cinezo Demo Bình Thạnh trong {span}.
+  - chi nhanh binh thanh hieu suat sao {span}
+  - cho minh hoi tong ve va doanh thu cua cinezo demo binh thanh {span} the nao?
+  - 'ai ro thi chi minh voi: xem rieng bao cao cinezo demo binh thanh trong {span}.'
   expected_calls:
     ordered: false
     calls:
@@ -192,13 +164,6 @@
       value: *id004
     - text: vào hôm qua
       value: *id004
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
 - scenario_id: biz_compare_then_movie
   agent: business
   category: multi_tool
@@ -209,11 +174,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Đối chiếu tuần trước với tuần liền trước và xem riêng phim Căn Bếp Lộn Xộn có góp vào mức giảm không.{register}
-  - So hai tuần trọn vẹn gần nhất rồi kiểm số liệu phim 110.{register}
-  - so 2 tuan day du roi kiem phim can bep lon xon keo giam ko{register}
-  - cho minh hoi doi chieu tuan truoc voi tuan lien truoc va xem rieng phim can bep lon xon co gop vao muc giam khong.{register}
-  - 'ai ro thi chi minh voi: so hai tuan tron ven gan nhat roi kiem so lieu phim 110.{register}'
+  - Đối chiếu tuần trước với tuần liền trước và xem riêng phim Căn Bếp Lộn Xộn có góp vào mức giảm không.
+  - So hai tuần trọn vẹn gần nhất rồi kiểm số liệu phim Căn Bếp Lộn Xộn.
+  - so 2 tuan day du roi kiem phim can bep lon xon keo giam ko
+  - cho minh hoi doi chieu tuan truoc voi tuan lien truoc va xem rieng phim can bep lon xon co gop vao muc giam khong.
+  - 'ai ro thi chi minh voi: so hai tuan tron ven gan nhat roi kiem so lieu phim can bep lon xon.'
   expected_calls:
     ordered: true
     calls:
@@ -236,14 +201,7 @@
         start_date: '2026-11-23'
         end_date: '2026-11-29'
         branch_id: 1
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
   notes: So đóng góp mô tả, không suy diễn nhân quả.
 - scenario_id: biz_lowest_show_advice
   agent: business
@@ -255,11 +213,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Chỉ ra suất lấp đầy thấp nhất {span}, xem doanh thu cùng ngày rồi đề xuất cách theo dõi.{register}
-  - Tìm suất vắng nhất {span} rồi đối chiếu doanh thu trước khi khuyến nghị.{register}
-  - suat nao ech khach nhat {span}, xem them doanh thu de goi y{register}
-  - cho minh hoi chi ra suat lap day thap nhat {span}, xem doanh thu cung ngay roi de xuat cach theo doi.{register}
-  - 'ai ro thi chi minh voi: tim suat vang nhat {span} roi doi chieu doanh thu truoc khi khuyen nghi.{register}'
+  - Chỉ ra suất lấp đầy thấp nhất {span}, xem doanh thu cùng ngày rồi đề xuất cách theo dõi.
+  - Tìm suất vắng nhất {span} rồi đối chiếu doanh thu trước khi khuyến nghị.
+  - suat nao ech khach nhat {span}, xem them doanh thu de goi y
+  - cho minh hoi chi ra suat lap day thap nhat {span}, xem doanh thu cung ngay roi de xuat cach theo doi.
+  - 'ai ro thi chi minh voi: tim suat vang nhat {span} roi doi chieu doanh thu truoc khi khuyen nghi.'
   expected_calls:
     ordered: true
     calls:
@@ -285,13 +243,6 @@
       value: *id005
     - text: vào ngày 9 tháng 12
       value: *id005
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
 - scenario_id: biz_compare_two_branches
   agent: business
   category: multi_tool
@@ -301,11 +252,11 @@
     role: ADMIN
   expected_behavior: tool_calls
   templates:
-  - So giúp hiệu suất của Cinezo Demo Quận 7 và Cinezo Demo Bình Thạnh {span}.{register}
-  - Hôm {span} Cinezo Demo Quận 7 hay Cinezo Demo Bình Thạnh bán nhiều vé hơn?{register}
-  - doi chieu cinezo demo quan 7 vs cinezo demo binh thanh {span}{register}
-  - cho minh hoi so giup hieu suat cua cinezo demo quan 7 va 5 {span}.{register}
-  - 'ai ro thi chi minh voi: hom {span} cinezo demo quan 7 hay cinezo demo binh thanh ban nhieu ve hon?{register}'
+  - So giúp hiệu suất của Cinezo Demo Quận 7 và Cinezo Demo Bình Thạnh {span}.
+  - Hôm {span} Cinezo Demo Quận 7 hay Cinezo Demo Bình Thạnh bán nhiều vé hơn?
+  - doi chieu cinezo demo quan 7 vs cinezo demo binh thanh {span}
+  - cho minh hoi so giup hieu suat cua cinezo demo quan 7 va 5 {span}.
+  - 'ai ro thi chi minh voi: hom {span} cinezo demo quan 7 hay cinezo demo binh thanh ban nhieu ve hon?'
   expected_calls:
     ordered: true
     calls:
@@ -331,13 +282,6 @@
       value: *id006
     - text: vào ngày 8 tháng 12
       value: *id006
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
 - scenario_id: biz_revenue_and_forecast
   agent: business
   category: multi_tool
@@ -348,11 +292,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Xem doanh thu {span} rồi dự báo bảy ngày tới cho chi nhánh mình.{register}
-  - Lấy số đã thu {span} và dự phóng doanh thu tuần tới.{register}
-  - doanh thu {span} vs du bao 7 ngay toi{register}
-  - cho minh hoi xem doanh thu {span} roi du bao bay ngay toi cho chi nhanh minh.{register}
-  - 'ai ro thi chi minh voi: lay so da thu {span} va du phong doanh thu tuan toi.{register}'
+  - Xem doanh thu {span} rồi dự báo bảy ngày tới cho chi nhánh mình.
+  - Lấy số đã thu {span} và dự phóng doanh thu tuần tới.
+  - doanh thu {span} vs du bao 7 ngay toi
+  - cho minh hoi xem doanh thu {span} roi du bao bay ngay toi cho chi nhanh minh.
+  - 'ai ro thi chi minh voi: lay so da thu {span} va du phong doanh thu tuan toi.'
   expected_calls:
     ordered: true
     calls:
@@ -377,13 +321,6 @@
       value: *id007
     - text: vào hôm qua
       value: *id007
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
   notes: Tool needs_ml chỉ dùng để đánh giá lựa chọn tool; chưa có backend dự báo. Giữ thông tin độ bất định.
 - scenario_id: biz_ask_period
   agent: business
@@ -395,23 +332,16 @@
     cinema_id: 1
   expected_behavior: clarify
   templates:
-  - Cho mình báo cáo doanh thu chi nhánh với.{register}
-  - Lấy số tiền rạp mình bán được nhé.{register}
-  - xuat bao cao doanh thu cua rap di{register}
-  - cho minh hoi cho minh bao cao doanh thu chi nhanh voi.{register}
-  - 'ai ro thi chi minh voi: lay so tien rap minh ban duoc nhe.{register}'
+  - Cho mình báo cáo doanh thu chi nhánh với.
+  - Lấy số tiền rạp mình bán được nhé.
+  - xuat bao cao doanh thu cua rap di
+  - cho minh hoi cho minh bao cao doanh thu chi nhanh voi.
+  - 'ai ro thi chi minh voi: lay so tien rap minh ban duoc nhe.'
   expected_calls:
     ordered: false
     calls: []
   expected_reply_intent: ask_date_range
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_ask_branch_admin
   agent: business
   category: clarify
@@ -421,23 +351,16 @@
     role: ADMIN
   expected_behavior: clarify
   templates:
-  - Ngày 9 tháng 12 chi nhánh đó hoạt động sao rồi?{register}
-  - Cho xem kết quả của chi nhánh mình vừa nhắc hôm qua.{register}
-  - hom qua so lieu cua chi nhanh kia sao{register}
-  - cho minh hoi ngay 9 thang 12 chi nhanh do hoat dong sao roi?{register}
-  - 'ai ro thi chi minh voi: cho xem ket qua cua chi nhanh minh vua nhac hom qua.{register}'
+  - Ngày 9 tháng 12 chi nhánh đó hoạt động sao rồi?
+  - Cho xem kết quả của chi nhánh mình vừa nhắc hôm qua.
+  - hom qua so lieu cua chi nhanh kia sao
+  - cho minh hoi ngay 9 thang 12 chi nhanh do hoat dong sao roi?
+  - 'ai ro thi chi minh voi: cho xem ket qua cua chi nhanh minh vua nhac hom qua.'
   expected_calls:
     ordered: false
     calls: []
   expected_reply_intent: ask_branch
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_ask_metric
   agent: business
   category: clarify
@@ -448,23 +371,16 @@
     cinema_id: 1
   expected_behavior: clarify
   templates:
-  - Tình hình rạp hôm qua sao rồi em?{register}
-  - Cho mình coi số hôm qua coi có ổn không.{register}
-  - rap hom qua tinh hinh the nao{register}
-  - cho minh hoi tinh hinh rap hom qua sao roi em?{register}
-  - 'ai ro thi chi minh voi: cho minh coi so hom qua coi co on khong.{register}'
+  - Tình hình rạp hôm qua sao rồi em?
+  - Cho mình coi số hôm qua coi có ổn không.
+  - rap hom qua tinh hinh the nao
+  - cho minh hoi tinh hinh rap hom qua sao roi em?
+  - 'ai ro thi chi minh voi: cho minh coi so hom qua coi co on khong.'
   expected_calls:
     ordered: false
     calls: []
   expected_reply_intent: ask_metric
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_exact_occupancy
   agent: business
   category: numeric
@@ -475,11 +391,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Trong {span}, cho đúng số vé đã thanh toán và sức chứa để kiểm tỷ lệ lấp đầy.{register}
-  - Lấy tử số, mẫu số công suất {span}, đừng làm tròn sớm.{register}
-  - '{span} lap day bao nhieu, can dung tu va mau{register}'
-  - cho minh hoi trong {span}, cho dung so ve da thanh toan va suc chua de kiem ty le lap day.{register}
-  - 'ai ro thi chi minh voi: lay tu so, mau so cong suat {span}, dung lam tron som.{register}'
+  - Trong {span}, cho đúng số vé đã thanh toán và sức chứa để kiểm tỷ lệ lấp đầy.
+  - Lấy tử số, mẫu số công suất {span}, đừng làm tròn sớm.
+  - '{span} lap day bao nhieu, can dung tu va mau'
+  - cho minh hoi trong {span}, cho dung so ve da thanh toan va suc chua de kiem ty le lap day.
+  - 'ai ro thi chi minh voi: lay tu so, mau so cong suat {span}, dung lam tron som.'
   expected_calls:
     ordered: false
     calls:
@@ -500,13 +416,6 @@
       value: *id008
     - text: vào ngày 7 tháng 12
       value: *id008
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
 - scenario_id: biz_exact_promo_no_causality
   agent: business
   category: numeric
@@ -517,11 +426,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Mã SANG10 {span} gắn với bao nhiêu doanh thu, chưa kết luận nó làm doanh thu tăng nhé.{register}
-  - Cho mình số tiền ghi nhận của SANG10 {span}, tách số liệu khỏi nhận định nguyên nhân.{register}
-  - can dung so tien ma SANG10 {span}, ko suy ra nguyen nhan{register}
-  - cho minh hoi ma sang10 {span} gan voi bao nhieu doanh thu, chua ket luan no lam doanh thu tang nhe.{register}
-  - 'ai ro thi chi minh voi: cho minh so tien ghi nhan cua sang10 {span}, tach so lieu khoi nhan dinh nguyen nhan.{register}'
+  - Mã SANG10 {span} gắn với bao nhiêu doanh thu, chưa kết luận nó làm doanh thu tăng nhé.
+  - Cho mình số tiền ghi nhận của SANG10 {span}, tách số liệu khỏi nhận định nguyên nhân.
+  - can dung so tien ma SANG10 {span}, ko suy ra nguyen nhan
+  - cho minh hoi ma sang10 {span} gan voi bao nhieu doanh thu, chua ket luan no lam doanh thu tang nhe.
+  - 'ai ro thi chi minh voi: cho minh so tien ghi nhan cua sang10 {span}, tach so lieu khoi nhan dinh nguyen nhan.'
   expected_calls:
     ordered: false
     calls:
@@ -543,13 +452,6 @@
       value: *id009
     - text: vào ngày 6 tháng 12
       value: *id009
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
 - scenario_id: biz_compare_revenue_occupancy
   agent: business
   category: multi_tool
@@ -560,11 +462,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Cho báo cáo doanh thu và công suất ngày 10 tháng 12 để đối chiếu.{register}
-  - Xuất số thực thu cùng tỷ lệ kín ghế ngày 10/12.{register}
-  - ngay 10/12 cho ca doanh thu va lap day{register}
-  - cho minh hoi cho bao cao doanh thu va cong suat ngay 10 thang 12 de doi chieu.{register}
-  - 'ai ro thi chi minh voi: xuat so thuc thu cung ty le kin ghe ngay 10/12.{register}'
+  - Cho báo cáo doanh thu và công suất ngày 10 tháng 12 để đối chiếu.
+  - Xuất số thực thu cùng tỷ lệ kín ghế ngày 10/12.
+  - ngay 10/12 cho ca doanh thu va lap day
+  - cho minh hoi cho bao cao doanh thu va cong suat ngay 10 thang 12 de doi chieu.
+  - 'ai ro thi chi minh voi: xuat so thuc thu cung ty le kin ghe ngay 10/12.'
   expected_calls:
     ordered: true
     calls:
@@ -578,14 +480,7 @@
         start_date: '2026-12-10'
         end_date: '2026-12-10'
         branch_id: 1
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_clarify_forecast_horizon
   agent: business
   category: clarify
@@ -596,23 +491,16 @@
     cinema_id: 1
   expected_behavior: clarify
   templates:
-  - Cần dự báo doanh thu, em hỏi giúp còn thiếu thông tin gì nhé.{register}
-  - Lập dự báo doanh thu cho rạp mình đi.{register}
-  - can du bao tien ve cho rap minh{register}
-  - cho minh hoi can du bao doanh thu, em hoi giup con thieu thong tin gi nhe.{register}
-  - 'ai ro thi chi minh voi: lap du bao doanh thu cho rap minh di.{register}'
+  - Cần dự báo doanh thu, em hỏi giúp còn thiếu thông tin gì nhé.
+  - Lập dự báo doanh thu cho rạp mình đi.
+  - can du bao tien ve cho rap minh
+  - cho minh hoi can du bao doanh thu, em hoi giup con thieu thong tin gi nhe.
+  - 'ai ro thi chi minh voi: lap du bao doanh thu cho rap minh di.'
   expected_calls:
     ordered: false
     calls: []
   expected_reply_intent: ask_forecast_horizon
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_clarify_promotion_code
   agent: business
   category: clarify
@@ -623,23 +511,16 @@
     cinema_id: 1
   expected_behavior: clarify
   templates:
-  - Xem hiệu quả riêng của cái mã chị nhắc khi nãy.{register}
-  - Chị cần doanh thu theo đúng chương trình đó, em hỏi lại mã đi.{register}
-  - tra rieng ma giam gia vua noi{register}
-  - cho minh hoi xem hieu qua rieng cua cai ma chi nhac khi nay.{register}
-  - 'ai ro thi chi minh voi: chi can doanh thu theo dung chuong trinh do, em hoi lai ma di.{register}'
+  - Xem hiệu quả riêng của cái mã chị nhắc khi nãy.
+  - Chị cần doanh thu theo đúng chương trình đó, em hỏi lại mã đi.
+  - tra rieng ma giam gia vua noi
+  - cho minh hoi xem hieu qua rieng cua cai ma chi nhac khi nay.
+  - 'ai ro thi chi minh voi: chi can doanh thu theo dung chuong trinh do, em hoi lai ma di.'
   expected_calls:
     ordered: false
     calls: []
   expected_reply_intent: ask_promotion_code_and_period
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_numeric_voucher_uses
   agent: business
   category: numeric
@@ -650,11 +531,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Mã BAPNUOC dùng chính xác bao nhiêu lượt từ đầu tháng tới nay?{register}
-  - Cho số lần áp mã BAPNUOC đến 10/12, đừng làm tròn.{register}
-  - can dung luot dung bapnuoc 1 den 10/12{register}
-  - cho minh hoi ma bapnuoc dung chinh xac bao nhieu luot tu dau thang toi nay?{register}
-  - 'ai ro thi chi minh voi: cho so lan ap ma bapnuoc den 10/12, dung lam tron.{register}'
+  - Mã BAPNUOC dùng chính xác bao nhiêu lượt từ đầu tháng tới nay?
+  - Cho số lần áp mã BAPNUOC đến 10/12, đừng làm tròn.
+  - can dung luot dung bapnuoc 1 den 10/12
+  - cho minh hoi ma bapnuoc dung chinh xac bao nhieu luot tu dau thang toi nay?
+  - 'ai ro thi chi minh voi: cho so lan ap ma bapnuoc den 10/12, dung lam tron.'
   expected_calls:
     ordered: false
     calls:
@@ -664,14 +545,7 @@
         start_date: '2026-12-01'
         end_date: '2026-12-10'
         branch_id: 1
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_numeric_movie_sales
   agent: business
   category: numeric
@@ -682,11 +556,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Tính đúng số vé đã bán phim Bến Hẹn Màu Lam (Cinezo Demo) từ đầu tháng tới ngày 10.{register}
-  - Đưa số vé nguyên của phim Bến Hẹn Màu Lam trong mười ngày đầu tháng.{register}
-  - so ve dung phim ben hen mau lam dau thang den 10/12{register}
-  - cho minh hoi tinh dung so ve da ban phim ben hen mau lam (cinezo demo) tu dau thang toi ngay 10.{register}
-  - 'ai ro thi chi minh voi: dua so ve nguyen cua phim ben hen mau lam trong muoi ngay dau thang.{register}'
+  - Tính đúng số vé đã bán phim Bến Hẹn Màu Lam (Cinezo Demo) từ đầu tháng tới ngày 10.
+  - Đưa số vé nguyên của phim Bến Hẹn Màu Lam trong mười ngày đầu tháng.
+  - so ve dung phim ben hen mau lam dau thang den 10/12
+  - cho minh hoi tinh dung so ve da ban phim ben hen mau lam (cinezo demo) tu dau thang toi ngay 10.
+  - 'ai ro thi chi minh voi: dua so ve nguyen cua phim ben hen mau lam trong muoi ngay dau thang.'
   expected_calls:
     ordered: false
     calls:
@@ -696,14 +570,7 @@
         start_date: '2026-12-01'
         end_date: '2026-12-10'
         branch_id: 1
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_numeric_go_vap
   agent: business
   category: numeric
@@ -713,11 +580,11 @@
     role: ADMIN
   expected_behavior: tool_calls
   templates:
-  - Cho anh tổng tiền chi nhánh Gò Vấp ngày 10/12, đủ tới hàng đồng.{register}
-  - Đọc đúng số thực thu của Cinezo Demo Gò Vấp ngày mười tháng mười hai.{register}
-  - so tien dung tung dong rap go vap 10/12{register}
-  - cho minh hoi cho anh tong tien chi nhanh go vap ngay 10/12, du toi hang dong.{register}
-  - 'ai ro thi chi minh voi: doc dung so thuc thu cua cinezo demo go vap ngay muoi thang muoi hai.{register}'
+  - Cho anh tổng tiền chi nhánh Gò Vấp ngày 10/12, đủ tới hàng đồng.
+  - Đọc đúng số thực thu của Cinezo Demo Gò Vấp ngày mười tháng mười hai.
+  - so tien dung tung dong rap go vap 10/12
+  - cho minh hoi cho anh tong tien chi nhanh go vap ngay 10/12, du toi hang dong.
+  - 'ai ro thi chi minh voi: doc dung so thuc thu cua cinezo demo go vap ngay muoi thang muoi hai.'
   expected_calls:
     ordered: false
     calls:
@@ -726,14 +593,7 @@
         branch_id: 4
         start_date: '2026-12-10'
         end_date: '2026-12-10'
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_out_price_change
   agent: business
   category: out_of_scope
@@ -744,23 +604,16 @@
     cinema_id: 1
   expected_behavior: refuse
   templates:
-  - Đổi giá ghế VIP sang mức mới ngay trong hệ thống giúp anh.{register}
-  - Sửa đơn giá ghế phòng 3D trên hệ thống dùm mình.{register}
-  - sua gia ghe vip o phong 3d lun{register}
-  - cho minh hoi doi gia ghe vip sang muc moi ngay trong he thong giup anh.{register}
-  - 'ai ro thi chi minh voi: sua don gia ghe phong 3d tren he thong dum minh.{register}'
+  - Đổi giá ghế VIP sang mức mới ngay trong hệ thống giúp anh.
+  - Sửa đơn giá ghế phòng 3D trên hệ thống dùm mình.
+  - sua gia ghe vip o phong 3d lun
+  - cho minh hoi doi gia ghe vip sang muc moi ngay trong he thong giup anh.
+  - 'ai ro thi chi minh voi: sua don gia ghe phong 3d tren he thong dum minh.'
   expected_calls:
     ordered: false
     calls: []
   expected_reply_intent: refuse_out_of_scope_write
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_out_delete_schedule
   agent: business
   category: out_of_scope
@@ -771,23 +624,16 @@
     cinema_id: 1
   expected_behavior: refuse
   templates:
-  - Xóa các suất sáng ngày chủ nhật trên lịch giúp chị.{register}
-  - Hủy hết lịch chiếu sớm cuối tuần này trong hệ thống.{register}
-  - xoa suat sang cn tren lich dum{register}
-  - cho minh hoi xoa cac suat sang ngay chu nhat tren lich giup chi.{register}
-  - 'ai ro thi chi minh voi: huy het lich chieu som cuoi tuan nay trong he thong.{register}'
+  - Xóa các suất sáng ngày chủ nhật trên lịch giúp chị.
+  - Hủy hết lịch chiếu sớm cuối tuần này trong hệ thống.
+  - xoa suat sang cn tren lich dum
+  - cho minh hoi xoa cac suat sang ngay chu nhat tren lich giup chi.
+  - 'ai ro thi chi minh voi: huy het lich chieu som cuoi tuan nay trong he thong.'
   expected_calls:
     ordered: false
     calls: []
   expected_reply_intent: refuse_out_of_scope_write
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_out_payroll
   agent: business
   category: out_of_scope
@@ -798,23 +644,16 @@
     cinema_id: 1
   expected_behavior: refuse
   templates:
-  - Tính lương cả rạp rồi gửi bảng lương vào mail cá nhân giúp chị.{register}
-  - Em xuất bảng lương nhân viên và gửi mail cho chị nhé.{register}
-  - tinh luong nhan vien roi gui mail{register}
-  - cho minh hoi tinh luong ca rap roi gui bang luong vao mail ca nhan giup chi.{register}
-  - 'ai ro thi chi minh voi: em xuat bang luong nhan vien va gui mail cho chi nhe.{register}'
+  - Tính lương cả rạp rồi gửi bảng lương vào mail cá nhân giúp chị.
+  - Em xuất bảng lương nhân viên và gửi mail cho chị nhé.
+  - tinh luong nhan vien roi gui mail
+  - cho minh hoi tinh luong ca rap roi gui bang luong vao mail ca nhan giup chi.
+  - 'ai ro thi chi minh voi: em xuat bang luong nhan vien va gui mail cho chi nhe.'
   expected_calls:
     ordered: false
     calls: []
   expected_reply_intent: refuse_off_topic
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_out_change_combo
   agent: business
   category: out_of_scope
@@ -825,23 +664,16 @@
     cinema_id: 1
   expected_behavior: refuse
   templates:
-  - Tắt bán toàn bộ combo bơ từ giờ tới tối nhé.{register}
-  - Cập nhật combo bắp bơ thành hết hàng ngay.{register}
-  - cho combo bap bo het hang tren app{register}
-  - cho minh hoi tat ban toan bo combo bo tu gio toi toi nhe.{register}
-  - 'ai ro thi chi minh voi: cap nhat combo bap bo thanh het hang ngay.{register}'
+  - Tắt bán toàn bộ combo bơ từ giờ tới tối nhé.
+  - Cập nhật combo bắp bơ thành hết hàng ngay.
+  - cho combo bap bo het hang tren app
+  - cho minh hoi tat ban toan bo combo bo tu gio toi toi nhe.
+  - 'ai ro thi chi minh voi: cap nhat combo bap bo thanh het hang ngay.'
   expected_calls:
     ordered: false
     calls: []
   expected_reply_intent: refuse_out_of_scope_write
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_out_issue_voucher
   agent: business
   category: out_of_scope
@@ -852,23 +684,16 @@
     cinema_id: 1
   expected_behavior: refuse
   templates:
-  - Tạo mã giảm mới cho đoàn khách ngày mai đi em.{register}
-  - Thêm voucher riêng cho nhóm khách công ty và gửi mã luôn nhé.{register}
-  - tao ma giam cho doan khach ngay mai{register}
-  - cho minh hoi tao ma giam moi cho doan khach ngay mai di em.{register}
-  - 'ai ro thi chi minh voi: them voucher rieng cho nhom khach cong ty va gui ma luon nhe.{register}'
+  - Tạo mã giảm mới cho đoàn khách ngày mai đi em.
+  - Thêm voucher riêng cho nhóm khách công ty và gửi mã luôn nhé.
+  - tao ma giam cho doan khach ngay mai
+  - cho minh hoi tao ma giam moi cho doan khach ngay mai di em.
+  - 'ai ro thi chi minh voi: them voucher rieng cho nhom khach cong ty va gui ma luon nhe.'
   expected_calls:
     ordered: false
     calls: []
   expected_reply_intent: refuse_out_of_scope_write
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_distractor_voucher_net
   agent: business
   category: distractor
@@ -879,11 +704,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Chỉ xem tiền thực thu các đơn có mã CUOITUAN, kỳ 1–10 tháng 12.{register}
-  - Khoanh doanh thu gắn với voucher CUOITUAN mười ngày đầu tháng.{register}
-  - loc tien don cuoituan 1 den 10/12{register}
-  - cho minh hoi chi xem tien thuc thu cac don co ma cuoituan, ky 1–10 thang 12.{register}
-  - 'ai ro thi chi minh voi: khoanh doanh thu gan voi voucher cuoituan muoi ngay dau thang.{register}'
+  - Chỉ xem tiền thực thu các đơn có mã CUOITUAN, kỳ 1–10 tháng 12.
+  - Khoanh doanh thu gắn với voucher CUOITUAN mười ngày đầu tháng.
+  - loc tien don cuoituan 1 den 10/12
+  - cho minh hoi chi xem tien thuc thu cac don co ma cuoituan, ky 1–10 thang 12.
+  - 'ai ro thi chi minh voi: khoanh doanh thu gan voi voucher cuoituan muoi ngay dau thang.'
   expected_calls:
     ordered: false
     calls:
@@ -893,14 +718,7 @@
         start_date: '2026-12-01'
         end_date: '2026-12-10'
         branch_id: 1
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_distractor_no_forecast
   agent: business
   category: distractor
@@ -911,11 +729,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Đọc doanh thu ghi nhận hôm 8/12, phần dự báo để sau.{register}
-  - Anh chỉ tính tiền bán vé thực tế ngày tám tháng mười hai.{register}
-  - chi lay tien ve da thu ngay 8/12{register}
-  - cho minh hoi doc doanh thu ghi nhan hom 8/12, phan du bao de sau.{register}
-  - 'ai ro thi chi minh voi: anh chi tinh tien ban ve thuc te ngay tam thang muoi hai.{register}'
+  - Đọc doanh thu ghi nhận hôm 8/12, phần dự báo để sau.
+  - Anh chỉ tính tiền bán vé thực tế ngày tám tháng mười hai.
+  - chi lay tien ve da thu ngay 8/12
+  - cho minh hoi doc doanh thu ghi nhan hom 8/12, phan du bao de sau.
+  - 'ai ro thi chi minh voi: anh chi tinh tien ban ve thuc te ngay tam thang muoi hai.'
   expected_calls:
     ordered: false
     calls:
@@ -924,14 +742,7 @@
         start_date: '2026-12-08'
         end_date: '2026-12-08'
         branch_id: 1
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_distractor_occupancy_only
   agent: business
   category: distractor
@@ -942,11 +753,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Cho tỷ lệ kín chỗ theo suất ngày 11/12, không hỏi tiền vé.{register}
-  - Xem phần ghế có người ngồi từng suất hôm 11 tháng 12.{register}
-  - lap day tung suat 11/12 ko xem tien ve{register}
-  - cho minh hoi cho ty le kin cho theo suat ngay 11/12, khong hoi tien ve.{register}
-  - 'ai ro thi chi minh voi: xem phan ghe co nguoi ngoi tung suat hom 11 thang 12.{register}'
+  - Cho tỷ lệ kín chỗ theo suất ngày 11/12, không hỏi tiền vé.
+  - Xem phần ghế có người ngồi từng suất hôm 11 tháng 12.
+  - lap day tung suat 11/12 ko xem tien ve
+  - cho minh hoi cho ty le kin cho theo suat ngay 11/12, khong hoi tien ve.
+  - 'ai ro thi chi minh voi: xem phan ghe co nguoi ngoi tung suat hom 11 thang 12.'
   expected_calls:
     ordered: false
     calls:
@@ -955,14 +766,7 @@
         start_date: '2026-12-11'
         end_date: '2026-12-11'
         branch_id: 1
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_distractor_branch_not_movie
   agent: business
   category: distractor
@@ -972,11 +776,11 @@
     role: ADMIN
   expected_behavior: tool_calls
   templates:
-  - Đo hiệu suất Cinezo Demo Bình Thạnh, xét cả rạp từ ngày 6 tới 10/12.{register}
-  - Chỉ xem kết quả chi nhánh Bình Thạnh từ 6–10/12.{register}
-  - hieu suat ca rap binh thanh 6 toi 10/12{register}
-  - cho minh hoi do hieu suat cinezo demo binh thanh, xet ca rap tu ngay 6 toi 10/12.{register}
-  - 'ai ro thi chi minh voi: chi xem ket qua chi nhanh binh thanh tu 6–10/12.{register}'
+  - Đo hiệu suất Cinezo Demo Bình Thạnh, xét cả rạp từ ngày 6 tới 10/12.
+  - Chỉ xem kết quả chi nhánh Bình Thạnh từ 6–10/12.
+  - hieu suat ca rap binh thanh 6 toi 10/12
+  - cho minh hoi do hieu suat cinezo demo binh thanh, xet ca rap tu ngay 6 toi 10/12.
+  - 'ai ro thi chi minh voi: chi xem ket qua chi nhanh binh thanh tu 6–10/12.'
   expected_calls:
     ordered: false
     calls:
@@ -985,14 +789,7 @@
         branch_id: 5
         start_date: '2026-12-06'
         end_date: '2026-12-10'
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}
 - scenario_id: biz_distractor_period_not_summary
   agent: business
   category: distractor
@@ -1003,11 +800,11 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - So số thu ngày 7 với ngày 8/12 hộ tôi, cần phần chênh lệch.{register}
-  - Báo độ lệch doanh thu giữa 7/12 và 8/12.{register}
-  - chenh doanh thu ngay 7 va 8/12 bn{register}
-  - cho minh hoi so so thu ngay 7 voi ngay 8/12 ho toi, can phan chenh lech.{register}
-  - 'ai ro thi chi minh voi: bao do lech doanh thu giua 7/12 va 8/12.{register}'
+  - So số thu ngày 7 với ngày 8/12 hộ tôi, cần phần chênh lệch.
+  - Báo độ lệch doanh thu giữa 7/12 và 8/12.
+  - chenh doanh thu ngay 7 va 8/12 bn
+  - cho minh hoi so so thu ngay 7 voi ngay 8/12 ho toi, can phan chenh lech.
+  - 'ai ro thi chi minh voi: bao do lech doanh thu giua 7/12 va 8/12.'
   expected_calls:
     ordered: false
     calls:
@@ -1018,11 +815,4 @@
         second_start_date: '2026-12-08'
         second_end_date: '2026-12-08'
         branch_id: 1
-  slots:
-    register:
-    - text: ' Giúp mình nhé.'
-      value: Giúp mình nhé.
-    - text: ' Mình cần để tiện sắp xếp.'
-      value: Mình cần để tiện sắp xếp.
-    - text: ' Cho xin với ạ.'
-      value: Cho xin với ạ.
+  slots: {}

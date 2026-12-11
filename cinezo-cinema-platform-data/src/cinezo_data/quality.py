@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any, Literal, Protocol
 
@@ -34,7 +35,7 @@ class QualityRule(Protocol):
 _ENTITY_ID = re.compile(
     r"\b(?:rap|chi nhanh|phong|phim|suat(?: chieu)?|ghe|combo)"
     r"\s+(?:(?:so|id|ma|demo|thu)\s+)*#?\s*\d+"
-    r"(?![\w:/.\d-]|\s*(?:gio\b|phut\b|dong\b|ve\b))"
+    r"(?![\w\d]|[:/.-]\d|\s*(?:gio\b|phut\b|dong\b|ve\b))"
     r"|\b(?:id|ma (?:rap|chi nhanh|phong|phim|suat|ghe|combo))\s*[:#=]?\s*\d+\b"
     r"|\b(?:cinema|branch|room|movie|showtime|seat|combo)[_ ]ids?\s*[:#=]?\s*\d+\b"
 )
@@ -53,6 +54,26 @@ class NoEntityIdInQuery:
         return RuleResult(
             rule=self.name, sample_id=sample.sample_id, passed=match is None, message=match or ""
         )
+
+
+def suffix_distribution(samples: Iterable[Sample]) -> dict[str, tuple[int, Counter[str]]]:
+    distribution: dict[str, tuple[int, Counter[str]]] = {}
+    for row in samples:
+        agent = row.agent.value
+        total, counts = distribution.get(agent, (0, Counter()))
+        words = re.findall(r"\b\w+\b", normalize_query(row.messages[-1].content))
+        if len(words) >= 3:
+            counts[" ".join(words[-3:])] += 1
+        distribution[agent] = total + 1, counts
+    return distribution
+
+
+def assert_suffix_diversity(samples: Iterable[Sample], maximum: float = 0.15) -> None:
+    for agent, (total, counts) in suffix_distribution(samples).items():
+        if counts:
+            phrase, count = counts.most_common(1)[0]
+            if count / total > maximum:
+                raise ValueError(f"suffix_diversity: {agent}: {phrase} ({count}/{total})")
 
 
 class JsonFieldsParseable:

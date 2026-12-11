@@ -100,7 +100,7 @@ def test_all_scenario_calls_use_fixture(catalog: DemoCatalog) -> None:
         assert sum(template.isascii() for template in spec.templates) >= 2
         assert all(len(values) >= 3 for values in spec.slots.values())
         rows = tuple(adapter.expand(spec))
-        assert 15 <= len(rows) <= settings.max_variants_per_scenario, spec.scenario_id
+        assert 5 <= len(rows) <= settings.max_variants_per_scenario, spec.scenario_id
         for sample in rows:
             catalog.validate_calls(sample.expected_calls, spec.auth_context.cinema_id)
             for calls in sample.alternative_calls:

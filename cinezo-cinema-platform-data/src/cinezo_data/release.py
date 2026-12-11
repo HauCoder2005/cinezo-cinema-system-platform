@@ -144,8 +144,9 @@ def build_release(
         groups[f"{sample.agent}/{sample.category}/{sample.split}"].append(sample)
     output = releases_dir / version
     releases_dir.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix=".cinezo-", dir=releases_dir.parent) as temporary:
-        candidate = Path(temporary) / version
+    temporary = TemporaryDirectory(prefix=".cinezo-", dir=releases_dir.parent)
+    try:
+        candidate = Path(temporary.name) / version
         entries = []
         for name, file_rows in sorted(files.items()):
             path = candidate / name
@@ -194,4 +195,6 @@ def build_release(
                 and all(sha256_file(output / entry.path) == entry.sha256 for entry in manifest.files)
             ):
                 raise
+    finally:
+        temporary.cleanup()
     return manifest

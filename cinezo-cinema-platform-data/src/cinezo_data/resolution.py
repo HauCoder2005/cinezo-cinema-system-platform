@@ -17,8 +17,7 @@ def resolve_customer_calls(calls: tuple[ToolCall, ...], demo: DemoCatalog) -> tu
         normalized = normalize_query(name)
         if cinema_id not in cinemas and not any(
             call.name == "search_cinemas"
-            and normalize_query(call.arguments.get("search", "")) in normalized
-            and call.arguments.get("search")
+            and (not call.arguments.get("search") or normalize_query(call.arguments["search"]) in normalized)
             for call in result
         ):
             result.append(ToolCall(name="search_cinemas", arguments={"search": name}))
@@ -61,5 +60,24 @@ def resolve_customer_calls(calls: tuple[ToolCall, ...], demo: DemoCatalog) -> tu
                 for step in result
             ):
                 result.append(ToolCall(name="get_available_seats", arguments={"showtime_id": show.id}))
+        result.append(call)
+    return tuple(result)
+
+
+def resolve_business_calls(calls: tuple[ToolCall, ...], role: str) -> tuple[ToolCall, ...]:
+    result: list[ToolCall] = []
+    for call in calls:
+        args = call.arguments
+        ranking = None
+        if call.name == "get_movie_performance" and "movie_id" in args:
+            ranking = {
+                key: value for key, value in args.items() if key in {"start_date", "end_date", "branch_id"}
+            } | {"sort_by": "tickets_sold", "limit": 20}
+        elif call.name == "get_branch_performance" and "branch_id" in args and role == "ADMIN":
+            ranking = {key: value for key, value in args.items() if key != "branch_id"}
+        if ranking is not None:
+            lookup = ToolCall(name=call.name, arguments=ranking)
+            if lookup not in result:
+                result.append(lookup)
         result.append(call)
     return tuple(result)

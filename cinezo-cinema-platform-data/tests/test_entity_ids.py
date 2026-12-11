@@ -12,6 +12,7 @@ from cinezo_data.quality import NoEntityIdInQuery
         ("mo thong tin phim id 101", False),
         ("bao gia ghe a1 a2 kem combo caramel suat 459 rap go vap", False),
         ("rạp số 3 có phim gì", False),
+        ("Tìm lịch chi nhánh 3.", False),
         ("ghế 43 giá sao", False),
         ("combo mã 4", False),
         ("Tối q7 có suất 19h30 ngày 12/12 dưới 100.000 không?", True),
