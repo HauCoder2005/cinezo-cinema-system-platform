@@ -2,15 +2,19 @@
 
 import json
 from collections import Counter
+from functools import cache
 from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 import yaml
+from matplotlib import pyplot as plt
 
 from cinezo_data.analysis import IQRDetector, MADDetector, TokenBudgetDetector, load_local_qwen_tokenizer
 from cinezo_data.config import MODULE_ROOT, Settings
+from cinezo_data.models import Sample
+from cinezo_data.quality import sensitive_parameter_matches
 from cinezo_data.sources import LocalSource
 from cinezo_data.viz import plot_bar, plot_box, plot_heatmap, plot_histogram
 
@@ -23,9 +27,11 @@ def _save(figure: Any, name: str) -> str:
     path = MODULE_ROOT / "reports" / "figures" / name
     path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(path, dpi=150)
+    plt.close(figure)
     return str(path)
 
 
+@cache
 def overview() -> dict[str, Any]:
     """Schema, before/after sample, histogram and boxplot."""
     settings = Settings()
@@ -77,6 +83,13 @@ def overview() -> dict[str, Any]:
         ),
     ]
     return {
+        "stats": {
+            "samples": len(features),
+            "query_chars_p50": float(np.median(query_chars)),
+            "tools_p50": float(np.median([item["n_tools"] for item in features])),
+            "calls_p50": float(np.median([item["n_expected_calls"] for item in features])),
+            "qwen_tokens_p50": float(np.median(token_values)),
+        },
         "raw_schema": str(pq.read_schema(raw_path)),
         "processed_schema": str(pq.read_schema(settings.processed_dir / "xlam.parquet")),
         "before": {
@@ -90,12 +103,24 @@ def overview() -> dict[str, Any]:
     }
 
 
+@cache
 def quality_outliers() -> dict[str, Any]:
     """Rule rates, real failure examples and IQR/MAD comparison."""
     settings = Settings()
     processed = _rows(settings.processed_dir / "xlam.parquet")
     quarantine = _rows(settings.processed_dir / "xlam_quarantine.parquet")
     warning_rows = _rows(settings.processed_dir / "xlam_warnings.parquet")
+    sensitive_before = sum(
+        bool(
+            sensitive_parameter_matches(
+                Sample.model_validate_json(row["payload"]),
+                settings.sensitive_parameter_segments,
+                settings.sensitive_parameter_exact,
+            )
+        )
+        for row in processed
+    )
+    sensitive_after = sum(row["rule"] == "sensitive_credentials" for row in warning_rows)
     rule_counts: Counter[str] = Counter()
     examples: dict[str, dict[str, Any]] = {}
     for row in quarantine:
@@ -147,6 +172,7 @@ def quality_outliers() -> dict[str, Any]:
         "examples": examples,
         "detector_counts": detector_counts,
         "token_budget": settings.max_sample_tokens,
+        "allowlist": {"before": sensitive_before, "after": sensitive_after},
         "longest_by_token": [
             {
                 "id": row["id"],
@@ -161,6 +187,7 @@ def quality_outliers() -> dict[str, Any]:
     }
 
 
+@cache
 def findings() -> dict[str, Any]:
     """Function mix, distractors, parallel calls and Cinezo catalogue comparison."""
     settings = Settings()
@@ -277,6 +304,9 @@ def findings() -> dict[str, Any]:
         ),
     ]
     categories = Counter(str(row["category"]) for row in processed)
+    function_categories: dict[str, set[str]] = {category: set() for category in categories}
+    for row, payload in zip(processed, payloads, strict=True):
+        function_categories[str(row["category"])].update(call["name"] for call in payload["expected_calls"])
     candidates = [
         row
         for row, item in zip(processed, features, strict=True)
@@ -308,6 +338,7 @@ def findings() -> dict[str, Any]:
     n = len(features)
     return {
         "categories": dict(categories),
+        "function_categories": {key: len(value) for key, value in function_categories.items()},
         "mix_candidates": dict(candidate_categories),
         "top30": top,
         "parallel_rate": sum(item["has_parallel_calls"] for item in features) / n,
