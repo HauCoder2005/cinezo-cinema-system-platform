@@ -47,3 +47,7 @@ Migration `db/migration/postgresql/V1__baseline_schema.sql` của backend seed b
   - `test_assistant_requires_sign_in_for_every_customer_tool`
   - `test_calculate_booking_price_uses_existing_authenticated_route`
   - `test_catalogue_rejects_anonymous_duplicate_and_unknown_roles`
+
+## Catalogue 0.2.0
+
+`get_movie_performance` bỏ `movie_id` để xếp hạng theo `tickets_sold`, `revenue` hoặc `occupancy`, tối đa 20 mục. Chỉ ADMIN được bỏ `branch_id` trong `get_branch_performance` để xếp hạng toàn chuỗi. MANAGER phải gửi đúng chi nhánh được cấp. Backend cần hỗ trợ các chế độ này. Hai tool vẫn ở trạng thái `needs_change`.

@@ -12,7 +12,7 @@ from jsonschema import Draft202012Validator, FormatChecker  # type: ignore[impor
 from pydantic import Field, model_validator
 
 from cinezo_data.config import Settings
-from cinezo_data.models import BACKEND_ROLES, ToolCall, ToolCatalogue, _Frozen
+from cinezo_data.models import BACKEND_ROLES, ToolCall, ToolCatalogue, _Frozen, validate_call_scope
 from cinezo_data.quality import NoEntityIdInQuery
 
 Behavior = Literal["tool_calls", "clarify", "refuse", "policy_answer"]
@@ -205,10 +205,6 @@ def validate_scenarios(
                     for call in render_calls(calls, assignment, settings.reference_date):
                         if error := next(validators[call.name].iter_errors(call.arguments), None):
                             raise ValueError(f"{call.name} arguments: {error.message}")
-                        if spec.auth_context.role == "MANAGER" and (
-                            call.arguments.get("branch_id", spec.auth_context.cinema_id)
-                            != spec.auth_context.cinema_id
-                        ):
-                            raise ValueError("MANAGER arguments violate branch scope")
+                        validate_call_scope(call, spec.auth_context.role, spec.auth_context.cinema_id)
         except ValueError as exc:
             raise ValueError(f"{spec.scenario_id}: {exc}") from exc

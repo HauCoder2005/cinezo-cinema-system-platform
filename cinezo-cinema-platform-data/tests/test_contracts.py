@@ -38,7 +38,7 @@ def test_tool_catalogue_parses() -> None:
     names = [tool.name for tool in catalogue.tools]
     assert len(names) == 17
     assert names[0] == "search_movies"
-    assert catalogue.version == "0.1.0"
+    assert catalogue.version == "0.2.0"
     assert catalogue.tools[0].agent == "customer"
     assert catalogue.tools[0].parameters["type"] == "object"
 
@@ -204,3 +204,23 @@ def test_sample_model_accepts_minimal_valid_sample() -> None:
         }
     )
     assert sample.schema_version == SCHEMA_VERSION
+
+
+def test_performance_ranking_and_role_scope() -> None:
+    from jsonschema import Draft202012Validator
+
+    from cinezo_data.models import ToolCall, validate_call_scope
+
+    tools = {tool.name: tool for tool in _catalogue().tools}
+    dates = {"start_date": "2026-12-01", "end_date": "2026-12-10"}
+    movie = Draft202012Validator(tools["get_movie_performance"].parameters)
+    assert movie.is_valid({**dates, "sort_by": "occupancy", "limit": 20})
+    assert not movie.is_valid({**dates, "sort_by": "invalid"})
+    assert not movie.is_valid({**dates, "limit": 21})
+    branch = ToolCall(name="get_branch_performance", arguments=dates)
+    assert Draft202012Validator(tools[branch.name].parameters).is_valid(dates)
+    validate_call_scope(branch, "ADMIN", None)
+    with pytest.raises(ValueError, match="only ADMIN"):
+        validate_call_scope(branch, "MANAGER", 2)
+    with pytest.raises(ValueError, match="branch scope"):
+        validate_call_scope(branch.model_copy(update={"arguments": {**dates, "branch_id": 3}}), "MANAGER", 2)

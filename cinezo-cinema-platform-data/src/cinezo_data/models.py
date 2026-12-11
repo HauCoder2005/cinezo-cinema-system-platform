@@ -159,6 +159,14 @@ class ToolCall(_Frozen):
     arguments: dict[str, Any] = Field(default_factory=dict)
 
 
+def validate_call_scope(call: ToolCall, role: str, cinema_id: int | None) -> None:
+    branch = call.arguments.get("branch_id")
+    if call.name == "get_branch_performance" and branch is None and role != "ADMIN":
+        raise ValueError("only ADMIN can omit branch_id for get_branch_performance")
+    if role == "MANAGER" and (cinema_id is None or (branch is not None and branch != cinema_id)):
+        raise ValueError("MANAGER arguments violate branch scope")
+
+
 class XlamTool(_Frozen):
     name: str
     description: str

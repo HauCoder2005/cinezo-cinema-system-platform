@@ -14,7 +14,7 @@ from pydantic import Field, model_validator
 
 from cinezo_data.config import Settings
 from cinezo_data.demo_catalog import CATALOG_DIR, DemoCatalog
-from cinezo_data.models import ToolCall, ToolCatalogue, _Frozen
+from cinezo_data.models import ToolCall, ToolCatalogue, _Frozen, validate_call_scope
 from cinezo_data.scenarios import Behavior, Category, ScenarioAuth
 from cinezo_data.split import char_trigrams, normalize_query
 
@@ -73,11 +73,7 @@ def validate_handwritten(
                 if tool.status == "needs_ml":
                     raise ValueError(f"{item.id}: ML calls require a hard scenario")
                 Draft202012Validator(tool.parameters, format_checker=FormatChecker()).validate(call.arguments)
-                if item.auth_context.role == "MANAGER" and (
-                    call.arguments.get("branch_id", item.auth_context.cinema_id)
-                    != item.auth_context.cinema_id
-                ):
-                    raise ValueError(f"{item.id}: branch scope mismatch")
+                validate_call_scope(call, item.auth_context.role, item.auth_context.cinema_id)
             if seed is not None:
                 seed.validate_calls(calls, item.auth_context.cinema_id)
     return rows

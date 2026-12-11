@@ -1,4 +1,4 @@
-version: 0.1.0
+version: 0.2.0
 tools:
 - name: search_movies
   agent: customer
@@ -479,8 +479,7 @@ tools:
     (ADR 0005).
 - name: get_branch_performance
   agent: business
-  description: Use when an authorized manager asks how a particular branch performs. Do not use for all-company
-    revenue totals.
+  description: Compare branch performance. ADMIN can omit branch_id to rank all branches by revenue.
   description_vi: Xem hiệu quả một rạp được phép truy cập; không dùng cho tổng doanh thu toàn hệ thống.
   parameters:
     type: object
@@ -488,7 +487,7 @@ tools:
     properties:
       branch_id:
         type: integer
-        description: Cinema ID, checked against the caller branch scope.
+        description: Optional for ADMIN. MANAGER must specify the assigned cinema ID.
         minimum: 1
       start_date:
         type: string
@@ -499,10 +498,9 @@ tools:
         description: Period end in YYYY-MM-DD.
         format: date
     required:
-    - branch_id
     - start_date
     - end_date
-  returns: Cinema revenue, tickets and bookings for the selected period.
+  returns: Metrics for one branch or an ADMIN ranking across branches.
   backend_mapping:
   - method: GET
     path: /api/admin/dashboard/reports/revenue
@@ -535,7 +533,7 @@ tools:
     properties:
       movie_id:
         type: integer
-        description: Movie ID.
+        description: Optional movie ID. Omit to rank movies in the selected scope.
         minimum: 1
       start_date:
         type: string
@@ -549,11 +547,19 @@ tools:
         type: integer
         description: Optional cinema filter under trusted branch scope.
         minimum: 1
+      sort_by:
+        type: string
+        enum: [tickets_sold, revenue, occupancy]
+        default: tickets_sold
+      limit:
+        type: integer
+        minimum: 1
+        maximum: 20
+        default: 10
     required:
-    - movie_id
     - start_date
     - end_date
-  returns: Movie revenue, sold tickets and share in the period.
+  returns: Movie metrics for one ID or a descending ranking for the selected metric.
   backend_mapping:
   - method: GET
     path: /api/admin/dashboard/reports/revenue

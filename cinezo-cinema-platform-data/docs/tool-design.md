@@ -110,3 +110,7 @@ Mỗi file có front matter tối thiểu: `policy_id`, `version` (semver), `eff
 ## Quyết định còn mở
 
 Xem [decisions-pending.md](decisions-pending.md).
+
+## Catalogue 0.2.0
+
+`get_movie_performance` bỏ `movie_id` để xếp hạng theo `tickets_sold`, `revenue` hoặc `occupancy`, tối đa 20 mục. Chỉ ADMIN được bỏ `branch_id` trong `get_branch_performance` để xếp hạng toàn chuỗi. MANAGER phải gửi đúng chi nhánh được cấp. Backend cần hỗ trợ các chế độ này. Hai tool vẫn ở trạng thái `needs_change`.
