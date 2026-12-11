@@ -100,3 +100,36 @@ def plot_heatmap(
     fig.colorbar(image, ax=ax, label=color_label)
     fig.tight_layout()
     return cast(Figure, fig)
+
+
+def plot_grouped_box(values: Mapping[str, Sequence[int | float]], *, title: str, y_label: str) -> Figure:
+    """Compare already computed distributions by group."""
+    plt = _plt()
+    fig, ax = plt.subplots(figsize=(max(8, len(values) * 1.3), 5))
+    labels = list(values)
+    ax.boxplot([list(values[label]) or [0] for label in labels], tick_labels=labels, showfliers=False)
+    ax.set(title=title, xlabel="Agent / split", ylabel=y_label)
+    ax.tick_params(axis="x", labelrotation=35)
+    fig.tight_layout()
+    return cast(Figure, fig)
+
+
+def plot_comparison(values: Mapping[str, Mapping[str, int | float]], *, title: str, y_label: str) -> Figure:
+    """Grouped bars from a precomputed series-by-metric table."""
+    plt = _plt()
+    labels = list(next(iter(values.values()))) if values else []
+    series = list(values)
+    fig, ax = plt.subplots(figsize=(max(8, len(labels) * 1.7), 5))
+    width = 0.8 / max(len(series), 1)
+    for index, name in enumerate(series):
+        ax.bar(
+            [pos + index * width for pos in range(len(labels))],
+            [values[name].get(label, 0) for label in labels],
+            width,
+            label=name,
+        )
+    ax.set_xticks([pos + width * (len(series) - 1) / 2 for pos in range(len(labels))], labels=labels)
+    ax.set(title=title, xlabel="Chỉ số", ylabel=y_label)
+    ax.legend()
+    fig.tight_layout()
+    return cast(Figure, fig)
