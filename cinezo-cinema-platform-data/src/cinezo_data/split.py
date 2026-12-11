@@ -41,6 +41,7 @@ def hold_out_benchmark(
     seed: int,
     *,
     forced_scenario_ids: frozenset[str] = frozenset(),
+    cover_strata: bool = False,
 ) -> BenchmarkHoldout:
     representatives = {sample.scenario_id: sample for sample in samples}
     selected = set(forced_scenario_ids) & representatives.keys()
@@ -51,9 +52,18 @@ def hold_out_benchmark(
     target = min(len(representatives), max(0, round(len(representatives) * fraction)))
     if strata:
         rng = Random(seed)
-        sizes = _allocate([len(group) for group in strata.values()], max(0, target - len(selected)))
-        for group, size in zip(strata.values(), sizes, strict=True):
-            selected.update(rng.sample(group, size))
+        if cover_strata:
+            represented = {(representatives[i].agent.value, representatives[i].category) for i in selected}
+            for stratum, group in strata.items():
+                if stratum not in represented:
+                    scenario_id = rng.choice(group)
+                    selected.add(scenario_id)
+                    group.remove(scenario_id)
+        capacity = [len(group) for group in strata.values()]
+        if sum(capacity):
+            sizes = _allocate(capacity, max(0, target - len(selected)))
+            for group, size in zip(strata.values(), sizes, strict=True):
+                selected.update(rng.sample(group, size))
     return BenchmarkHoldout(
         benchmark=tuple(
             sample.model_copy(update={"split": Split.BENCHMARK})
@@ -69,6 +79,9 @@ class SplitStrategy(Protocol):
 
 
 class GroupAwareSplit:
+    def __init__(self, *, stratified: bool = False) -> None:
+        self._stratified = stratified
+
     def split(self, samples: Sequence[Sample], ratios: Mapping[Split, float], seed: int) -> SplitResult:
         partitions = (Split.TRAIN, Split.VALIDATION, Split.TEST)
         if (
@@ -79,13 +92,22 @@ class GroupAwareSplit:
             raise ValueError("train/validation/test ratios must be positive and sum to 1")
         if any(sample.split == Split.BENCHMARK for sample in samples):
             raise ValueError("benchmark must be held out before splitting")
-        agents = {sample.scenario_id: sample.agent for sample in samples}
+        strata: dict[tuple[str, str], set[str]] = defaultdict(set)
+        for sample in samples:
+            key = sample.agent.value, sample.category if self._stratified else ""
+            strata[key].add(sample.scenario_id)
         rng = Random(seed)
         assignment: dict[str, Split] = {}
-        for agent in sorted(set(agents.values())):
-            group = sorted(scenario_id for scenario_id, owner in agents.items() if owner == agent)
+        for key in sorted(strata):
+            group = sorted(strata[key])
             rng.shuffle(group)
             sizes = _allocate([ratios[split] for split in partitions], len(group))
+            if self._stratified:
+                for index in (0, 2, 1)[: len(group)]:
+                    if not sizes[index]:
+                        donor = max(range(len(sizes)), key=sizes.__getitem__)
+                        sizes[donor] -= 1
+                        sizes[index] += 1
             start = 0
             for split, size in zip(partitions, sizes, strict=True):
                 assignment.update(dict.fromkeys(group[start : start + size], split))

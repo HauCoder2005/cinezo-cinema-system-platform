@@ -182,10 +182,10 @@ def test_scenario_catalogue_coverage() -> None:
     settings = Settings()
     scenarios = load_scenarios(settings.scenarios_dir)
     validate_scenarios(scenarios, _catalogue(), settings)
-    assert len(scenarios) == 40
+    assert len(scenarios) == 71
     assert sum(s.category == "security" for s in scenarios) == 6
-    assert sum(s.agent == "customer" and s.category != "security" for s in scenarios) == 20
-    assert sum(s.agent == "business" and s.category != "security" for s in scenarios) == 14
+    assert sum(s.agent == "customer" and s.category != "security" for s in scenarios) == 35
+    assert sum(s.agent == "business" and s.category != "security" for s in scenarios) == 30
 
 
 def test_sample_model_accepts_minimal_valid_sample() -> None:

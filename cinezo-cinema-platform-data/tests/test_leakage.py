@@ -26,16 +26,20 @@ def partitions() -> tuple[BenchmarkHoldout, SplitResult]:
     specs = sorted(load_scenarios(settings.scenarios_dir), key=lambda spec: spec.scenario_id)
     rows = tuple(sample for spec in specs for sample in adapter.expand(spec))
     forced = frozenset(spec.scenario_id for spec in specs if spec.category == "security")
-    holdout = hold_out_benchmark(rows, settings.benchmark_fraction, settings.seed, forced_scenario_ids=forced)
+    holdout = hold_out_benchmark(
+        rows, settings.benchmark_fraction, settings.seed, forced_scenario_ids=forced, cover_strata=True
+    )
     ratios = {
         Split.TRAIN: settings.train_ratio,
         Split.VALIDATION: settings.validation_ratio,
         Split.TEST: settings.test_ratio,
     }
-    splits = GroupAwareSplit().split(holdout.remaining, ratios, settings.seed)
-    assert splits == GroupAwareSplit().split(holdout.remaining, ratios, settings.seed)
+    splits = GroupAwareSplit(stratified=True).split(holdout.remaining, ratios, settings.seed)
+    assert splits == GroupAwareSplit(stratified=True).split(holdout.remaining, ratios, settings.seed)
     assert forced <= {sample.scenario_id for sample in holdout.benchmark}
-    assert len({sample.scenario_id for sample in holdout.benchmark}) == 10
+    assert {(sample.agent, sample.category) for sample in holdout.benchmark} == {
+        (sample.agent, sample.category) for sample in rows
+    }
     return holdout, splits
 
 
