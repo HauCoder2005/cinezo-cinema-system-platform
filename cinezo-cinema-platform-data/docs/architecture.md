@@ -211,7 +211,11 @@ flowchart LR
 | `make lint` | ruff check + ruff format --check + mypy strict cho `src/` |
 | `make test` | pytest |
 | `HF_HUB_OFFLINE=1 make eda` | xử lý xLAM từ Parquet cục bộ, chạy notebook và tạo báo cáo |
-| `make build-release` | chưa triển khai |
+| `HF_HUB_OFFLINE=1 make build-release` | sinh RC1 từ YAML và tạo báo cáo duyệt |
+
+### Release kịch bản tiếng Việt
+
+`scenarios.py` kiểm hợp đồng và toàn bộ lời gọi sau khi điền slot. `ScenarioAdapter` sinh biến thể tiếng Việt, rồi pipeline kiểm token Qwen trước khi tách benchmark. `GroupAwareSplit` chia phần còn lại theo `scenario_id`. Bộ ghi release kiểm JSON Schema và SHA-256. Một lượt dựng lại cùng đầu vào xác nhận nội dung trùng khớp với release đã có. [ADR 0008](adr/0008-scenario-benchmark.md) · [Báo cáo duyệt RC1](../reports/scenario_review.md)
 
 ### Tái lập EDA trên WSL
 

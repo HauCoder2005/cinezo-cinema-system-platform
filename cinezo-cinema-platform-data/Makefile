@@ -32,5 +32,6 @@ label-sample:
 label-eval:
 	$(UV) run python -m cinezo_data.cli label-eval
 
-# Chưa triển khai.
+# Sinh release ứng viên Cinezo từ YAML cục bộ.
 build-release:
+	$(UV) run python -m cinezo_data.scenario_release
