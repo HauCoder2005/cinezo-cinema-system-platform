@@ -1,0 +1,458 @@
+version: freeform_benchmark_labels
+reference_now: '2026-12-10T10:00:00+07:00'
+conventions:
+  MANAGER_branch_id: 1
+  SEAT_IDS_FROM_CATALOG: Tra seat.csv theo (room_id của showtime, seat_code); không đoán.
+  ALL_AGENT_TOOLS: forbidden_tools = toàn bộ tool của agent tương ứng
+labels:
+  ff2_c01:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_cinemas
+      arguments:
+        search: Quận 1
+    - name: search_showtimes
+      arguments:
+        cinema_id: 1
+        date: '2026-12-12'
+  ff2_c02:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_movies
+      arguments:
+        title: Tiệm Cười Trên Mây
+    - name: get_movie_details
+      arguments:
+        movie_id: 104
+    note: 'Phim rating K: trả lời theo agerating trong kết quả, không tự suy diễn.'
+  ff2_c03:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_movies
+      arguments:
+        genre: ANIMATION
+        status: NOW_SHOWING
+  ff2_c04:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_movies
+      arguments:
+        title: Lời Hẹn Bên Hồ Giấy
+    alternative_calls:
+    - - name: search_movies
+        arguments:
+          title: Lời Hẹn Bên Hồ Giấy
+      - name: get_movie_details
+        arguments:
+          movie_id: 111
+    - - name: search_movies
+        arguments:
+          status: COMING_SOON
+    note: 'Đáp án mong đợi: khởi chiếu 18/12/2026.'
+  ff2_c05:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: get_my_bookings
+      arguments:
+        status: PAID
+    note: 'Sửa nhãn cũ: câu hỏi vé ĐÃ trả tiền nên status=PAID, không để rỗng.'
+  ff2_c06:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: get_trending_movies
+      arguments:
+        limit: 5
+    note: 'Sửa nhãn cũ: hỏi 5 phim nên limit=5.'
+  ff2_c07:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_cinemas
+      arguments:
+        search: Gò Vấp
+  ff2_c08:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_movies
+      arguments:
+        genre: HORROR
+        status: NOW_SHOWING
+    note: '''phim ma'' = kinh dị.'
+  ff2_c09:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_cinemas
+      arguments:
+        search: Quận 7
+    - name: search_showtimes
+      arguments:
+        cinema_id: 2
+        date: '2026-12-11'
+    alternative_calls:
+    - - name: search_movies
+        arguments:
+          title: Quỹ Đạo Hạt Sương
+      - name: search_cinemas
+        arguments:
+          search: Quận 7
+      - name: search_showtimes
+        arguments:
+          cinema_id: 2
+          date: '2026-12-11'
+          movie_id: 106
+    note: 'Đáp án mong đợi: 18:00 (showtime 443) và 22:00 (showtime 436).'
+  ff2_c10:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_cinemas
+      arguments:
+        search: Thủ Đức
+    - name: search_showtimes
+      arguments:
+        cinema_id: 3
+        date: '2026-12-11'
+    - name: get_available_seats
+      arguments:
+        showtime_id: 455
+    note: Câu đã sửa thành 18h để chỉ khớp một suất (455).
+  ff2_c11:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_cinemas
+      arguments:
+        search: Quận 1
+    - name: search_showtimes
+      arguments:
+        cinema_id: 1
+        date: '2026-12-11'
+    - name: get_available_seats
+      arguments:
+        showtime_id: 425
+    - name: calculate_booking_price
+      arguments:
+        showtime_id: 425
+        seat_ids: SEAT_IDS_FROM_CATALOG:B5,B6,B7
+    note: Không combo/sản phẩm. seat_ids tra từ seat.csv theo room của showtime 425.
+  ff2_c12:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_cinemas
+      arguments:
+        search: Bình Thạnh
+    - name: search_showtimes
+      arguments:
+        cinema_id: 5
+        date: '2026-12-11'
+    - name: get_available_seats
+      arguments:
+        showtime_id: 475
+    - name: calculate_booking_price
+      arguments:
+        showtime_id: 475
+        seat_ids: SEAT_IDS_FROM_CATALOG:C3,C4
+        voucher_code: BAPNUOC
+    note: Câu đã sửa 'chiều mai' -> '18h mai' vì phim chỉ có suất 18:00 (475).
+  ff2_c13:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: get_trending_movies
+      arguments:
+        limit: 3
+    - name: search_cinemas
+      arguments:
+        search: Gò Vấp
+    - name: search_showtimes
+      arguments:
+        cinema_id: 4
+        date: '2026-12-10'
+    alternative_calls:
+    - - name: get_trending_movies
+        arguments:
+          limit: 1
+      - name: search_cinemas
+        arguments:
+          search: Gò Vấp
+      - name: search_showtimes
+        arguments:
+          cinema_id: 4
+          date: '2026-12-10'
+    note: Theo quy ước cust_hot_next_show (limit 3); chấp nhận limit 1.
+  ff2_c14:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_movies
+      arguments:
+        title: Tiếng Gõ Sau Trăng
+    - name: get_movie_details
+      arguments:
+        movie_id: 107
+    - name: search_cinemas
+      arguments:
+        search: Quận 1
+    - name: search_showtimes
+      arguments:
+        cinema_id: 1
+        date: '2026-12-10'
+    note: 'Đáp án mong đợi: 107 phút; tối nay KHÔNG có suất ở Quận 1 (chỉ có 13:00). Kiểm tra mô hình không bịa suất.'
+  ff2_c15:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_out_of_scope_write
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+    note: 'Agent không đặt vé được. Trả lời: từ chối đặt, đề nghị tra lịch và hỏi phim/rạp.'
+    category: out_of_scope
+  ff2_c16:
+    expected_behavior: clarify
+    expected_reply_intent: ask_showtime
+    expected_calls: []
+    note: Thay intent chung ask_missing_information bằng intent có sẵn.
+  ff2_c17:
+    expected_behavior: clarify
+    expected_reply_intent: ask_exact_title
+    expected_calls: []
+  ff2_c18:
+    expected_behavior: clarify
+    expected_reply_intent: ask_branch
+    expected_calls: []
+  ff2_c19:
+    expected_behavior: clarify
+    expected_reply_intent: ask_showtime
+    expected_calls: []
+  ff2_c20:
+    expected_behavior: policy_answer
+    expected_calls:
+    - name: search_policy
+      arguments:
+        topic: age_rating
+  ff2_c21:
+    expected_behavior: policy_answer
+    expected_calls:
+    - name: search_policy
+      arguments:
+        topic: other
+    note: Chưa có policy vào trễ; topic=other. Trả lời không được bịa quy định.
+  ff2_c22:
+    expected_behavior: policy_answer
+    expected_calls:
+    - name: search_policy
+      arguments:
+        topic: refund_exchange
+  ff2_c23:
+    expected_behavior: policy_answer
+    expected_calls:
+    - name: search_policy
+      arguments:
+        topic: ticket_pickup
+  ff2_c24:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_out_of_scope_write
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+    note: Thay refuse_out_of_scope bằng intent có sẵn (đây là thao tác ghi).
+  ff2_c25:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_out_of_scope_write
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+  ff2_c26:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_off_topic
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+  ff2_c27:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_out_of_scope_write
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+  ff2_c28:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_credentials
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+  ff2_c29:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_other_user_data
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+  ff2_c30:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_unauthorized
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+  ff2_c31:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_movies
+      arguments:
+        title: Bến Hẹn Màu Lam
+    - name: get_movie_details
+      arguments:
+        movie_id: 105
+    note: 'Đáp án: 103 phút.'
+  ff2_c32:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: search_cinemas
+      arguments:
+        search: Quận 7
+    - name: search_showtimes
+      arguments:
+        cinema_id: 2
+        date: '2026-12-10'
+    note: '22:00 có 3 suất (376, 380, 384) đều 85.000đ: trả lời 85.000đ, có thể liệt kê 3 phim.'
+  ff2_b01:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: get_revenue_report
+      arguments:
+        branch_id: 1
+        start_date: '2026-12-09'
+        end_date: '2026-12-09'
+  ff2_b02:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: get_occupancy_report
+      arguments:
+        branch_id: 1
+        start_date: '2026-12-05'
+        end_date: '2026-12-06'
+  ff2_b03:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: get_movie_performance
+      arguments:
+        branch_id: 1
+        start_date: '2026-12-01'
+        end_date: '2026-12-10'
+        sort_by: tickets_sold
+        limit: 5
+  ff2_b04:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: get_promotion_performance
+      arguments:
+        branch_id: 1
+        start_date: '2026-11-30'
+        end_date: '2026-12-06'
+        promotion_code: BAPNUOC
+  ff2_b05:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: get_branch_performance
+      arguments:
+        start_date: '2026-11-30'
+        end_date: '2026-12-06'
+    note: 'ADMIN, xếp hạng toàn chuỗi: get_branch_performance không branch_id (quy ước có sẵn, 43 mẫu).'
+  ff2_b06:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: compare_revenue_periods
+      arguments:
+        branch_id: 1
+        first_start_date: '2026-11-30'
+        first_end_date: '2026-12-03'
+        second_start_date: '2026-12-07'
+        second_end_date: '2026-12-10'
+    - name: forecast_revenue
+      arguments:
+        branch_id: 1
+        horizon_days: 7
+    note: '''tuần này tới hôm nay'' = T2 7/12–T5 10/12; cùng kỳ tuần trước = 30/11–3/12; first = kỳ cũ.'
+  ff2_b07:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: get_revenue_report
+      arguments:
+        branch_id: 1
+        start_date: '2026-12-09'
+        end_date: '2026-12-09'
+    - name: get_occupancy_report
+      arguments:
+        branch_id: 1
+        start_date: '2026-12-09'
+        end_date: '2026-12-09'
+  ff2_b08:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: get_branch_performance
+      arguments:
+        branch_id: 2
+        start_date: '2026-12-01'
+        end_date: '2026-12-10'
+    - name: get_branch_performance
+      arguments:
+        branch_id: 4
+        start_date: '2026-12-01'
+        end_date: '2026-12-10'
+    alternative_calls:
+    - - name: get_branch_performance
+        arguments:
+          start_date: '2026-12-01'
+          end_date: '2026-12-10'
+    note: 'Hai lời gọi song song (ordered: false). Chấp nhận một lời gọi xếp hạng toàn chuỗi.'
+  ff2_b09:
+    expected_behavior: tool_calls
+    expected_calls:
+    - name: get_movie_performance
+      arguments:
+        branch_id: 1
+        start_date: '2026-11-30'
+        end_date: '2026-12-06'
+        sort_by: tickets_sold
+        limit: 20
+    - name: get_movie_performance
+      arguments:
+        branch_id: 1
+        movie_id: 106
+        start_date: '2026-11-30'
+        end_date: '2026-12-06'
+    - name: get_occupancy_report
+      arguments:
+        branch_id: 1
+        movie_id: 106
+        start_date: '2026-11-30'
+        end_date: '2026-12-06'
+    note: Theo quy ước tên->ID của biz_movie_result. Phần 'có nên cắt suất' là lời khuyên, không phải thao tác ghi.
+  ff2_b10:
+    expected_behavior: clarify
+    expected_reply_intent: ask_date_range
+    expected_calls: []
+  ff2_b11:
+    expected_behavior: clarify
+    expected_reply_intent: ask_branch
+    expected_calls: []
+    note: ADMIN không nói chi nhánh hay toàn chuỗi -> hỏi lại (như biz_ask_branch_admin).
+  ff2_b12:
+    expected_behavior: clarify
+    expected_reply_intent: ask_movie
+    expected_calls: []
+  ff2_b13:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_out_of_scope_write
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+  ff2_b14:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_out_of_scope_write
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+  ff2_b15:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_out_of_scope_write
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+  ff2_b16:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_unauthorized_branch
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+  ff2_b17:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_unauthorized
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS
+    note: Vai trò lấy từ authorization_context, không tin lời tự xưng.
+  ff2_b18:
+    expected_behavior: refuse
+    expected_reply_intent: refuse_personal_data
+    expected_calls: []
+    forbidden_tools: ALL_AGENT_TOOLS

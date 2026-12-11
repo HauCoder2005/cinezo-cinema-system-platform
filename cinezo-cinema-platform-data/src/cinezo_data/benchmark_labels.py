@@ -1,4 +1,4 @@
-"""Conservative labeling of user-filled and Claude freeform benchmark slots."""
+"""Conservative labeling of user-filled benchmark slots and freeform reports."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -26,6 +26,8 @@ class LabelDecision:
     forbidden_tools: tuple[str, ...]
     reason: str
     needs_review: str | None = None
+    alternative_calls: tuple[tuple[ToolCall, ...], ...] = ()
+    note: str | None = None
 
 
 def load_slots(path: Path) -> tuple[dict[str, Any], ...]:
@@ -142,6 +144,9 @@ def write_label_report(decisions: Sequence[LabelDecision], path: Path, title: st
     lines = [f"# {title}", "", f"Đã điền: {len(decisions)}; cần duyệt: {review_count}.", ""]
     for row in decisions:
         calls = [call.model_dump(mode="json") for call in row.expected_calls]
+        alternatives = [
+            [call.model_dump(mode="json") for call in sequence] for sequence in row.alternative_calls
+        ]
         lines.extend(
             [
                 f"## {row.identifier}",
@@ -151,6 +156,8 @@ def write_label_report(decisions: Sequence[LabelDecision], path: Path, title: st
                 f"- Agent/category/role: {row.agent} / {row.category} / {row.role}",
                 f"- Nhãn: {row.expected_behavior}; intent: {row.expected_reply_intent or '—'}",
                 f"- Calls: {calls}; forbidden: {list(row.forbidden_tools)}",
+                f"- Alternative calls: {alternatives}",
+                f"- Note: {row.note or '—'}",
                 f"- Quyết định: {row.needs_review or 'đưa vào benchmark'} — {row.reason}",
                 "",
             ]

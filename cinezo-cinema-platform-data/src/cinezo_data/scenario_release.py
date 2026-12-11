@@ -1,6 +1,7 @@
 """Entrypoint của bản release kịch bản và báo cáo duyệt."""
 
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from cinezo_data.benchmark_labels import LabelDecision, label_entries, load_slot
 from cinezo_data.config import MODULE_ROOT, Settings
 from cinezo_data.demo_catalog import DemoCatalog
 from cinezo_data.freeform import FreeformAdapter, load_freeform, write_mapping_report
+from cinezo_data.freeform_labels import label_explicit_freeform, load_explicit_labels
 from cinezo_data.handwritten import (
     read_handwritten,
     validate_handwritten,
@@ -265,14 +267,20 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
         source="handwritten",
         catalogue=catalogue,
     )
-    freeform_decisions = label_entries(
+    freeform_decisions = label_explicit_freeform(
         load_slots(settings.scenarios_dir / "freeform/freeform_benchmark.yaml"),
-        source="freeform",
-        catalogue=catalogue,
+        load_explicit_labels(settings.scenarios_dir / "freeform/freeform_benchmark_labels.yaml"),
+        demo,
+        catalogue,
+        settings.reference_now,
+        settings.report_data_start,
     )
+    for item in freeform_decisions:
+        if item.needs_review is not None:
+            print(f"freeform excluded {item.identifier}: {item.needs_review}", file=sys.stderr)
     reports = MODULE_ROOT / "reports"
     write_label_report(human_decisions, reports / "human_written_labels.md", "Nhãn câu người dùng viết")
-    write_label_report(freeform_decisions, reports / "freeform_benchmark_labels.md", "Nhãn freeform Claude")
+    write_label_report(freeform_decisions, reports / "freeform_benchmark_labels.md", "Nhãn freeform (LLM)")
 
     def labeled_benchmark(decisions: tuple[LabelDecision, ...], origin: DataOrigin) -> tuple[Sample, ...]:
         return tuple(
@@ -288,6 +296,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
                 item.expected_reply_intent,
                 item.expected_calls,
                 catalogue,
+                alternatives=item.alternative_calls,
                 forbidden=item.forbidden_tools,
             ).model_copy(update={"split": Split.BENCHMARK})
             for item in decisions

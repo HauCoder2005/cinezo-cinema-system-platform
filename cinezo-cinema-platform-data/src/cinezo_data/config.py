@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     benchmark_fraction: float = Field(default=0.25, gt=0, lt=1)
     freeform_benchmark_fraction: float = Field(default=0.3, gt=0, lt=1)
     release_version: str = "agent-dataset-v0.1.0-rc4"
+    # Earliest period used by the vetted freeform business fixture (ff_b005).
+    report_data_start: date = date(2026, 10, 1)
     paraphrase_model: str = "gpt-4.1-mini"
     paraphrases_per_template: int = Field(default=8, gt=0)
     train_template_share: float = Field(default=0.25, gt=0, lt=1)
