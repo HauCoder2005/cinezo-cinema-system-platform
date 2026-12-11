@@ -38,6 +38,9 @@ class Settings(BaseSettings):
 
     # Chia tập (tỷ lệ áp dụng SAU khi đã tách benchmark)
     benchmark_fraction: float = Field(default=0.25, gt=0, lt=1)
+    release_version: str = "agent-dataset-v0.1.0-rc2"
+    paraphrase_model: str = "gpt-4.1-mini"
+    paraphrases_per_template: int = Field(default=8, gt=0)
     train_ratio: float = Field(default=0.8, gt=0, lt=1)
     validation_ratio: float = Field(default=0.1, gt=0, lt=1)
     test_ratio: float = Field(default=0.1, gt=0, lt=1)

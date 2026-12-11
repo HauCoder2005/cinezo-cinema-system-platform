@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 from itertools import islice
 from os.path import relpath
 
@@ -113,6 +114,11 @@ def label_eval() -> None:
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["paraphrase"]:
+        from cinezo_data.paraphrase import main as paraphrase_main
+
+        paraphrase_main(sys.argv[2:])
+        return
     parser = argparse.ArgumentParser(description="Cinezo dataset commands")
     parser.add_argument("command", choices=["download", "process", "label-sample", "label-eval"])
     args = parser.parse_args()

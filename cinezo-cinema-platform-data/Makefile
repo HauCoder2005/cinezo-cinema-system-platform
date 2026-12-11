@@ -35,3 +35,7 @@ label-eval:
 # Sinh release ứng viên Cinezo từ YAML cục bộ.
 build-release:
 	$(UV) run python -m cinezo_data.scenario_release
+
+.PHONY: paraphrase
+paraphrase:
+	$(UV) run --with 'openai>=1,<3' python -m cinezo_data.cli paraphrase --scenario all
