@@ -28,6 +28,9 @@ class DataOrigin(StrEnum):
     XLAM = "XLAM"
     XLAM_LOWER = "xlam"
     CINEZO_SCENARIO = "cinezo_scenario"
+    CINEZO_PARAPHRASE = "cinezo_paraphrase"
+    LLM_FREEFORM = "llm_freeform"
+    HUMAN_WRITTEN = "human_written"
     HUMAN = "HUMAN"
     SYNTHETIC = "SYNTHETIC"
     LLM_GENERATED_VERIFIED = "LLM_GENERATED_VERIFIED"
@@ -184,7 +187,7 @@ class SourceRef(_Frozen):
 class Sample(_Frozen):
     """Một mẫu function calling chuẩn hóa."""
 
-    schema_version: Literal["1.1.0", "1.2.0"] = SCHEMA_VERSION
+    schema_version: Literal["1.1.0", "1.2.0", "1.3.0"] = SCHEMA_VERSION
     sample_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,127}$")
     scenario_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,127}$")
     agent: Agent

@@ -112,12 +112,12 @@ def load_split(
     path = _release_file(release_dir, relative_path)
     manifest = read_manifest(release_dir)
     version = schema.get("x-schema-version")
-    if version != SUPPORTED_SCHEMA_VERSION:
+    if version not in ("1.2.0", SUPPORTED_SCHEMA_VERSION):
         raise DatasetIntegrityError(f"unsupported sample schema: {version}")
     match = next((entry for entry in manifest.files if entry.path == relative_path), None)
     if match is None:
         raise DatasetIntegrityError(f"file not in manifest: {relative_path}")
-    verify_release(release_dir, manifest, SUPPORTED_SCHEMA_VERSION)
+    verify_release(release_dir, manifest, str(version))
     required = set(schema.get("required", ()))
     properties = schema.get("properties", {})
     result = []

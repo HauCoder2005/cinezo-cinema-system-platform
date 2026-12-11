@@ -211,11 +211,21 @@ flowchart LR
 | `make lint` | ruff check + ruff format --check + mypy strict cho `src/` |
 | `make test` | pytest |
 | `HF_HUB_OFFLINE=1 make eda` | xử lý xLAM từ Parquet cục bộ, chạy notebook và tạo báo cáo |
-| `HF_HUB_OFFLINE=1 make build-release` | sinh RC1 từ YAML và tạo báo cáo duyệt |
+| `HF_HUB_OFFLINE=1 make build-release` | sinh RC2 từ catalogue và các nguồn YAML rồi tạo báo cáo duyệt |
 
 ### Release kịch bản tiếng Việt
 
 `scenarios.py` kiểm hợp đồng và toàn bộ lời gọi sau khi điền slot. `ScenarioAdapter` sinh biến thể tiếng Việt, rồi pipeline kiểm token Qwen trước khi tách benchmark. `GroupAwareSplit` chia phần còn lại theo `scenario_id`. Bộ ghi release kiểm JSON Schema và SHA-256. Một lượt dựng lại cùng đầu vào xác nhận nội dung trùng khớp với release đã có. [ADR 0008](adr/0008-scenario-benchmark.md) · [Báo cáo duyệt RC1](../reports/scenario_review.md)
+
+### Paraphrase và bộ viết tay
+
+`uv run python -m cinezo_data.cli paraphrase --scenario all --dry-run` đọc phân tập của release đã dựng.
+Lệnh `make paraphrase` dành cho lượt do người dùng chủ động chạy. Lệnh nạp OpenAI SDK trong môi trường
+riêng và lấy khóa từ biến môi trường hoặc tệp cấu hình cục bộ. Cache đã duyệt được giữ nguyên.
+Khi có cache mới, đặt `CINEZO_DATA_RELEASE_VERSION` cho bản ứng viên kế tiếp để giữ nguyên RC2.
+
+`uv run python -m cinezo_data.cli handwritten new --agent customer` in mẫu và dữ liệu tra cứu.
+`handwritten import --csv scenarios/handwritten/TEMPLATE.csv` kiểm hợp đồng rồi xuất YAML để duyệt.
 
 ### Tái lập EDA trên WSL
 

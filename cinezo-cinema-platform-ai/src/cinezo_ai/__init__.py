@@ -5,4 +5,4 @@ Không import ``cinezo_data``; chỉ đọc ``contracts/`` và ``datasets/releas
 
 from typing import Final, Literal
 
-SUPPORTED_SCHEMA_VERSION: Final[Literal["1.2.0"]] = "1.2.0"
+SUPPORTED_SCHEMA_VERSION: Final[Literal["1.3.0"]] = "1.3.0"

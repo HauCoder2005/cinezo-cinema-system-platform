@@ -5,7 +5,7 @@ import json
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from datetime import date
+from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict
 
 from cinezo_data import SCHEMA_VERSION
 from cinezo_data.config import MODULE_ROOT
-from cinezo_data.models import Agent, Sample, Split
+from cinezo_data.models import Agent, DataOrigin, Sample, Split
 from cinezo_data.split import BenchmarkHoldout, SplitResult, assert_no_leakage
 
 
@@ -41,7 +41,14 @@ class ReleaseManifest(BaseModel):
     dataset_version: str
     schema_version: str
     tools_version: str
-    reference_date: date
+    reference_now: datetime
+    catalog_version: str
+    catalog_sha256: str
+    paraphrase_prompt_version: str
+    ratios: dict[str, float]
+    train_mix: dict[str, float]
+    warnings: tuple[str, ...]
+    origin_groups: dict[str, dict[str, int]]
     seed: int
     sources: tuple[SourceInfo, ...]
     record_count: dict[str, int]
@@ -88,7 +95,13 @@ def build_release(
     tools_version: str,
     releases_dir: Path,
     *,
-    reference_date: date,
+    reference_now: datetime,
+    catalog_version: str,
+    catalog_sha256: str,
+    paraphrase_prompt_version: str,
+    ratios: dict[str, float],
+    train_mix: dict[str, float],
+    warnings: tuple[str, ...],
     seed: int,
     near_duplicate_threshold: float,
     schema: Mapping[str, Any],
@@ -102,11 +115,17 @@ def build_release(
         for agent in (Agent.CUSTOMER, Agent.BUSINESS)
         for split, rows in partitions.items()
     }
-    for group in ("customer", "business", "security"):
+
+    def benchmark_partition(sample: Sample) -> str:
+        if sample.data_origin == DataOrigin.HUMAN_WRITTEN:
+            return "handwritten"
+        if sample.category == "security":
+            return "security"
+        return "freeform" if sample.data_origin == DataOrigin.LLM_FREEFORM else "scenario"
+
+    for group in ("scenario", "freeform", "handwritten", "security"):
         files[f"benchmark/{group}.jsonl"] = [
-            sample
-            for sample in holdout.benchmark
-            if group == ("security" if sample.category == "security" else sample.agent.value)
+            sample for sample in holdout.benchmark if group == benchmark_partition(sample)
         ]
     assigned = (*splits.train, *splits.validation, *splits.test, *holdout.benchmark)
     if sum(map(len, files.values())) != len(assigned) or len({s.sample_id for s in assigned}) != len(
@@ -117,7 +136,9 @@ def build_release(
         if any(s.split != split or s.schema_version != SCHEMA_VERSION for s in rows):
             raise ValueError(f"wrong split or schema in {split}")
     groups: dict[str, list[Sample]] = defaultdict(list)
+    origin_groups: dict[str, list[Sample]] = defaultdict(list)
     for sample in assigned:
+        origin_groups[f"{sample.agent}/{sample.category}/{sample.split}/{sample.data_origin}"].append(sample)
         groups[f"{sample.agent}/{sample.category}/{sample.split}"].append(sample)
     output = releases_dir / version
     releases_dir.mkdir(parents=True, exist_ok=True)
@@ -132,7 +153,17 @@ def build_release(
             dataset_version=version,
             schema_version=SCHEMA_VERSION,
             tools_version=tools_version,
-            reference_date=reference_date,
+            reference_now=reference_now,
+            catalog_version=catalog_version,
+            catalog_sha256=catalog_sha256,
+            paraphrase_prompt_version=paraphrase_prompt_version,
+            ratios=ratios,
+            train_mix=train_mix,
+            warnings=warnings,
+            origin_groups={
+                key: {"scenarios": len({sample.scenario_id for sample in rows}), "samples": len(rows)}
+                for key, rows in sorted(origin_groups.items())
+            },
             seed=seed,
             sources=tuple(sources),
             record_count={

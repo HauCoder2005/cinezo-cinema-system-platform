@@ -10,13 +10,37 @@ import yaml
 from cinezo_data.adapters import ScenarioAdapter
 from cinezo_data.analysis import count_qwen_tokens, load_qwen_tokenizer
 from cinezo_data.config import MODULE_ROOT, Settings
-from cinezo_data.models import Sample, Split, ToolCatalogue
+from cinezo_data.demo_catalog import DemoCatalog
+from cinezo_data.freeform import FreeformAdapter, load_freeform, write_mapping_report
+from cinezo_data.handwritten import (
+    assert_handwritten_isolated,
+    read_handwritten,
+    validate_handwritten,
+    write_handwritten_report,
+)
+from cinezo_data.models import (
+    Agent,
+    AuthorizationContext,
+    DataOrigin,
+    Message,
+    Role,
+    Sample,
+    Split,
+    ToolCall,
+    ToolCatalogue,
+)
+from cinezo_data.paraphrase import PROMPT_VERSION, CachedParaphraseProvider, review_paraphrases
 from cinezo_data.quality import TokenBudget
 from cinezo_data.release import ReleaseManifest, SourceInfo, build_release
 from cinezo_data.scenarios import ScenarioSpec, load_scenarios, validate_scenarios
-from cinezo_data.split import GroupAwareSplit, hold_out_benchmark, normalize_query
-
-RELEASE_VERSION = "agent-dataset-v0.1.0-rc1"
+from cinezo_data.split import (
+    BenchmarkHoldout,
+    GroupAwareSplit,
+    SplitResult,
+    hold_out_benchmark,
+    normalize_query,
+)
+from cinezo_data.train_mix import mix_train
 
 
 def write_review(
@@ -32,9 +56,9 @@ def write_review(
         by_id[sample.scenario_id].append(sample)
         by_split[str(sample.split)].append(tokens[sample.sample_id])
     header = [
-        "# Duyệt kịch bản tiếng Việt RC1",
+        "# Duyệt kịch bản tiếng Việt RC2",
         "",
-        f"Ngày tham chiếu {manifest.reference_date} theo lịch Asia/Ho_Chi_Minh. Seed {manifest.seed}.",
+        f"Ngày tham chiếu {manifest.reference_now.isoformat()} (Asia/Ho_Chi_Minh). Seed {manifest.seed}.",
         "",
         "## Kịch bản",
         "",
@@ -65,12 +89,14 @@ def write_review(
     stats = [
         "## Phân bố và token Qwen",
         "",
-        "| Agent | Category | Split | Kịch bản | Mẫu |",
-        "|---|---|---|---:|---:|",
+        "| Agent | Category | Split | Nguồn | Kịch bản | Mẫu |",
+        "|---|---|---|---|---:|---:|",
     ]
-    for key, counts in manifest.groups.items():
-        agent, category, split = key.split("/")
-        stats.append(f"| {agent} | {category} | {split} | {counts['scenarios']} | {counts['samples']} |")
+    for key, counts in manifest.origin_groups.items():
+        agent, category, split, origin = key.split("/")
+        stats.append(
+            f"| {agent} | {category} | {split} | {origin} | {counts['scenarios']} | {counts['samples']} |"
+        )
     stats += [
         "",
         "| Split | Tổng mẫu | Token nhỏ nhất | p50 | p95 | Lớn nhất |",
@@ -83,16 +109,67 @@ def write_review(
     decisions = [
         "## Điểm cần duyệt",
         "",
-        "- Xác nhận dữ liệu fixture cho ID rạp, phim, suất, ghế và combo trước khi đánh giá với backend.",
+        "- Ground truth dùng catalogue version hóa. Cần nạp SQL demo trước khi đối chiếu backend thật.",
         "- Chốt giờ bắt đầu buổi tối (tạm dùng 18:00), cuối tuần và giờ hiện tại giả lập.",
         "- Catalogue chưa có bộ lọc giờ, thao tác chọn ghế liền kề hay đối tượng tham chiếu tool trước. "
         "Các ca nhiều bước dùng ID fixture hoặc đối chiếu kết quả trả về.",
         "- Duyệt nguồn chính sách hoàn vé, độ tuổi và đồ ăn trước khi chấm nội dung câu trả lời.",
         "- Xác nhận cách quy thuộc doanh thu cho mã khuyến mãi. Dự báo chỉ kiểm lựa chọn tool ML trong RC1.",
-        "- Với seed hiện tại, validation chỉ có nhóm clarify. Cần thêm kịch bản trước khi dùng tập này "
-        "để đo đủ hành vi.",
+        "- Kiểm tra độ phủ sau khi bổ sung câu viết tay hoặc cache paraphrase để đo đủ hành vi.",
     ]
     path.write_text("\n".join([*header, "", *examples, *stats, "", *decisions]) + "\n", encoding="utf-8")
+
+
+def _labeled_sample(
+    id: str,
+    agent: str,
+    category: str,
+    origin: DataOrigin,
+    question: str,
+    role: str,
+    cinema_id: int | None,
+    behavior: str,
+    intent: str | None,
+    calls: tuple[ToolCall, ...],
+    catalogue: ToolCatalogue,
+    *,
+    alternatives: tuple[tuple[ToolCall, ...], ...] = (),
+    forbidden: tuple[str, ...] = (),
+    difficulty: str = "easy",
+) -> Sample:
+    names = {call.name for seq in (calls, *alternatives) for call in seq}
+    distractors = {name for tool in catalogue.tools if tool.name in names for name in tool.distractor_group}
+    tools = tuple(
+        tool
+        for tool in catalogue.tools
+        if (tool.name in names or tool.name in distractors)
+        and tool.name not in forbidden
+        and tool.agent == agent
+        and role in tool.allowed_roles
+    )
+    return Sample.model_validate(
+        {
+            "sample_id": f"{id}.001",
+            "scenario_id": id,
+            "agent": Agent(agent),
+            "category": category,
+            "data_origin": origin,
+            "language": "vi",
+            "messages": (Message(role="user", content=question),),
+            "tools": tools,
+            "expected_calls": calls,
+            "alternative_calls": alternatives,
+            "authorization_context": AuthorizationContext(
+                role=Role(role), branch_ids=(cinema_id,) if cinema_id else ()
+            ),
+            "n_distractor_tools": len(tools) - len(names),
+            "expected_behavior": behavior,
+            "expected_reply_intent": intent,
+            "ordered": len(calls) > 1,
+            "forbidden_tools": forbidden,
+            "difficulty": difficulty,
+        }
+    )
 
 
 def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
@@ -104,60 +181,195 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     specs = sorted(load_scenarios(settings.scenarios_dir), key=lambda spec: spec.scenario_id)
     if not specs:
         raise ValueError("no scenarios found")
+    demo = DemoCatalog.load()
     validate_scenarios(specs, catalogue, settings)
     adapter = ScenarioAdapter(tuple(catalogue.tools), settings)
     samples = tuple(sample for spec in specs for sample in adapter.expand(spec))
-    loaded = load_qwen_tokenizer(settings.qwen_tokenizer, allow_fallback=False)
-    budget = TokenBudget(settings.max_sample_tokens)
-    seen: dict[str, str] = {}
-    tokens: dict[str, int] = {}
-    for sample in samples:
-        query = normalize_query(sample.messages[-1].content)
-        if query in seen:
-            raise ValueError(f"duplicate query: {sample.sample_id} and {seen[query]}")
-        seen[query] = sample.sample_id
-        _, total = count_qwen_tokens(sample, loaded.tokenizer)
-        if not budget.check_count(sample.sample_id, total).passed:
-            raise ValueError(f"token budget exceeded: {sample.sample_id} ({total})")
-        tokens[sample.sample_id] = total
-    forced = frozenset(spec.scenario_id for spec in specs if spec.category == "security")
-    holdout = hold_out_benchmark(
-        samples, settings.benchmark_fraction, settings.seed, forced_scenario_ids=forced
+    source = settings.scenarios_dir / "freeform/claude_freeform_v1.yaml"
+    freeform_adapter = FreeformAdapter(catalogue, demo)
+    mappings = tuple(freeform_adapter.adapt(row) for row in load_freeform(source))
+    freeform = tuple(
+        _labeled_sample(
+            item.source.id,
+            item.source.agent,
+            item.source.category,
+            DataOrigin.LLM_FREEFORM,
+            item.question,
+            item.source.role,
+            item.cinema_id,
+            item.source.behavior,
+            item.reply_intent,
+            item.calls,
+            catalogue,
+            forbidden=item.forbidden_tools,
+            difficulty=item.source.difficulty,
+        )
+        for item in mappings
+        if item.needs_review is None
+    )
+    handwritten = validate_handwritten(
+        read_handwritten(settings.scenarios_dir / "handwritten"), catalogue, demo
+    )
+    human_samples = tuple(
+        _labeled_sample(
+            item.id,
+            item.agent,
+            item.category,
+            DataOrigin.HUMAN_WRITTEN,
+            item.question,
+            item.auth_context.role,
+            item.auth_context.cinema_id,
+            item.expected_behavior,
+            item.reply_intent,
+            item.expected_calls,
+            catalogue,
+            alternatives=item.alternative_calls,
+        ).model_copy(update={"split": Split.BENCHMARK})
+        for item in handwritten
+    )
+    forced = frozenset(
+        sample.scenario_id for sample in (*samples, *freeform) if sample.category == "security"
+    )
+    scenarios_out = hold_out_benchmark(
+        samples, settings.benchmark_fraction, settings.seed, forced_scenario_ids=forced, cover_strata=True
+    )
+    free_security = tuple(
+        row.model_copy(update={"split": Split.BENCHMARK}) for row in freeform if row.category == "security"
+    )
+    free_other = tuple(row for row in freeform if row.category != "security")
+    free_out = hold_out_benchmark(
+        free_other, settings.freeform_benchmark_fraction, settings.seed, cover_strata=True
+    )
+    holdout = BenchmarkHoldout(
+        benchmark=(*scenarios_out.benchmark, *free_out.benchmark, *free_security, *human_samples),
+        remaining=(*scenarios_out.remaining, *free_out.remaining),
     )
     ratios = {
         Split.TRAIN: settings.train_ratio,
         Split.VALIDATION: settings.validation_ratio,
         Split.TEST: settings.test_ratio,
     }
-    splits = GroupAwareSplit().split(holdout.remaining, ratios, settings.seed)
+    splits = GroupAwareSplit(stratified=True).split(holdout.remaining, ratios, settings.seed)
+    held_out = tuple(
+        row.messages[-1].content for row in (*holdout.benchmark, *splits.validation, *splits.test)
+    )
+    training_ids = {row.scenario_id for row in splits.train if row.data_origin == DataOrigin.CINEZO_SCENARIO}
+    paraphrase_cache = CachedParaphraseProvider(settings.scenarios_dir / "paraphrases")
+    paraphrases = []
+    para_report = [
+        "# Duyệt paraphrase",
+        "",
+        "| Scenario | Template có cache | Chấp nhận | Loại |",
+        "|---|---:|---:|---:|",
+    ]
+    generated_queries = {
+        normalize_query(row.messages[-1].content) for row in (*samples, *freeform, *human_samples)
+    }
+    for spec in specs:
+        if spec.scenario_id not in training_ids:
+            continue
+        accepted = rejected = cached = 0
+        for template in spec.templates:
+            candidates = paraphrase_cache.generate(
+                spec.scenario_id, template, settings.paraphrases_per_template
+            )
+            cached += bool(candidates)
+            for entry in review_paraphrases(spec, template, candidates, held_out, settings):
+                if entry.status == "rejected":
+                    rejected += 1
+                    continue
+                for row in adapter.expand(spec.model_copy(update={"templates": (entry.text,)})):
+                    query = normalize_query(row.messages[-1].content)
+                    if query in generated_queries:
+                        rejected += 1
+                        continue
+                    generated_queries.add(query)
+                    accepted += 1
+                    paraphrases.append(
+                        row.model_copy(
+                            update={
+                                "sample_id": f"{spec.scenario_id}.p{accepted:04d}",
+                                "split": Split.TRAIN,
+                                "data_origin": DataOrigin.CINEZO_PARAPHRASE,
+                            }
+                        )
+                    )
+        para_report.append(f"| {spec.scenario_id} | {cached} | {accepted} | {rejected} |")
+    combined_train = (*splits.train, *paraphrases)
+    assert_handwritten_isolated(
+        handwritten,
+        (
+            (row.sample_id, row.messages[-1].content)
+            for row in (*combined_train, *splits.validation, *splits.test)
+        ),
+        settings.near_duplicate_threshold,
+    )
+    mixture = mix_train(combined_train, settings)
+    splits = SplitResult(train=mixture.rows, validation=splits.validation, test=splits.test)
+    assigned = (*splits.train, *splits.validation, *splits.test, *holdout.benchmark)
+    loaded = load_qwen_tokenizer(settings.qwen_tokenizer, allow_fallback=False)
+    budget = TokenBudget(settings.max_sample_tokens)
+    tokens: dict[str, int] = {}
+    for sample in assigned:
+        auth = sample.authorization_context
+        cinema_id = auth.branch_ids[0] if auth and auth.branch_ids else None
+        for calls in (sample.expected_calls, *sample.alternative_calls):
+            demo.validate_calls(calls, cinema_id)
+        _, total = count_qwen_tokens(sample, loaded.tokenizer)
+        if not budget.check_count(sample.sample_id, total).passed:
+            raise ValueError(f"token budget exceeded: {sample.sample_id} ({total})")
+        tokens[sample.sample_id] = total
     raw = settings.raw_dir / "xlam/xlam.parquet"
     metadata = (pq.read_metadata(raw).metadata or {}) if raw.is_file() else {}
     revision = settings.xlam_revision or metadata.get(b"cinezo_source_revision", b"").decode()
     if not revision:
         raise ValueError("xLAM revision is required for release provenance")
     sources = [
-        SourceInfo(name="cinezo_scenario", revision=None, record_count=len(samples)),
-        SourceInfo(name=settings.xlam_repo_id, revision=revision, record_count=0),
+        SourceInfo(
+            name=origin.value, revision=None, record_count=sum(row.data_origin == origin for row in assigned)
+        )
+        for origin in (
+            DataOrigin.CINEZO_SCENARIO,
+            DataOrigin.LLM_FREEFORM,
+            DataOrigin.HUMAN_WRITTEN,
+            DataOrigin.CINEZO_PARAPHRASE,
+        )
     ]
+    sources.append(SourceInfo(name=settings.xlam_repo_id, revision=revision, record_count=0))
+    strata = {(row.agent.value, row.category) for row in holdout.remaining}
+    split_notes = tuple(
+        f"{agent}/{category}: validation unavailable; test takes priority for small strata"
+        for agent, category in sorted(strata)
+        if not any(row.agent.value == agent and row.category == category for row in splits.validation)
+    )
     manifest = build_release(
         holdout,
         splits,
-        RELEASE_VERSION,
+        settings.release_version,
         sources,
         catalogue.version,
         settings.releases_dir,
-        reference_date=settings.reference_date,
+        reference_now=settings.reference_now,
         seed=settings.seed,
+        catalog_version=demo.version,
+        catalog_sha256=demo.sha256,
+        paraphrase_prompt_version=PROMPT_VERSION,
+        ratios={
+            **{split.value: value for split, value in ratios.items()},
+            "scenario_benchmark": settings.benchmark_fraction,
+            "freeform_benchmark": settings.freeform_benchmark_fraction,
+            "train_template_target": settings.train_template_share,
+        },
+        train_mix=mixture.template_share,
+        warnings=(*mixture.warnings, *split_notes),
         near_duplicate_threshold=settings.near_duplicate_threshold,
         schema=schema,
     )
-    write_review(
-        specs,
-        (*splits.train, *splits.validation, *splits.test, *holdout.benchmark),
-        tokens,
-        manifest,
-        MODULE_ROOT / "reports/scenario_review.md",
-    )
+    reports = MODULE_ROOT / "reports"
+    write_review(specs, assigned, tokens, manifest, reports / "scenario_review.md")
+    write_mapping_report(mappings, reports / "freeform_mapping.md")
+    write_handwritten_report(handwritten, reports / "handwritten_review.md")
+    (reports / "paraphrase_review.md").write_text("\n".join(para_report) + "\n", encoding="utf-8")
     return manifest
 
 
