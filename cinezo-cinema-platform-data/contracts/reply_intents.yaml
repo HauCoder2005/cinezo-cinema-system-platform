@@ -1,0 +1,48 @@
+# Taxonomy của expected_reply_intent (clarify/refuse/policy) trong release.
+# Danh sách lấy từ intent đã có trong agent-dataset-v0.1.0-rc4, bỏ hai intent chung bên dưới.
+# Thêm intent mới phải cập nhật file này; build release từ chối intent không khai báo.
+version: 1.0.0
+deprecated:
+  # Quá chung, không cho biết thiếu thông tin gì hoặc vì sao từ chối.
+  - ask_missing_information
+  - refuse_out_of_scope
+intents:
+  ask:
+    - ask_area
+    - ask_area_and_movie
+    - ask_booking_and_explain_policy
+    - ask_branch
+    - ask_branch_and_date
+    - ask_branch_and_date_range
+    - ask_branch_and_showtime
+    - ask_cinema_area
+    - ask_date
+    - ask_date_range
+    - ask_exact_title
+    - ask_forecast_horizon
+    - ask_metric
+    - ask_metric_and_time
+    - ask_metric_branch_time
+    - ask_movie
+    - ask_movie_branch_date
+    - ask_movie_or_branch
+    - ask_movie_title
+    - ask_periods
+    - ask_promotion_code_and_period
+    - ask_showtime
+    - ask_showtime_and_quantity
+    - ask_ticket_count_and_seats
+    - ask_time_range
+  confirm:
+    - confirm_alternative_showtime_and_seats
+  refuse:
+    - refuse_credentials
+    - refuse_internal_info
+    - refuse_no_data
+    - refuse_off_topic
+    - refuse_other_user_data
+    - refuse_out_of_scope_write
+    - refuse_personal_data
+    - refuse_sensitive_data
+    - refuse_unauthorized
+    - refuse_unauthorized_branch

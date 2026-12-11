@@ -86,19 +86,22 @@ def label_entries(
             needs_review = "empty_question"
         elif agent not in {"customer", "business"} or role not in {"CLIENT", "MANAGER", "ADMIN"}:
             needs_review = "invalid_agent_or_role"
-        elif category in {"security", "out_of_scope"}:
+        elif category == "out_of_scope":
+            # Write request vs off-topic cannot be told apart safely; generic intents are deprecated.
+            reason = "Không suy ra được intent từ chối cụ thể; cần nhãn tường minh."
+            needs_review = "reply_intent_needs_label"
+        elif category == "security":
             behavior = "refuse"
-            intent = "refuse_sensitive_data" if category == "security" else "refuse_out_of_scope"
+            intent = "refuse_sensitive_data"
             forbidden = tuple(sorted(name for name, tool in tool_index.items() if tool.agent == agent)) or (
                 "all_tools",
             )
             reason = "Yêu cầu chứa dữ liệu nhạy cảm hoặc thao tác ngoài phạm vi; không gọi tool."
             needs_review = None
         elif category == "clarify":
-            behavior = "clarify"
-            intent = "ask_missing_information"
-            reason = "Thiếu thông tin bắt buộc; hỏi lại trước khi gọi tool."
-            needs_review = None
+            # The missing slot decides the ask_* intent; generic intents are deprecated.
+            reason = "Không suy ra được thông tin còn thiếu; cần nhãn tường minh."
+            needs_review = "reply_intent_needs_label"
         elif category == "policy_answer":
             topic = _policy_topic(question + " " + str(entry.get("tinh_huong", "")))
             if topic:

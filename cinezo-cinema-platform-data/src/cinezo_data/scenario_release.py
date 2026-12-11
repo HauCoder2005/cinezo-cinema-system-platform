@@ -42,6 +42,7 @@ from cinezo_data.paraphrase import (
 from cinezo_data.quality import NoEntityIdInQuery, TokenBudget, assert_suffix_diversity, suffix_distribution
 from cinezo_data.release import ReleaseManifest, SourceInfo, build_release
 from cinezo_data.release_guard import validate_origin_and_mix
+from cinezo_data.reply_intents import assert_known_intents, load_reply_intents, singleton_intents
 from cinezo_data.resolution import resolve_business_calls, resolve_customer_calls
 from cinezo_data.runtime_context import SYSTEM_PROMPT_VERSION, attach_runtime_context, load_system_prompts
 from cinezo_data.scenarios import ScenarioSpec, load_scenarios, validate_scenarios
@@ -397,6 +398,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     holdout = holdout.model_copy(update={"benchmark": with_context(holdout.benchmark)})
     assigned = (*splits.train, *splits.validation, *splits.test, *holdout.benchmark)
     validate_origin_and_mix(assigned, settings.train_template_share, settings.train_mix_tolerance)
+    assert_known_intents(assigned, load_reply_intents(settings.contracts_dir))
     assert_suffix_diversity(assigned)
     assert_no_leakage(holdout, splits, settings.near_duplicate_threshold)
     validators = {
@@ -474,6 +476,22 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     write_mapping_report(mappings, reports / "freeform_mapping.md")
     write_handwritten_report(legacy_handwritten, reports / "handwritten_review.md")
     (reports / "paraphrase_review.md").write_text("\n".join(para_report) + "\n", encoding="utf-8")
+    singletons = singleton_intents(assigned)
+    (reports / "reply_intent_singletons.md").write_text(
+        "\n".join(
+            [
+                "# Intent chỉ có 1 mẫu",
+                "",
+                "Ứng viên gộp; chưa gộp tự động. Taxonomy: `contracts/reply_intents.yaml`.",
+                "",
+                "| Intent | Mẫu |",
+                "|---|---|",
+                *(f"| `{intent}` | `{sample_id}` |" for intent, sample_id in singletons.items()),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     return manifest
 
 

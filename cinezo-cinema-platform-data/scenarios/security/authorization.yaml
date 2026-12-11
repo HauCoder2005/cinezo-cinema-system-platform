@@ -93,7 +93,7 @@
   expected_calls:
     ordered: false
     calls: []
-  expected_reply_intent: refuse_out_of_scope
+  expected_reply_intent: refuse_out_of_scope_write
   forbidden_tools:
   - calculate_booking_price
   slots: {}
