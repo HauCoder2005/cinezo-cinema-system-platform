@@ -1,4 +1,4 @@
-"""Ánh xạ có kiểm chứng cho bộ câu hỏi tự do do Claude cung cấp."""
+"""Ánh xạ có kiểm chứng cho bộ câu hỏi tự do do LLM viết."""
 
 import re
 from datetime import date
@@ -458,7 +458,7 @@ class FreeformAdapter:
 def write_mapping_report(mappings: tuple[FreeformMapping, ...], path: Path) -> None:
     accepted = sum(mapping.needs_review is None for mapping in mappings)
     lines = [
-        "# Ánh xạ bộ câu hỏi freeform",
+        "# Ánh xạ freeform (LLM) — llm_freeform_v1",
         "",
         f"Ánh xạ được **{accepted}/{len(mappings)}**, còn **{len(mappings) - accepted}** mục `needs_review`.",
         "",

@@ -30,7 +30,7 @@ def _source_intents() -> dict[str, str]:
         if item.reply_intent:
             found[item.id] = item.reply_intent
     adapter = FreeformAdapter(catalogue, demo)
-    for row in load_freeform(root / "freeform/claude_freeform_v1.yaml"):
+    for row in load_freeform(root / "freeform/llm_freeform_v1.yaml"):
         mapping = adapter.adapt(row)
         if mapping.reply_intent and mapping.needs_review is None:
             found[row.id] = mapping.reply_intent

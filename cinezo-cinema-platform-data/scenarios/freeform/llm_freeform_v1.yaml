@@ -1,5 +1,5 @@
 # Bộ câu hỏi tự do v1: 100 câu viết theo văn phong khách / quản lý thật.
-# Tác giả: Claude (LLM). KHÔNG phải câu do người thật viết → data_origin: llm_freeform.
+# Tác giả: LLM. KHÔNG phải câu do người thật viết → data_origin: llm_freeform.
 # Mốc thời gian giả lập: 2026-12-10 10:00 (thứ Năm), Asia/Ho_Chi_Minh.
 # "intent" mô tả tham số bằng lời; Codex ánh xạ sang tên tham số trong contracts/tools.yaml
 # và ID có thật trong demo/postgresql/seed_full_demo.sql. Tên rạp/phim trong câu hỏi nếu không

@@ -35,7 +35,7 @@ def _record(identifier: str, query: str) -> dict[str, str]:
         "agent": "customer",
         "split": "train",
         "data_origin": "cinezo_paraphrase",
-        "generator": "claude",
+        "generator": "llm",
         "generated_at": "2026-12-12",
         "style": "accented",
         "query": query,

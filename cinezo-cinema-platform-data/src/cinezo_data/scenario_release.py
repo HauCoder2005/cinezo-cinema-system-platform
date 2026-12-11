@@ -220,7 +220,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     validate_scenarios(specs, catalogue, settings)
     adapter = ScenarioAdapter(tuple(catalogue.tools), settings)
     samples = tuple(_with_resolution(sample, demo) for spec in specs for sample in adapter.expand(spec))
-    source = settings.scenarios_dir / "freeform/claude_freeform_v1.yaml"
+    source = settings.scenarios_dir / "freeform/llm_freeform_v1.yaml"
     freeform_adapter = FreeformAdapter(catalogue, demo)
     mappings = tuple(freeform_adapter.adapt(row) for row in load_freeform(source))
     freeform = tuple(
@@ -473,7 +473,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     )
     reports = MODULE_ROOT / "reports"
     write_review(specs, assigned, tokens, manifest, reports / "scenario_review.md")
-    write_mapping_report(mappings, reports / "freeform_mapping.md")
+    write_mapping_report(mappings, reports / "llm_freeform_v1_mapping.md")
     write_handwritten_report(legacy_handwritten, reports / "handwritten_review.md")
     (reports / "paraphrase_review.md").write_text("\n".join(para_report) + "\n", encoding="utf-8")
     singletons = singleton_intents(assigned)
