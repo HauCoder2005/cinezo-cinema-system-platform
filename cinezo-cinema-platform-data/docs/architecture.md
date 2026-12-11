@@ -211,7 +211,7 @@ flowchart LR
 | `make lint` | ruff check + ruff format --check + mypy strict cho `src/` |
 | `make test` | pytest |
 | `HF_HUB_OFFLINE=1 make eda` | xử lý xLAM từ Parquet cục bộ, chạy notebook và tạo báo cáo |
-| `HF_HUB_OFFLINE=1 make build-release` | sinh RC2 từ catalogue và các nguồn YAML rồi tạo báo cáo duyệt |
+| `HF_HUB_OFFLINE=1 make build-release` | sinh RC3 từ catalogue và các nguồn YAML rồi tạo báo cáo duyệt |
 
 ### Release kịch bản tiếng Việt
 
@@ -222,7 +222,7 @@ flowchart LR
 `uv run python -m cinezo_data.cli paraphrase --scenario all --dry-run` đọc phân tập của release đã dựng.
 Lệnh `make paraphrase` dành cho lượt do người dùng chủ động chạy. Lệnh nạp OpenAI SDK trong môi trường
 riêng và lấy khóa từ biến môi trường hoặc tệp cấu hình cục bộ. Cache đã duyệt được giữ nguyên.
-Khi có cache mới, đặt `CINEZO_DATA_RELEASE_VERSION` cho bản ứng viên kế tiếp để giữ nguyên RC2.
+Khi có cache mới, đặt `CINEZO_DATA_RELEASE_VERSION` cho bản ứng viên kế tiếp để giữ nguyên RC3.
 
 `uv run python -m cinezo_data.cli handwritten new --agent customer` in mẫu và dữ liệu tra cứu.
 `handwritten import --csv scenarios/handwritten/TEMPLATE.csv` kiểm hợp đồng rồi xuất YAML để duyệt.

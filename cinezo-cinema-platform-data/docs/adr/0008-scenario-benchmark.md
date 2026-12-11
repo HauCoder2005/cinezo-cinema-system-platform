@@ -13,3 +13,7 @@ Tách benchmark theo scenario trước khi chia tập. Mọi ca security vào be
 ## Hợp đồng và phạm vi release
 
 Bản RC1 lưu nguồn `cinezo_scenario`, độ khó, hành vi, intent, trạng thái thứ tự và tool cấm. Thông tin xác thực dùng role backend và branch scope giả lập. Manifest ghi ngày tham chiếu và hash từng JSONL. xLAM chỉ xuất hiện trong provenance của release này.
+
+## Bổ sung RC3
+
+Schema 1.4.0 đưa ngữ cảnh runtime tin cậy và system prompt v1 vào mỗi mẫu Cinezo. Các release JSONL cũ giữ schema gốc. Tool hiển thị là toàn bộ catalogue theo agent; quyền của actor và branch scope tiếp tục áp dụng cho lời gọi tool. Câu hỏi dùng tên hoặc vị trí thực thể. Ground truth lưu ID từ fixture và gồm các bước tra cứu trước những lời gọi dùng ID.

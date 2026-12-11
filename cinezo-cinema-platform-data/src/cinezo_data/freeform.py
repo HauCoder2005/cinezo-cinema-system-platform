@@ -209,7 +209,7 @@ class FreeformAdapter:
                 call("search_cinemas", search=self._index["cinema"][1].name),
                 call("search_showtimes", cinema_id=1, date="2026-12-10"),
             )
-        if id == "ff_c024":
+        if id == "ff_c024" and movie_id is not None:
             return (
                 call("search_movies", title=self._index["movie"][movie_id].title),
                 call("search_cinemas"),

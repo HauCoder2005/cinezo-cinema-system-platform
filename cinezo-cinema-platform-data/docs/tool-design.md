@@ -1,6 +1,6 @@
 # Thiết kế tool catalogue Cinezo
 
-Catalogue version `0.1.0`. Tất cả tool chỉ đọc, tham số là JSON Schema Draft 2020-12. Danh tính người gọi được lấy từ Spring Security trusted context; `branch_id` chỉ là bộ lọc, luôn phải kiểm branch scope phía backend. `exists: false` là route đề xuất, chưa có trong source.
+Catalogue version `0.2.0`. Tất cả tool chỉ đọc, tham số là JSON Schema Draft 2020-12. Danh tính người gọi được lấy từ Spring Security trusted context; `branch_id` chỉ là bộ lọc, luôn phải kiểm branch scope phía backend. `exists: false` là route đề xuất, chưa có trong source.
 
 Cả Cinezo Assistant và Business Copilot **chỉ dành cho người đã đăng nhập**. 9 tool customer có `allowed_roles: [CLIENT]`; website công khai (xem phim, suất chiếu) không đổi, chỉ chat AI yêu cầu đăng nhập. Xem [ADR 0005](adr/0005-tool-authorization.md).
 
