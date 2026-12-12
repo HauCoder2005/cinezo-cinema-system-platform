@@ -1,5 +1,6 @@
 import hashlib
 import json
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -73,8 +74,14 @@ def test_sft_export_excludes_unproven_and_truncates_to_roots(tmp_path: Path) -> 
         encoding="utf-8",
     )
     report = tmp_path / "report.md"
-    manifest = export_sft(source, review, tmp_path / "training", report, tokenizer=_Tokenizer())
-    output = tmp_path / "training" / f"{source.name}-sft-v0"
+    export_date = date(2026, 12, 12)
+    manifest = export_sft(
+        source, review, tmp_path / "training", report, tokenizer=_Tokenizer(), export_date=export_date
+    )
+    output = tmp_path / "training" / "2026-12-12-rc6-first-turn"
+    assert manifest["format"] == "first_turn"
+    assert manifest["format_version"] == "1"
+    assert output.name in report.read_text(encoding="utf-8")
     rows = [json.loads(line) for path in output.glob("*/*.jsonl") for line in path.read_text().splitlines()]
     assert {row["sample_id"] for row in rows} == {"safe.train", "unproven.test", "unproven.benchmark"}
     assert all(not row["unproven_dependency"] for row in rows if row["split"] in {"train", "validation"})
@@ -84,9 +91,14 @@ def test_sft_export_excludes_unproven_and_truncates_to_roots(tmp_path: Path) -> 
     assert manifest["counts"]["customer/train"]["excluded_unproven"] == 1
     assert manifest["counts"]["customer/validation"]["after"] == 0
     assert sum(entry["record_count"] for entry in manifest["files"]) == len(rows)
+    assert len(manifest["files"]) == 8
+    for entry in manifest["files"]:
+        assert hashlib.sha256((output / entry["path"]).read_bytes()).hexdigest() == entry["sha256"]
     assert manifest["max_seq_length_recommended"] % 256 == 0
     with pytest.raises(FileExistsError):
-        export_sft(source, review, tmp_path / "training", report, tokenizer=_Tokenizer())
+        export_sft(
+            source, review, tmp_path / "training", report, tokenizer=_Tokenizer(), export_date=export_date
+        )
 
 
 def test_sft_export_rejects_modified_release(tmp_path: Path) -> None:

@@ -1,4 +1,4 @@
-# Xuất SFT v0 từ RC6
+# Xuất dữ liệu lượt đầu — 2026-12-12-rc6-first-turn
 
 Nguồn `agent-dataset-v0.1.0-rc6`, manifest SHA-256 `ed1b33395b09825f29ed9ae164f1c58821590d29565253290231bb836ae0009b`.
 Tokenizer `Qwen/Qwen3.5-4B`; p100 = 2045 token; đề xuất `max_seq_length = 2304` (p100 + 10%, làm tròn bội 256).

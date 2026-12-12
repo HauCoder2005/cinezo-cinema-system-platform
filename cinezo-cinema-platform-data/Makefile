@@ -59,5 +59,6 @@ paraphrase-static:
 	$(UV) run --no-sync python -m cinezo_data.cli paraphrase --provider static --file scenarios/paraphrases/paraphrases.jsonl
 
 .PHONY: sft-export
+EXPORT_DATE ?=
 sft-export:
-	$(UV) run python -m cinezo_data.sft_export --release '$(RELEASE)'
+	$(UV) run python -m cinezo_data.sft_export --release '$(RELEASE)' $(if $(EXPORT_DATE),--date '$(EXPORT_DATE)')

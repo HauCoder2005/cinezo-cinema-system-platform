@@ -1,4 +1,4 @@
-"""Export a conservative single-turn SFT v0 from an immutable Cinezo release."""
+"""Export first-turn SFT data from an immutable Cinezo release."""
 
 import argparse
 import hashlib
@@ -7,9 +7,11 @@ import math
 import re
 from collections import defaultdict
 from collections.abc import Mapping
+from datetime import date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from cinezo_data.analysis import load_qwen_tokenizer
 from cinezo_data.config import MODULE_ROOT, Settings
@@ -17,6 +19,13 @@ from cinezo_data.config import MODULE_ROOT, Settings
 _SPLITS = ("train", "validation", "test", "benchmark")
 _AGENTS = ("customer", "business")
 _REVIEW_LINE = re.compile(r"- `([a-z0-9._-]+): .+`$")
+
+
+def _export_name(release: str, export_date: date) -> str:
+    match = re.search(r"(?:^|-)(rc\d+)$", release)
+    if match is None:
+        raise ValueError(f"release name must end in an RC number: {release}")
+    return f"{export_date.isoformat()}-{match[1]}-first-turn"
 
 
 def _sha256(path: Path) -> str:
@@ -109,13 +118,16 @@ def export_sft(
     *,
     tokenizer: Any,
     tokenizer_name: str = "Qwen/Qwen3.5-4B",
+    export_date: date | None = None,
 ) -> dict[str, Any]:
     """Export once; refuse to overwrite an existing SFT artifact."""
     rows, source_sha256 = _release_rows(source)
     review_ids = load_review_ids(review_path)
     if unknown := review_ids - {row["sample_id"] for row in rows}:
         raise ValueError(f"dependency review references unknown sample IDs: {sorted(unknown)}")
-    output = training_root / f"{source.name}-sft-v0"
+    output = training_root / _export_name(
+        source.name, export_date or datetime.now(ZoneInfo("Asia/Bangkok")).date()
+    )
     if output.exists():
         raise FileExistsError(output)
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
@@ -178,13 +190,14 @@ def export_sft(
                         stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
                 files.append(
                     {
-                        "path": str(relative),
+                        "path": relative.as_posix(),
                         "sha256": _sha256(path),
                         "record_count": len(grouped[agent, split]),
                     }
                 )
         manifest = {
-            "format_version": "sft-v0",
+            "format": "first_turn",
+            "format_version": "1",
             "source_release": source.name,
             "source_release_manifest_sha256": source_sha256,
             "dependency_review_sha256": _sha256(review_path),
@@ -199,7 +212,7 @@ def export_sft(
         )
         candidate.rename(output)
     lines = [
-        "# Xuất SFT v0 từ RC6",
+        f"# Xuất dữ liệu lượt đầu — {output.name}",
         "",
         f"Nguồn `{source.name}`, manifest SHA-256 `{source_sha256}`.",
         f"Tokenizer `{tokenizer_name}`; p100 = {token_max} token; "
@@ -228,22 +241,32 @@ def export_sft(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Export immutable Cinezo SFT v0 from a local release")
+    parser = argparse.ArgumentParser(
+        description="Export immutable Cinezo first-turn data from a local release"
+    )
     parser.add_argument("--release", required=True)
+    parser.add_argument(
+        "--date", type=date.fromisoformat, default=datetime.now(ZoneInfo("Asia/Bangkok")).date()
+    )
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]+", args.release):
         parser.error("invalid release name")
+    try:
+        output = _export_name(args.release, args.date)
+    except ValueError as exc:
+        parser.error(str(exc))
     settings = Settings()
     loaded = load_qwen_tokenizer(settings.qwen_tokenizer, allow_fallback=False)
     manifest = export_sft(
         settings.releases_dir / args.release,
         MODULE_ROOT / "reports/call_dependency_review.md",
         MODULE_ROOT / "datasets/training",
-        MODULE_ROOT / "reports/sft_v0_export.md",
+        MODULE_ROOT / "reports" / f"{output}-export.md",
         tokenizer=loaded.tokenizer,
         tokenizer_name=settings.qwen_tokenizer,
+        export_date=args.date,
     )
-    print(json.dumps({"output": f"{args.release}-sft-v0", "counts": manifest["counts"]}, ensure_ascii=False))
+    print(json.dumps({"output": output, "counts": manifest["counts"]}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
