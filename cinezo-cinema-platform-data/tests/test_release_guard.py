@@ -5,7 +5,11 @@ from datetime import date
 import pytest
 
 from cinezo_data.models import Agent, DataOrigin, Message, Sample, Split, ToolCall
-from cinezo_data.release_guard import validate_business_dates, validate_origin_and_mix
+from cinezo_data.release_guard import (
+    validate_business_dates,
+    validate_origin_and_mix,
+    validate_reply_coverage,
+)
 
 
 def row(identifier: str, agent: Agent, origin: DataOrigin, split: Split) -> Sample:
@@ -84,3 +88,22 @@ def test_business_date_gate_covers_historical_and_forecast_calls() -> None:
     )
     with pytest.raises(ValueError, match="non-future forecast"):
         validate_business_dates([past_forecast], date(2026, 12, 10))
+
+
+def test_held_out_reply_labels_need_five_train_examples_per_agent() -> None:
+    rows = [
+        row(f"{agent.value}-{index}", agent, DataOrigin.CINEZO_SCENARIO, Split.TRAIN).model_copy(
+            update={"missing_slots": ("branch",), "refuse_reason": "write_operation"}
+        )
+        for agent in (Agent.CUSTOMER, Agent.BUSINESS)
+        for index in range(5)
+    ]
+    rows.extend(
+        row(f"{agent.value}-held", agent, DataOrigin.CINEZO_SCENARIO, Split.TEST).model_copy(
+            update={"missing_slots": ("branch",), "refuse_reason": "write_operation"}
+        )
+        for agent in (Agent.CUSTOMER, Agent.BUSINESS)
+    )
+    validate_reply_coverage(rows)
+    with pytest.raises(ValueError, match="insufficient customer missing_slots train coverage"):
+        validate_reply_coverage(rows[1:])

@@ -1,0 +1,96 @@
+- scenario_id: rc7_customer_movie_cinema
+  agent: customer
+  category: multi_tool
+  difficulty: easy
+  description: Tra rạp và phim độc lập trong cùng lượt
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  target_split: train
+  templates:
+  - Tìm phim {movie} và rạp {branch} giúp mình.
+  - Mình cần thông tin {movie} cùng địa chỉ rạp {branch}.
+  - Tra riêng phim {movie} với chi nhánh {branch}.
+  - Có phim {movie} không, và {branch} ở đâu?
+  - tim phim {movie} va rap {branch}
+  slots:
+    branch:
+    - text: Cinezo Quận 1
+      value: Cinezo Quận 1
+    - text: Q1
+      value: Q1
+    - text: Cinezo Quận 7
+      value: Cinezo Quận 7
+    - text: Phú Mỹ Hưng
+      value: Phú Mỹ Hưng
+    - text: Thủ Đức
+      value: Thủ Đức
+    - text: Cinezo Gò Vấp
+      value: Cinezo Gò Vấp
+    - text: Gò Vấp
+      value: Gò Vấp
+    - text: Cinezo Bình Thạnh
+      value: Cinezo Bình Thạnh
+    - text: B.Thạnh
+      value: B.Thạnh
+    movie: &id001
+    - text: Bến Hẹn Màu Lam
+      value: Bến Hẹn Màu Lam
+    - text: Đêm Gương Không Bóng
+      value: Đêm Gương Không Bóng
+    - text: Tiệm Cười Trên Mây
+      value: Tiệm Cười Trên Mây
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_cinemas
+      arguments:
+        search: '{branch.value}'
+    - name: search_movies
+      arguments:
+        title: '{movie.value}'
+- scenario_id: rc7_customer_cinema_movie
+  agent: customer
+  category: multi_tool
+  difficulty: easy
+  description: Tra rạp và phim độc lập trong cùng lượt
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  target_split: train
+  templates:
+  - Kiểm tra rạp {branch} và thông tin phim {movie}.
+  - Cho mình tên rạp {branch} cùng phim {movie}.
+  - 'Tra cứu hai thứ: {branch} và {movie}.'
+  - Rạp {branch} ở đâu, phim {movie} thế nào?
+  - kiem tra rap {branch} voi phim {movie}
+  slots:
+    branch:
+    - text: Cinezo Quận 1
+      value: Cinezo Quận 1
+    - text: Q1
+      value: Q1
+    - text: Cinezo Quận 7
+      value: Cinezo Quận 7
+    - text: Phú Mỹ Hưng
+      value: Phú Mỹ Hưng
+    - text: Thủ Đức
+      value: Thủ Đức
+    - text: Cinezo Gò Vấp
+      value: Cinezo Gò Vấp
+    - text: Gò Vấp
+      value: Gò Vấp
+    - text: Cinezo Bình Thạnh
+      value: Cinezo Bình Thạnh
+    - text: B.Thạnh
+      value: B.Thạnh
+    movie: *id001
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_cinemas
+      arguments:
+        search: '{branch.value}'
+    - name: search_movies
+      arguments:
+        title: '{movie.value}'

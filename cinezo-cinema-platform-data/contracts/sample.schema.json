@@ -134,6 +134,7 @@
       "required": ["generator", "generated_at", "source_sample_id", "style"],
       "properties": {
         "generator": {"type": "string", "minLength": 1},
+        "prompt_version": {"type": "string", "minLength": 1},
         "generated_at": {"type": "string", "format": "date"},
         "source_sample_id": {"type": "string", "minLength": 1},
         "style": {"type": "string", "minLength": 1}

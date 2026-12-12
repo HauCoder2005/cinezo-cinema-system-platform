@@ -208,6 +208,7 @@ class GenerationProvenance(_Frozen):
     generated_at: date
     source_sample_id: str
     style: str
+    prompt_version: str = "legacy-v1"
 
 
 class Sample(_Frozen):

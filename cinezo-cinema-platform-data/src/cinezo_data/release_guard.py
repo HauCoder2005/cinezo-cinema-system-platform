@@ -32,6 +32,24 @@ def validate_business_dates(rows: Sequence[Sample], reference: date) -> None:
                 raise ValueError(f"non-future forecast: {row.sample_id} {call.name}.horizon_days")
 
 
+def validate_reply_coverage(rows: Sequence[Sample], minimum: int = 5) -> None:
+    """Every held-out slot/reason needs examples in the same agent's train split."""
+
+    def labels(row: Sample, field: str) -> tuple[str, ...]:
+        value = getattr(row, field)
+        return tuple(value or ()) if field == "missing_slots" else (value,) if value else ()
+
+    for agent in (Agent.CUSTOMER, Agent.BUSINESS):
+        train = [row for row in rows if row.agent == agent and row.split == Split.TRAIN]
+        held_out = [row for row in rows if row.agent == agent and row.split != Split.TRAIN]
+        for field in ("missing_slots", "refuse_reason"):
+            required = {label for row in held_out for label in labels(row, field)}
+            counts = Counter(label for row in train for label in labels(row, field))
+            missing = {label: counts[label] for label in sorted(required) if counts[label] < minimum}
+            if missing:
+                raise ValueError(f"insufficient {agent.value} {field} train coverage: {missing}")
+
+
 def validate_origin_and_mix(rows: Sequence[Sample], target: float, tolerance: float) -> None:
     for row in rows:
         if row.data_origin == DataOrigin.CINEZO_PARAPHRASE and row.split != Split.TRAIN:

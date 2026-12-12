@@ -102,6 +102,7 @@ class StaticParaphraseRecord(_Frozen):
     split: Literal["train"]
     data_origin: Literal["cinezo_paraphrase"]
     generator: str = Field(min_length=1)
+    prompt_version: str = Field(default="legacy-v1", min_length=1)
     generated_at: date
     style: str = Field(min_length=1)
     query: str = Field(min_length=1)
@@ -321,6 +322,7 @@ def clone_static_paraphrase(source: Sample, record: StaticParaphraseRecord | Non
             "messages": tuple(messages),
             "provenance": GenerationProvenance(
                 generator=record.generator,
+                prompt_version=record.prompt_version,
                 generated_at=record.generated_at,
                 source_sample_id=record.source_sample_id,
                 style=record.style,

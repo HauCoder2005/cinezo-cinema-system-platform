@@ -81,6 +81,18 @@ def test_static_provider_reads_file_without_network(tmp_path: Path) -> None:
     assert errors == ((2, "invalid_json"),)
 
 
+def test_codex_prompt_version_is_preserved_in_release_provenance() -> None:
+    source = _source()
+    record = _record("para.codex", "Quận 1 ngày 11/12 còn suất 6h tối không?")
+    record.update({"generator": "codex-2026-12-13", "prompt_version": "codex-2026-12-13"})
+    decision = validate_static_records([record], {source.sample_id: source}, (), Settings())[0]
+    assert decision.reason is None
+    clone = clone_static_paraphrase(source, decision.record)
+    assert clone.provenance is not None
+    assert clone.provenance.generator == "codex-2026-12-13"
+    assert clone.provenance.prompt_version == "codex-2026-12-13"
+
+
 def _reasons(source: Sample, *queries: str) -> list[str | None]:
     records = [_record(f"para.{index:03d}", query) for index, query in enumerate(queries, 1)]
     return [
