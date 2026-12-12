@@ -17,7 +17,7 @@ from cinezo_data.business_time import DayPeriod, day_period_matches
 from cinezo_data.config import MODULE_ROOT
 from cinezo_data.models import ToolCall, _Frozen
 
-CATALOG_DIR = MODULE_ROOT / "demo/catalog/v1"
+CATALOG_DIR = MODULE_ROOT / "demo/catalog/v2"
 MIGRATION = (
     "cinezo-cinema-platform-backend/src/main/resources/db/migration/postgresql/V1__baseline_schema.sql"
 )
@@ -138,13 +138,16 @@ TABLES: dict[str, type[Entity]] = {
 
 
 def _manifest(path: Path) -> dict[str, Any]:
+    version = path.name
     return {
-        "version": "catalog-v1",
-        "created_on": "2026-12-11",
+        "version": f"catalog-{version}",
+        "created_on": "2026-12-11" if version == "v1" else "2026-12-12",
         "schema_source": MIGRATION,
         "files": {
-            f"{table}.csv": hashlib.sha256((path / f"{table}.csv").read_bytes()).hexdigest()
-            for table in TABLES
+            file.name: hashlib.sha256(file.read_bytes()).hexdigest()
+            for file in (
+                [path / f"{table}.csv" for table in TABLES] if version == "v1" else sorted(path.glob("*.csv"))
+            )
         },
     }
 
@@ -161,6 +164,7 @@ class DemoCatalog(_Frozen):
     combo: tuple[Combo, ...]
     combo_item: tuple[ComboItem, ...]
     voucher: tuple[Voucher, ...]
+    cinema_alias: tuple[tuple[int, str], ...] = ()
 
     @classmethod
     def load(cls, path: Path = CATALOG_DIR) -> "DemoCatalog":
@@ -184,11 +188,19 @@ class DemoCatalog(_Frozen):
                     )
                     for row in reader
                 ]
+        aliases: tuple[tuple[int, str], ...] = ()
+        if (path / "cinema_alias.csv").is_file():
+            with (path / "cinema_alias.csv").open(encoding="utf-8", newline="") as stream:
+                reader = csv.DictReader(stream)
+                if reader.fieldnames != ["cinema_id", "alias"]:
+                    raise ValueError("unexpected cinema alias columns")
+                aliases = tuple((int(row["cinema_id"]), row["alias"]) for row in reader)
         catalog = cls.model_validate(
             {
                 **rows,
-                "version": "catalog-v1",
+                "version": f"catalog-{path.name}",
                 "sha256": hashlib.sha256(manifest).hexdigest(),
+                "cinema_alias": aliases,
             }
         )
         catalog.validate_rules()
@@ -217,6 +229,11 @@ class DemoCatalog(_Frozen):
             raise ValueError("duplicate seat code in room")
         if len({row.code for row in self.voucher}) != len(self.voucher):
             raise ValueError("duplicate voucher code")
+        if any(cid not in index["cinema"] or not alias.strip() for cid, alias in self.cinema_alias):
+            raise ValueError("invalid cinema alias")
+        normalized = [alias.casefold() for _, alias in self.cinema_alias]
+        if len(normalized) != len(set(normalized)):
+            raise ValueError("duplicate cinema alias")
         capacity = Counter(seat.room_id for seat in self.seat)
         if any(capacity[room.id] != room.total_seats for room in self.room):
             raise ValueError("seat count differs from room capacity")
@@ -278,7 +295,7 @@ class DemoCatalog(_Frozen):
 
 def generate_sql(path: Path = CATALOG_DIR) -> str:
     lines = [
-        "-- Generated from demo/catalog/v1. Run on a dedicated demo database only.",
+        f"-- Generated from demo/catalog/{path.name}. Run on a dedicated demo database only.",
         "BEGIN;",
     ]
     for table in TABLES:
@@ -299,7 +316,9 @@ def write_catalog_artifacts() -> None:
         json.dumps(_manifest(CATALOG_DIR), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     DemoCatalog.load()
-    (MODULE_ROOT / "demo/postgresql/catalog_v1.sql").write_text(generate_sql(), encoding="utf-8")
+    (MODULE_ROOT / f"demo/postgresql/catalog_{CATALOG_DIR.name}.sql").write_text(
+        generate_sql(), encoding="utf-8"
+    )
 
 
 if __name__ == "__main__":

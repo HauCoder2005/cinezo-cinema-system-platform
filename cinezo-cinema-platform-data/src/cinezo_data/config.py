@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     raw_dir: Path = MODULE_ROOT / "datasets" / "raw"
     processed_dir: Path = MODULE_ROOT / "datasets" / "processed"
     releases_dir: Path = MODULE_ROOT / "datasets" / "releases"
+    catalog_version: str = "v2"
 
     # Nguồn xLAM: revision phải được ghim (commit hash) trước khi build release.
     xlam_repo_id: str = "Salesforce/xlam-function-calling-60k"
@@ -39,7 +40,7 @@ class Settings(BaseSettings):
     # Chia tập (tỷ lệ áp dụng SAU khi đã tách benchmark)
     benchmark_fraction: float = Field(default=0.25, gt=0, lt=1)
     freeform_benchmark_fraction: float = Field(default=0.3, gt=0, lt=1)
-    release_version: str = "agent-dataset-v0.1.0-rc5"
+    release_version: str = "agent-dataset-v0.1.0-rc6"
     # Earliest period used by the vetted freeform business fixture (ff_b005).
     report_data_start: date = date(2026, 10, 1)
     paraphrase_model: str = "gpt-4.1-mini"

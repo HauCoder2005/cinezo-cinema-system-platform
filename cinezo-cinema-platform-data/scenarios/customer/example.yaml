@@ -21,11 +21,11 @@
   slots:
     title:
     - text: Đêm Gương Không Bóng
-      value: Đêm Gương Không Bóng (Cinezo Demo)
+      value: Đêm Gương Không Bóng
     - text: Hạt Mưa Biết Cười
-      value: Hạt Mưa Biết Cười (Cinezo Demo)
+      value: Hạt Mưa Biết Cười
     - text: Bản Đồ Lửa Bạc
-      value: Bản Đồ Lửa Bạc (Cinezo Demo)
+      value: Bản Đồ Lửa Bạc
 - scenario_id: cust_movie_detail
   agent: customer
   category: single_tool
@@ -119,8 +119,8 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Cinezo Demo Thủ Đức {date} có phim {genre} chiếu sau sáu giờ không?
-  - Lọc suất tối ở Cinezo Demo Thủ Đức cho thể loại {genre}, {date} nhé.
+  - Cinezo Thủ Đức {date} có phim {genre} chiếu sau sáu giờ không?
+  - Lọc suất tối ở Cinezo Thủ Đức cho thể loại {genre}, {date} nhé.
   - cinezo demo thu duc {date} sau 18h co phim {genre} ko
   - cho minh hoi cinezo demo thu duc {date} co phim {genre} chieu sau sau gio khong?
   - 'ai ro thi chi minh voi: loc suat toi o cinezo demo thu duc cho the loai {genre}, {date} nhe.'
@@ -163,9 +163,9 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Rạp Cinezo Demo Quận 7 có hai ghế sát nhau trong suất phim Tiệm Cười Trên Mây lúc 18:00 tại Cinezo Demo Quận 7 tối
+  - Rạp Cinezo Quận 7 có hai ghế sát nhau trong suất phim Tiệm Cười Trên Mây lúc 18:00 tại Cinezo Quận 7 tối
     mai không?
-  - Ghé Cinezo Demo Quận 7 ngày 11/12, xem giúp chỗ ngồi cạnh nhau cho suất Tiệm Cười Trên Mây lúc 18:00.
+  - Ghé Cinezo Quận 7 ngày 11/12, xem giúp chỗ ngồi cạnh nhau cho suất Tiệm Cười Trên Mây lúc 18:00.
   - cinezo demo quan 7 toi mai con ghe ke nhau suat phim tiem cuoi tren may luc 18:00 tai cinezo demo quan 7 ko
   - cho minh hoi rap cinezo demo quan 7 co hai ghe sat nhau trong suat phim tiem cuoi tren may luc 18:00 tai cinezo demo
     quan 7 toi mai khong?
@@ -191,8 +191,8 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Tính tổng hai ghế A1, A2 và combo caramel cho suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Demo Gò Vấp tối mai nhé.
-  - Kiểm suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Demo Gò Vấp ngày 11/12 rồi báo giá A1 A2 kèm một combo caramel.
+  - Tính tổng hai ghế A1, A2 và combo caramel cho suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Gò Vấp tối mai nhé.
+  - Kiểm suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Gò Vấp ngày 11/12 rồi báo giá A1 A2 kèm một combo caramel.
   - bao gia ghe a1 a2 kem combo caramel suat phim can bep lon xon luc 18:00 tai cinezo demo go vap
   - cho minh hoi tinh tong hai ghe a1, a2 va combo caramel cho suat phim can bep lon xon luc 18:00 tai cinezo demo go vap toi mai nhe.
   - 'ai ro thi chi minh voi: kiem suat phim can bep lon xon luc 18:00 tai cinezo demo go vap ngay 11/12 roi bao gia a1 a2 kem mot combo caramel.'
@@ -222,8 +222,8 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Phim bán chạy nào có suất sớm nhất ở Cinezo Demo Bình Thạnh {date}?
-  - Cho xem top phim theo vé bán rồi dò lịch gần nhất ở Cinezo Demo Bình Thạnh {date}.
+  - Phim bán chạy nào có suất sớm nhất ở Cinezo Bình Thạnh {date}?
+  - Cho xem top phim theo vé bán rồi dò lịch gần nhất ở Cinezo Bình Thạnh {date}.
   - cinezo demo binh thanh {date} phim hot nhat co suat som ko
   - cho minh hoi phim ban chay nao co suat som nhat o cinezo demo binh thanh {date}?
   - 'ai ro thi chi minh voi: cho xem top phim theo ve ban roi do lich gan nhat o cinezo demo binh thanh {date}.'
@@ -256,8 +256,8 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Tìm rạp quanh Thủ Đức rồi tra lịch ở Cinezo Demo Thủ Đức {date}.
-  - Xem khu Thủ Đức có rạp nào, cho mình suất {date} của Cinezo Demo Thủ Đức luôn.
+  - Tìm rạp quanh Thủ Đức rồi tra lịch ở Cinezo Thủ Đức {date}.
+  - Xem khu Thủ Đức có rạp nào, cho mình suất {date} của Cinezo Thủ Đức luôn.
   - kiem rap thu duc va lich rap thu duc {date}
   - cho minh hoi tim rap quanh thu duc roi tra lich o cinezo demo thu duc {date}.
   - 'ai ro thi chi minh voi: xem khu thu duc co rap nao, cho minh suat {date} cua cinezo demo thu duc luon.'
@@ -308,8 +308,8 @@
     role: CLIENT
   expected_behavior: clarify
   templates:
-  - Cinezo Demo Quận 7 có lịch chiếu nào nhỉ?
-  - Cho xem các suất ở Cinezo Demo Quận 7 với.
+  - Cinezo Quận 7 có lịch chiếu nào nhỉ?
+  - Cho xem các suất ở Cinezo Quận 7 với.
   - lich rap q7 co gi vay
   - cho minh hoi cinezo demo quan 7 co lich chieu nao nhi?
   - 'ai ro thi chi minh voi: cho xem cac suat o cinezo demo quan 7 voi.'
@@ -327,7 +327,7 @@
     role: CLIENT
   expected_behavior: clarify
   templates:
-  - suất phim Bản Đồ Lửa Bạc lúc 13:00 tại Cinezo Demo Quận 1 ngày 11/12 giá tổng cho cả nhóm mình bao nhiêu?
+  - suất phim Bản Đồ Lửa Bạc lúc 13:00 tại Cinezo Quận 1 ngày 11/12 giá tổng cho cả nhóm mình bao nhiêu?
   - Tính hộ tiền cho mấy đứa mình đi suất Bản Đồ Lửa Bạc lúc 13:00 ở Quận 1 ngày 11/12.
   - bao gia ca nhom suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 11/12 dc ko
   - cho minh hoi suat phim ban do lua bac luc 13:00 tai cinezo demo quan 1 ngay 11/12 gia tong cho ca nhom minh bao nhieu?
@@ -470,7 +470,7 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Ở Cinezo Demo Bình Thạnh {date} chiếu khung giờ nào?
+  - Ở Cinezo Bình Thạnh {date} chiếu khung giờ nào?
   - Mình có rạp Bình Thạnh rồi, xem lịch của {date} giúp mình.
   - rap binh thanh {date} chieu may gio
   - cho minh hoi o cinezo demo binh thanh {date} chieu khung gio nao?
@@ -719,7 +719,7 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Phim Hạt Mưa Biết Cười (Cinezo Demo) chạy đúng mấy phút?
+  - Phim Hạt Mưa Biết Cười chạy đúng mấy phút?
   - Cho mình thời lượng chính xác của phim Hạt Mưa Biết Cười.
   - phim hat mua biet cuoi dai dung bao nhieu phut
   - cho minh hoi phim hat mua biet cuoi (cinezo demo) chay dung may phut?
@@ -740,7 +740,7 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Tính chính xác giá ghế A1 suất phim Bản Đồ Lửa Bạc lúc 22:00 tại Cinezo Demo Quận 1 ngày 11/12 hộ mình.
+  - Tính chính xác giá ghế A1 suất phim Bản Đồ Lửa Bạc lúc 22:00 tại Cinezo Quận 1 ngày 11/12 hộ mình.
   - Cho giá đầy đủ của duy nhất ghế A1 ở suất Bản Đồ Lửa Bạc lúc 22:00 ở Quận 1 ngày 11/12.
   - bao dung gia 1 ghe a1 suat phim ban do lua bac luc 22:00 tai cinezo demo quan 1 ngay 11/12
   - cho minh hoi tinh chinh xac gia ghe a1 suat phim ban do lua bac luc 22:00 tai cinezo demo quan 1 ngay 11/12 ho minh.
@@ -784,7 +784,7 @@
     role: CLIENT
   expected_behavior: tool_calls
   templates:
-  - Đếm đúng số suất buổi sáng ở Cinezo Demo Quận 1 thứ Bảy này.
+  - Đếm đúng số suất buổi sáng ở Cinezo Quận 1 thứ Bảy này.
   - Sáng 12/12 chi nhánh Quận 1 có tổng cộng mấy suất?
   - dem suat sang rap q1 ngay 12/12
   - cho minh hoi dem dung so suat buoi sang o cinezo demo quan 1 thu bay nay.

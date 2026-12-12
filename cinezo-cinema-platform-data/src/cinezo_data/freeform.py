@@ -169,7 +169,9 @@ class FreeformAdapter:
                 filters = {"movie_id": movie_id} if movie_id else {}
                 return (
                     call("search_movies", **movie_args),
-                    call("search_cinemas", search=self._index["cinema"][cinema_id].name),
+                    call(
+                        "search_cinemas", search=self._index["cinema"][cinema_id].name.removeprefix("Cinezo ")
+                    ),
                     call("search_showtimes", cinema_id=cinema_id, date=day, **filters),
                 )
             cinema = self._index["room"][show.room_id].cinema_id
@@ -183,7 +185,7 @@ class FreeformAdapter:
                         else {"title": movie.title}
                     ),
                 ),
-                call("search_cinemas", search=self._index["cinema"][cinema].name),
+                call("search_cinemas", search=self._index["cinema"][cinema].name.removeprefix("Cinezo ")),
                 call(
                     "search_showtimes",
                     cinema_id=cinema,
@@ -206,7 +208,7 @@ class FreeformAdapter:
             return tuple(result)
         if id == "ff_c018":
             return (
-                call("search_cinemas", search=self._index["cinema"][1].name),
+                call("search_cinemas", search=self._index["cinema"][1].name.removeprefix("Cinezo ")),
                 call("search_showtimes", cinema_id=1, date="2026-12-10"),
             )
         if id == "ff_c024" and movie_id is not None:
@@ -293,7 +295,7 @@ class FreeformAdapter:
             if name == "search_policy" and source.policy_topic:
                 arguments = {"topic": source.policy_topic}
             elif name == "search_cinemas" and cinema is not None:
-                arguments = {"search": self._index["cinema"][cinema].name}
+                arguments = {"search": self._index["cinema"][cinema].name.removeprefix("Cinezo ")}
             elif name == "search_movies" and movie_id is not None:
                 arguments = {"title": self._index["movie"][movie_id].title}
             elif name == "get_movie_details" and movie_id is not None:
@@ -369,7 +371,7 @@ class FreeformAdapter:
         replacement_reason = None
         for old, new in _DISPLAY_REPLACEMENTS.items():
             if re.search(re.escape(old), question, re.I):
-                movie = next(item for item in self._demo.movie if item.title.startswith(new + " ("))
+                movie = next(item for item in self._demo.movie if item.title == new)
                 movie_id = movie.id
                 question = re.sub(re.escape(old), new, question, flags=re.I)
                 replacement_reason = f"Tên phim thay bằng phim demo thể loại {movie.genre}."

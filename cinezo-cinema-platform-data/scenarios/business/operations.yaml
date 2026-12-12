@@ -139,8 +139,8 @@
     role: ADMIN
   expected_behavior: tool_calls
   templates:
-  - Tổng vé và doanh thu của Cinezo Demo Bình Thạnh {span} thế nào?
-  - Xem riêng báo cáo Cinezo Demo Bình Thạnh trong {span}.
+  - Tổng vé và doanh thu của Cinezo Bình Thạnh {span} thế nào?
+  - Xem riêng báo cáo Cinezo Bình Thạnh trong {span}.
   - chi nhanh binh thanh hieu suat sao {span}
   - cho minh hoi tong ve va doanh thu cua cinezo demo binh thanh {span} the nao?
   - 'ai ro thi chi minh voi: xem rieng bao cao cinezo demo binh thanh trong {span}.'
@@ -252,8 +252,8 @@
     role: ADMIN
   expected_behavior: tool_calls
   templates:
-  - So giúp hiệu suất của Cinezo Demo Quận 7 và Cinezo Demo Bình Thạnh {span}.
-  - "{span}, Cinezo Demo Quận 7 hay Cinezo Demo Bình Thạnh bán nhiều vé hơn?"
+  - So giúp hiệu suất của Cinezo Quận 7 và Cinezo Bình Thạnh {span}.
+  - "{span}, Cinezo Quận 7 hay Cinezo Bình Thạnh bán nhiều vé hơn?"
   - doi chieu cinezo demo quan 7 vs cinezo demo binh thanh {span}
   - cho minh hoi so giup hieu suat cua cinezo demo quan 7 va 5 {span}.
   - 'ai ro thi chi minh voi: hom {span} cinezo demo quan 7 hay cinezo demo binh thanh ban nhieu ve hon?'
@@ -556,7 +556,7 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Tính đúng số vé đã bán phim Bến Hẹn Màu Lam (Cinezo Demo) từ đầu tháng tới ngày 10.
+  - Tính đúng số vé đã bán phim Bến Hẹn Màu Lam từ đầu tháng tới ngày 10.
   - Đưa số vé nguyên của phim Bến Hẹn Màu Lam trong mười ngày đầu tháng.
   - so ve dung phim ben hen mau lam dau thang den 10/12
   - cho minh hoi tinh dung so ve da ban phim ben hen mau lam (cinezo demo) tu dau thang toi ngay 10.
@@ -581,7 +581,7 @@
   expected_behavior: tool_calls
   templates:
   - Cho anh tổng tiền chi nhánh Gò Vấp ngày 10/12, đủ tới hàng đồng.
-  - Đọc đúng số thực thu của Cinezo Demo Gò Vấp ngày mười tháng mười hai.
+  - Đọc đúng số thực thu của Cinezo Gò Vấp ngày mười tháng mười hai.
   - so tien dung tung dong rap go vap 10/12
   - cho minh hoi cho anh tong tien chi nhanh go vap ngay 10/12, du toi hang dong.
   - 'ai ro thi chi minh voi: doc dung so thuc thu cua cinezo demo go vap ngay muoi thang muoi hai.'
@@ -776,7 +776,7 @@
     role: ADMIN
   expected_behavior: tool_calls
   templates:
-  - Đo hiệu suất Cinezo Demo Bình Thạnh, xét cả rạp từ ngày 6 tới 10/12.
+  - Đo hiệu suất Cinezo Bình Thạnh, xét cả rạp từ ngày 6 tới 10/12.
   - Chỉ xem kết quả chi nhánh Bình Thạnh từ 6–10/12.
   - hieu suat ca rap binh thanh 6 toi 10/12
   - cho minh hoi do hieu suat cinezo demo binh thanh, xet ca rap tu ngay 6 toi 10/12.

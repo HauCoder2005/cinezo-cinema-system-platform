@@ -13,7 +13,7 @@ def resolve_customer_calls(calls: tuple[ToolCall, ...], demo: DemoCatalog) -> tu
     schedules: set[tuple[int, str]] = set()
 
     def cinema_lookup(cinema_id: int) -> None:
-        name = index["cinema"][cinema_id].name
+        name = index["cinema"][cinema_id].name.removeprefix("Cinezo ")
         normalized = normalize_query(name)
         if cinema_id not in cinemas and not any(
             call.name == "search_cinemas"

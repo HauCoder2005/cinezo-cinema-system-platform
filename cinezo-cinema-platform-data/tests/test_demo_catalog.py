@@ -83,8 +83,20 @@ def test_weekend_coverage(catalog: DemoCatalog) -> None:
 
 
 def test_sql_generation_is_deterministic() -> None:
-    expected = (MODULE_ROOT / "demo/postgresql/catalog_v1.sql").read_text(encoding="utf-8")
+    expected = (MODULE_ROOT / "demo/postgresql/catalog_v2.sql").read_text(encoding="utf-8")
     assert generate_sql() == generate_sql() == expected
+    assert generate_sql(MODULE_ROOT / "demo/catalog/v1") == (
+        MODULE_ROOT / "demo/postgresql/catalog_v1.sql"
+    ).read_text(encoding="utf-8")
+
+
+def test_v2_preserves_ids_and_removes_demo_names(catalog: DemoCatalog) -> None:
+    previous = DemoCatalog.load(MODULE_ROOT / "demo/catalog/v1")
+    for table in TABLES:
+        assert set(catalog.index()[table]) == set(previous.index()[table])
+    assert all("Demo" not in row.name for row in catalog.cinema)
+    assert all("Demo" not in row.title + row.description for row in catalog.movie)
+    assert len(catalog.cinema_alias) == 11
 
 
 def test_all_scenario_calls_use_fixture(catalog: DemoCatalog) -> None:

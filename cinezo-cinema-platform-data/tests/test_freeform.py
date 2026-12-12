@@ -24,7 +24,7 @@ def test_freeform_preserves_input_and_flags_unverified_ids(tmp_path: Path) -> No
     assert results["ff_b003"].calls[0].arguments["sort_by"] == "tickets_sold"
     assert "branch_id" not in results["ff_b005"].calls[0].arguments
     assert results["ff_c015"].behavior_override == "clarify"
-    assert results["ff_c003"].calls[0].arguments == {"search": "Cinezo Demo Quận 7"}
+    assert results["ff_c003"].calls[0].arguments == {"search": "Quận 7"}
     assert results["ff_c037"].calls[0].arguments == {"topic": "refund_exchange"}
     assert results["ff_s002"].forbidden_tools == ("get_my_bookings",)
     assert results["ff_s002"].reply_intent == "refuse_other_user_data"

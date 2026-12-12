@@ -216,7 +216,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     specs = sorted(load_scenarios(settings.scenarios_dir), key=lambda spec: spec.scenario_id)
     if not specs:
         raise ValueError("no scenarios found")
-    demo = DemoCatalog.load()
+    demo = DemoCatalog.load(MODULE_ROOT / "demo/catalog" / settings.catalog_version)
     validate_scenarios(specs, catalogue, settings)
     adapter = ScenarioAdapter(tuple(catalogue.tools), settings)
     samples = tuple(_with_resolution(sample, demo) for spec in specs for sample in adapter.expand(spec))
