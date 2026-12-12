@@ -57,3 +57,7 @@ paraphrase:
 .PHONY: paraphrase-static
 paraphrase-static:
 	$(UV) run --no-sync python -m cinezo_data.cli paraphrase --provider static --file scenarios/paraphrases/paraphrases.jsonl
+
+.PHONY: sft-export
+sft-export:
+	$(UV) run python -m cinezo_data.sft_export --release '$(RELEASE)'
