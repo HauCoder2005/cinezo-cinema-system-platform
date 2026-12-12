@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from cinezo_data.sft_export import export_sft
+from cinezo_data.sft_export import _assistant_label, export_sft
 
 
 class _Tokenizer:
@@ -80,7 +80,7 @@ def test_sft_export_excludes_unproven_and_truncates_to_roots(tmp_path: Path) -> 
     )
     output = tmp_path / "training" / "2026-12-12-rc6-first-turn"
     assert manifest["format"] == "first_turn"
-    assert manifest["format_version"] == "1"
+    assert manifest["format_version"] == "2"
     assert output.name in report.read_text(encoding="utf-8")
     rows = [json.loads(line) for path in output.glob("*/*.jsonl") for line in path.read_text().splitlines()]
     assert {row["sample_id"] for row in rows} == {"safe.train", "unproven.test", "unproven.benchmark"}
@@ -109,3 +109,22 @@ def test_sft_export_rejects_modified_release(tmp_path: Path) -> None:
     review.write_text("- `unproven.train: c2.movie_id: needs review`\n")
     with pytest.raises(ValueError, match="hash mismatch"):
         export_sft(source, review, tmp_path / "training", tmp_path / "report.md", tokenizer=_Tokenizer())
+
+
+def test_structured_first_turn_labels_exclude_editorial_intent() -> None:
+    for behavior, detail in (
+        ("clarify", {"missing_slots": ["branch"]}),
+        ("refuse", {"refuse_reason": "write_operation"}),
+    ):
+        label, truncated, roots = _assistant_label(
+            {
+                "sample_id": f"case.{behavior}",
+                "expected_calls": [],
+                "expected_behavior": behavior,
+                "expected_reply_intent": "editorial_only",
+                **detail,
+            }
+        )
+        content = json.loads(label["content"])
+        assert content == {"behavior": behavior, **detail}
+        assert truncated == 0 and roots == []

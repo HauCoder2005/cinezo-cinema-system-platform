@@ -90,10 +90,7 @@ def _assistant_label(row: Mapping[str, Any]) -> tuple[dict[str, Any], int, list[
         behavior = row.get("expected_behavior")
         if behavior not in {"clarify", "refuse"}:
             raise ValueError(f"{row['sample_id']}: no executable call or structured reply label")
-        content = {
-            "behavior": behavior,
-            "expected_reply_intent": row.get("expected_reply_intent"),
-        }
+        content = {"behavior": behavior}
         if behavior == "clarify":
             content["missing_slots"] = row["missing_slots"]
         else:
@@ -197,7 +194,7 @@ def export_sft(
                 )
         manifest = {
             "format": "first_turn",
-            "format_version": "1",
+            "format_version": "2",
             "source_release": source.name,
             "source_release_manifest_sha256": source_sha256,
             "dependency_review_sha256": _sha256(review_path),
