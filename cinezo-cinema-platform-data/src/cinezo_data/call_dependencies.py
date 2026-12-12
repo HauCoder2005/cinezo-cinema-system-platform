@@ -76,7 +76,9 @@ def annotate_sample(sample: Sample, catalog: DemoCatalog) -> tuple[Sample, tuple
         alternatives.append(annotated)
         review += issues
     # A total order exists only when each call depends on its immediate predecessor.
-    ordered = all(f"c{index}" in call.depends_on for index, call in enumerate(expected[1:], 1))
+    ordered = len(expected) > 1 and all(
+        f"c{index}" in call.depends_on for index, call in enumerate(expected[1:], 1)
+    )
     parallel = len(expected) > 1 and not ordered
     return (
         sample.model_copy(

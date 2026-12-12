@@ -158,7 +158,7 @@
     "expected_reply_intent": { "type": "string", "minLength": 1 },
     "missing_slots": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
     "refuse_reason": { "type": "string", "minLength": 1 },
-    "ordered": { "type": "boolean" },
+    "ordered": { "type": "boolean", "description": "Deprecated, derived from depends_on; true only for a total order." },
     "forbidden_tools": {
       "type": "array",
       "items": { "type": "string" },
@@ -180,6 +180,24 @@
           "maxContains": 1
         }
       }
+    }
+  }, {
+    "if": { "required": ["schema_version"], "properties": { "schema_version": { "const": "1.6.0" } } },
+    "then": {
+      "properties": {
+        "expected_calls": { "items": { "$ref": "#/$defs/tool_call_v16" } },
+        "alternative_calls": { "items": { "items": { "$ref": "#/$defs/tool_call_v16" } } }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["expected_behavior"], "properties": { "expected_behavior": { "const": "clarify" } } },
+          "then": { "required": ["missing_slots"], "properties": { "missing_slots": { "minItems": 1 } } }
+        },
+        {
+          "if": { "required": ["expected_behavior"], "properties": { "expected_behavior": { "const": "refuse" } } },
+          "then": { "required": ["refuse_reason"] }
+        }
+      ]
     }
   }],
   "$defs": {
@@ -261,6 +279,12 @@
           }
         }
       }
+    },
+    "tool_call_v16": {
+      "allOf": [
+        { "$ref": "#/$defs/tool_call" },
+        { "required": ["id", "depends_on"], "properties": { "id": { "type": "string" } } }
+      ]
     },
     "tool_call": {
       "type": "object",
