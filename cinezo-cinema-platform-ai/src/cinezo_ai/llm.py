@@ -1,5 +1,6 @@
 """Protocol ``LLMClient``: đổi Ollama sang transformers/vLLM không sửa evaluator."""
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal, Protocol
 
@@ -13,6 +14,38 @@ class _Frozen(BaseModel):
 class ToolCallRequest(_Frozen):
     name: str
     arguments: dict[str, Any] = Field(default_factory=dict)
+
+
+_QWEN_TOOL_CALL = re.compile(
+    r"<tool_call>\s*<function=([\w.-]+)>\s*(.*?)\s*</function>\s*</tool_call>", re.DOTALL
+)
+_QWEN_PARAMETER = re.compile(r"<parameter=([\w.-]+)>[ \t]*\r?\n(.*?)\r?\n[ \t]*</parameter>", re.DOTALL)
+
+
+def parse_qwen_tool_calls(content: str) -> list[ToolCallRequest]:
+    """Decode Qwen's tool call delimiters, leaving parameter types to the tool schema."""
+    if "<tool_call" not in content and "<function=" not in content:
+        return []
+    start = content.find("<tool_call>")
+    if start < 0 or "<function=" in content[:start]:
+        raise ValueError("invalid Qwen tool call")
+    calls = []
+    remaining = content[start:].strip()
+    while remaining:
+        match = _QWEN_TOOL_CALL.match(remaining)
+        if match is None:
+            raise ValueError("invalid Qwen tool call")
+        parameters = match[2].strip()
+        arguments: dict[str, Any] = {}
+        while parameters:
+            parameter = _QWEN_PARAMETER.match(parameters)
+            if parameter is None or parameter[1] in arguments:
+                raise ValueError(f"invalid parameter in Qwen tool call {match[1]}")
+            arguments[parameter[1]] = parameter[2]
+            parameters = parameters[parameter.end() :].strip()
+        calls.append(ToolCallRequest(name=match[1], arguments=arguments))
+        remaining = remaining[match.end() :].strip()
+    return calls
 
 
 class ChatMessage(_Frozen):

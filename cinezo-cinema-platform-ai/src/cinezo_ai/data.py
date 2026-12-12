@@ -74,7 +74,9 @@ class EvalSample(BaseModel):
 
 
 def ensure_not_benchmark(path: Path, purpose: Purpose) -> None:
-    if purpose == Purpose.TRAINING and ("benchmark" in path.parts or "benchmark" in path.resolve().parts):
+    if purpose == Purpose.TRAINING and {"benchmark", "benchmark.jsonl"}.intersection(
+        (*path.parts, *path.resolve().parts)
+    ):
         raise BenchmarkLeakageError("benchmark data cannot be loaded for training")
 
 
