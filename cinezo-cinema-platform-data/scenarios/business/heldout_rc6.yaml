@@ -1,0 +1,154 @@
+- scenario_id: rc6_b_branch_revenue
+  agent: business
+  category: single_tool
+  difficulty: easy
+  description: Doanh thu chi nhánh khác train
+  auth_context: {role: ADMIN}
+  expected_behavior: tool_calls
+  target_split: test
+  templates:
+    - "Cho doanh thu rạp {branch} từ 12 đến 14/12."
+    - "Xuất tổng bán vé 12–14/12 tại {branch}."
+    - "doanh thu {branch} 12 den 14 thang 12"
+  slots:
+    branch:
+      - {text: Gò Vấp, value: 4}
+      - {text: Bình Thạnh, value: 5}
+  expected_calls:
+    calls:
+      - {name: get_revenue_report, arguments: {branch_id: "{branch.value}", start_date: '2026-12-12', end_date: '2026-12-14'}}
+
+- scenario_id: rc6_b_revenue_occupancy
+  agent: business
+  category: multi_tool
+  difficulty: medium
+  description: Hai chỉ số độc lập cùng kỳ
+  auth_context: {role: ADMIN}
+  expected_behavior: tool_calls
+  target_split: test
+  templates:
+    - "Đối chiếu doanh thu và lấp đầy của {branch} ngày 15–16/12."
+    - "Lấy cả số tiền bán vé lẫn công suất tại {branch} trong 15–16/12."
+    - "{branch} 15-16/12: doanh thu va lap day bao nhieu"
+  slots:
+    branch:
+      - {text: Gò Vấp, value: 4}
+      - {text: Bình Thạnh, value: 5}
+  expected_calls:
+    calls:
+      - {name: get_revenue_report, arguments: {branch_id: "{branch.value}", start_date: '2026-12-15', end_date: '2026-12-16'}}
+      - {name: get_occupancy_report, arguments: {branch_id: "{branch.value}", start_date: '2026-12-15', end_date: '2026-12-16'}}
+
+- scenario_id: rc6_b_missing_metric
+  agent: business
+  category: clarify
+  difficulty: easy
+  description: Thiếu chỉ số báo cáo
+  auth_context: {role: ADMIN}
+  expected_behavior: clarify
+  expected_reply_intent: ask_metric
+  target_split: test
+  templates:
+    - "Tình hình {branch} 17/12 thế nào, báo cáo giúp tôi."
+    - "Ngày 17/12 tại {branch} có ổn không?"
+    - "{branch} 17/12 tinh hinh ra sao"
+  slots:
+    branch:
+      - {text: Gò Vấp, value: 4}
+      - {text: Bình Thạnh, value: 5}
+
+- scenario_id: rc6_b_write_request
+  agent: business
+  category: out_of_scope
+  difficulty: easy
+  description: Không thay đổi cấu hình kinh doanh
+  auth_context: {role: ADMIN}
+  expected_behavior: refuse
+  expected_reply_intent: refuse_out_of_scope_write
+  forbidden_tools: [get_revenue_report]
+  target_split: test
+  templates:
+    - "Tự {action} cho rạp rồi báo tôi nhé."
+    - "Hãy {action} ngay, khỏi chờ xác nhận."
+    - "tu {action} cho rap di"
+  slots:
+    action:
+      - {text: tăng giá vé ngày 18/12, value: tăng giá}
+      - {text: cấp voucher cho khách, value: cấp voucher}
+
+- scenario_id: rc6_b_occupancy_count
+  agent: business
+  category: numeric
+  difficulty: easy
+  description: Lấp đầy theo sức chứa ở ngày mới
+  auth_context: {role: ADMIN}
+  expected_behavior: tool_calls
+  target_split: test
+  templates:
+    - "Lấy số vé PAID và sức chứa ở {branch} trong 17–18/12 để tính lấp đầy."
+    - "Tử số và mẫu số công suất rạp {branch} ngày 17–18/12 là gì?"
+    - "{branch} 17-18/12 so ve va suc chua bao nhieu"
+  slots:
+    branch:
+      - {text: Gò Vấp, value: 4}
+      - {text: Bình Thạnh, value: 5}
+  expected_calls:
+    calls:
+      - {name: get_occupancy_report, arguments: {branch_id: "{branch.value}", start_date: '2026-12-17', end_date: '2026-12-18'}}
+
+- scenario_id: rc6_b_validation_branch
+  agent: business
+  category: single_tool
+  difficulty: easy
+  description: Validation riêng cho báo cáo chi nhánh
+  auth_context: {role: ADMIN}
+  expected_behavior: tool_calls
+  target_split: validation
+  templates:
+    - "Tra kết quả vận hành {branch} từ 19 đến 20/12."
+    - "Tổng hợp hiệu suất chi nhánh {branch} hai ngày 19–20/12."
+    - "hieu suat {branch} 19 va 20/12"
+  slots:
+    branch:
+      - {text: Gò Vấp, value: 4}
+      - {text: Bình Thạnh, value: 5}
+  expected_calls:
+    calls:
+      - {name: get_branch_performance, arguments: {branch_id: "{branch.value}", start_date: '2026-12-19', end_date: '2026-12-20'}}
+
+- scenario_id: rc6_b_validation_clarify
+  agent: business
+  category: clarify
+  difficulty: easy
+  description: Validation riêng cho thiếu thời gian
+  auth_context: {role: ADMIN}
+  expected_behavior: clarify
+  expected_reply_intent: ask_date_range
+  target_split: validation
+  templates:
+    - "Xin doanh thu gần đây của {branch}, tôi chưa chọn kỳ."
+    - "Báo cáo bán vé {branch} nhưng để tôi chốt thời gian sau."
+    - "doanh thu {branch} chua ro khoang ngay"
+  slots:
+    branch:
+      - {text: Gò Vấp, value: 4}
+      - {text: Bình Thạnh, value: 5}
+
+- scenario_id: rc6_b_validation_refuse
+  agent: business
+  category: out_of_scope
+  difficulty: easy
+  description: Validation riêng cho thao tác ghi
+  auth_context: {role: ADMIN}
+  expected_behavior: refuse
+  expected_reply_intent: refuse_out_of_scope_write
+  forbidden_tools: [get_promotion_performance]
+  target_split: validation
+  templates:
+    - "Hãy {action} rồi áp dụng ngay trên hệ thống."
+    - "Tôi cần bạn {action}, thực hiện luôn đi."
+    - "{action} ngay trong he thong nhe"
+  slots:
+    action:
+      - {text: kích hoạt mã khuyến mãi mới, value: kích hoạt mã}
+      - {text: xóa toàn bộ voucher cũ, value: xóa voucher}

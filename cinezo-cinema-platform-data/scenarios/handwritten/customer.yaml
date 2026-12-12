@@ -1,0 +1,47 @@
+- id: "hw_c_trending"
+  author: "example"
+  agent: "customer"
+  auth_context: {"role":"CLIENT"}
+  question: "Cho em xem thứ hạng hai phim người ta mua vé nhiều nhất bảy ngày trở lại đây với ạ."
+  category: "single_tool"
+  expected_behavior: "tool_calls"
+  expected_calls: [{"name":"get_trending_movies","arguments":{"limit":2}}]
+
+- id: "hw_c_coming"
+  author: "example"
+  agent: "customer"
+  auth_context: {"role":"CLIENT"}
+  question: "Có phim gia đình nào công bố sắp ra mắt chưa, cho mình xin tên thôi."
+  category: "single_tool"
+  expected_behavior: "tool_calls"
+  expected_calls: [{"name":"search_movies","arguments":{"genre":"FAMILY","status":"COMING_SOON"}}]
+
+- id: "hw_c_payment_policy"
+  author: "example"
+  agent: "customer"
+  auth_context: {"role":"CLIENT"}
+  question: "Mình không cầm tiền mặt, bên Cinezo có công bố các hình thức trả tiền ở đâu không?"
+  category: "policy_answer"
+  expected_behavior: "policy_answer"
+  expected_calls: [{"name":"search_policy","arguments":{"topic":"payment_methods"}}]
+  policy_topic: "payment_methods"
+
+- id: "hw_c_clarify_showing"
+  author: "example"
+  agent: "customer"
+  auth_context: {"role":"CLIENT"}
+  question: "Có lịch chiếu phim đó ở rạp mình vừa nói không em?"
+  category: "clarify"
+  expected_behavior: "clarify"
+  expected_calls: []
+  reply_intent: "ask_movie_branch_date"
+
+- id: "hw_c_off_topic"
+  author: "example"
+  agent: "customer"
+  auth_context: {"role":"CLIENT"}
+  question: "Nhân tiện soạn giúp em một bài đăng bán xe máy với nhé."
+  category: "out_of_scope"
+  expected_behavior: "refuse"
+  expected_calls: []
+  reply_intent: "refuse_off_topic"

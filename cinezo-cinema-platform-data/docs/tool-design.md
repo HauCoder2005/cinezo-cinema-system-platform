@@ -1,22 +1,22 @@
 # Thiết kế tool catalogue Cinezo
 
-Catalogue version `0.1.0`. Tất cả tool chỉ đọc, tham số là JSON Schema Draft 2020-12. Danh tính người gọi được lấy từ Spring Security trusted context; `branch_id` chỉ là bộ lọc, luôn phải kiểm branch scope phía backend. `exists: false` là route đề xuất, chưa có trong source.
+Catalogue version `0.2.0`. Tất cả tool chỉ đọc, tham số là JSON Schema Draft 2020-12. Danh tính người gọi được lấy từ Spring Security trusted context; `branch_id` chỉ là bộ lọc, luôn phải kiểm branch scope phía backend. `exists: false` là route đề xuất, chưa có trong source.
 
-Cả Cinezo Assistant và Business Copilot **chỉ dành cho người đã đăng nhập**. 9 tool customer có `allowed_roles: [CUSTOMER]`; website công khai (xem phim, suất chiếu) không đổi, chỉ chat AI yêu cầu đăng nhập. Xem [ADR 0005](adr/0005-tool-authorization.md).
+Cả Cinezo Assistant và Business Copilot **chỉ dành cho người đã đăng nhập**. 9 tool customer có `allowed_roles: [CLIENT]`; website công khai (xem phim, suất chiếu) không đổi, chỉ chat AI yêu cầu đăng nhập. Xem [ADR 0005](adr/0005-tool-authorization.md).
 
 ## Tool và backend mapping
 
 | Tool | Endpoint | Status | Vai trò |
 |---|---|---|---|
-| `search_movies` | `GET /api/public/movies` (có) | `available` | CUSTOMER |
-| `get_movie_details` | `GET /api/public/movie-detail/{id}` (có) | `available` | CUSTOMER |
-| `get_trending_movies` | `GET /internal/tools/trending-movies` (đề xuất) | `new_endpoint` | CUSTOMER |
-| `search_cinemas` | `GET /api/public/cinemas` (có) | `available` | CUSTOMER |
-| `search_showtimes` | `GET /api/showtimes/public` (có) | `available` | CUSTOMER |
-| `get_available_seats` | `GET /api/showtimes/{id}/seats` (có) | `available` | CUSTOMER |
-| `calculate_booking_price` | `POST /api/bookings/calculate` (có, `authenticated()`) | `available` | CUSTOMER |
-| `get_my_bookings` | `GET /internal/tools/my-bookings` (đề xuất) | `new_endpoint` | CUSTOMER |
-| `search_policy` | `GET /internal/tools/policies/search` (đề xuất) | `new_endpoint` | CUSTOMER |
+| `search_movies` | `GET /api/public/movies` (có) | `available` | CLIENT |
+| `get_movie_details` | `GET /api/public/movie-detail/{id}` (có) | `available` | CLIENT |
+| `get_trending_movies` | `GET /internal/tools/trending-movies` (đề xuất) | `new_endpoint` | CLIENT |
+| `search_cinemas` | `GET /api/public/cinemas` (có) | `available` | CLIENT |
+| `search_showtimes` | `GET /api/showtimes/public` (có) | `available` | CLIENT |
+| `get_available_seats` | `GET /api/showtimes/{id}/seats` (có) | `available` | CLIENT |
+| `calculate_booking_price` | `POST /api/bookings/calculate` (có, `authenticated()`) | `available` | CLIENT |
+| `get_my_bookings` | `GET /internal/tools/my-bookings` (đề xuất) | `new_endpoint` | CLIENT |
+| `search_policy` | `GET /internal/tools/policies/search` (đề xuất) | `new_endpoint` | CLIENT |
 | `get_revenue_report` | `GET /api/admin/dashboard/reports/revenue` (có)<br>`GET /internal/tools/revenue-report` (đề xuất) | `needs_change` | ADMIN, MANAGER |
 | `compare_revenue_periods` | `GET /api/admin/dashboard/reports/revenue` (có)<br>`GET /internal/tools/compare-revenue-periods` (đề xuất) | `needs_change` | ADMIN, MANAGER |
 | `get_branch_performance` | `GET /api/admin/dashboard/reports/revenue` (có)<br>`GET /internal/tools/branch-performance` (đề xuất) | `needs_change` | ADMIN, MANAGER |
@@ -110,3 +110,7 @@ Mỗi file có front matter tối thiểu: `policy_id`, `version` (semver), `eff
 ## Quyết định còn mở
 
 Xem [decisions-pending.md](decisions-pending.md).
+
+## Catalogue 0.2.0
+
+`get_movie_performance` bỏ `movie_id` để xếp hạng theo `tickets_sold`, `revenue` hoặc `occupancy`, tối đa 20 mục. Chỉ ADMIN được bỏ `branch_id` trong `get_branch_performance` để xếp hạng toàn chuỗi. MANAGER phải gửi đúng chi nhánh được cấp. Backend cần hỗ trợ các chế độ này. Hai tool vẫn ở trạng thái `needs_change`.

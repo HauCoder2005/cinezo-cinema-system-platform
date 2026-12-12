@@ -1,5 +1,6 @@
 """Settings object: mọi đường dẫn, seed, ngưỡng và token budget đọc từ môi trường."""
 
+from datetime import date, datetime
 from pathlib import Path
 
 from pydantic import Field
@@ -23,6 +24,7 @@ class Settings(BaseSettings):
     raw_dir: Path = MODULE_ROOT / "datasets" / "raw"
     processed_dir: Path = MODULE_ROOT / "datasets" / "processed"
     releases_dir: Path = MODULE_ROOT / "datasets" / "releases"
+    catalog_version: str = "v2"
 
     # Nguồn xLAM: revision phải được ghim (commit hash) trước khi build release.
     xlam_repo_id: str = "Salesforce/xlam-function-calling-60k"
@@ -31,9 +33,21 @@ class Settings(BaseSettings):
 
     # Tái lập
     seed: int = 42
+    reference_now: datetime = datetime.fromisoformat("2026-12-10T10:00:00+07:00")
+    max_variants_per_scenario: int = Field(default=30, ge=3)
+    near_duplicate_threshold: float = Field(default=0.9, gt=0, le=1)
 
     # Chia tập (tỷ lệ áp dụng SAU khi đã tách benchmark)
-    benchmark_fraction: float = Field(default=0.1, gt=0, lt=1)
+    benchmark_fraction: float = Field(default=0.25, gt=0, lt=1)
+    freeform_benchmark_fraction: float = Field(default=0.3, gt=0, lt=1)
+    release_version: str = "agent-dataset-v0.1.0-rc6"
+    # Earliest period used by the vetted freeform business fixture (ff_b005).
+    report_data_start: date = date(2026, 10, 1)
+    paraphrase_model: str = "gpt-4.1-mini"
+    paraphrases_per_template: int = Field(default=8, gt=0)
+    train_template_share: float = Field(default=0.25, gt=0, lt=1)
+    train_alternative_category_cap: float = Field(default=0.4, gt=0, le=1)
+    train_mix_tolerance: float = Field(default=0.03, ge=0, lt=1)
     train_ratio: float = Field(default=0.8, gt=0, lt=1)
     validation_ratio: float = Field(default=0.1, gt=0, lt=1)
     test_ratio: float = Field(default=0.1, gt=0, lt=1)
@@ -60,6 +74,13 @@ class Settings(BaseSettings):
         "secret",
         "cvv",
     )
+    sensitive_parameter_allowlist: tuple[str, ...] = (
+        "next_token",
+        "next_page_token",
+        "page_token",
+        "token_id",
+        "token_ids",
+    )
     sensitive_parameter_exact: tuple[str, ...] = ("api_key", "card_number")
 
     # Đường dẫn local hoặc repo ID đã được cache; pipeline không tự gọi mạng.
@@ -67,3 +88,7 @@ class Settings(BaseSettings):
     # Mặc định bắt buộc tokenizer đầy đủ (AutoTokenizer). Chỉ bật khi cache thiếu
     # tokenizer_config.json/tokenizer.json; số token khi đó KHÔNG phải chuẩn phát hành.
     allow_tokenizer_fallback: bool = False
+
+    @property
+    def reference_date(self) -> date:
+        return self.reference_now.date()

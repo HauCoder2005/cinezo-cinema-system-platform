@@ -1,0 +1,8 @@
+repos:
+  - repo: local
+    hooks:
+      - id: cinezo-notebook-strip
+        name: Strip outputs from source notebooks
+        entry: cinezo-cinema-platform-data/.venv/bin/nbstripout
+        language: system
+        files: ^cinezo-cinema-platform-data/notebooks/.*\.ipynb$

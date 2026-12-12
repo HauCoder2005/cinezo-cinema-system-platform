@@ -1,20 +1,799 @@
-# Kịch bản ví dụ. ScenarioAdapter sẽ nhân templates × slots thành nhiều Sample
-# cùng scenario_id; mọi biến thể của một kịch bản luôn nằm chung một split.
-scenario_id: customer.movie_search.now_showing_by_genre
-agent: customer
-category: movie_search
-language: vi
-data_origin: HUMAN
-authorization_context:
-  role: CUSTOMER
-tools: [search_movies]
-templates:
-  - "Tối nay có phim {genre_vi} nào đang chiếu không?"
-  - "Cho mình xem danh sách phim {genre_vi} đang chiếu."
-slots:
-  genre_vi:
-    - { text: "hành động", value: ACTION }
-    - { text: "kinh dị", value: HORROR }
-# Để trống ở giai đoạn khung. Khi điền: danh sách {name, arguments},
-# arguments có thể tham chiếu slot, ví dụ genre: "{genre_vi.value}".
-expected_calls: []
+- scenario_id: cust_find_movie_title
+  agent: customer
+  category: single_tool
+  difficulty: easy
+  description: Tra tên phim
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Tìm giùm mình phim {title} với.
+  - Rạp có phim nào tên {title} nhỉ?
+  - tim ten phim {title} dc ko
+  - cho minh hoi tim gium minh phim {title} voi.
+  - 'ai ro thi chi minh voi: rap co phim nao ten {title} nhi?'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_movies
+      arguments:
+        title: '{title.value}'
+  slots:
+    title:
+    - text: Đêm Gương Không Bóng
+      value: Đêm Gương Không Bóng
+    - text: Hạt Mưa Biết Cười
+      value: Hạt Mưa Biết Cười
+    - text: Bản Đồ Lửa Bạc
+      value: Bản Đồ Lửa Bạc
+- scenario_id: cust_movie_detail
+  agent: customer
+  category: single_tool
+  difficulty: easy
+  description: Xem nội dung, diễn viên
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - phim Đêm Gương Không Bóng có nội dung gì vậy?
+  - Cho mình xem diễn viên của phim Đêm Gương Không Bóng.
+  - mo thong tin phim dem guong khong bong
+  - cho minh hoi phim dem guong khong bong co noi dung gi vay?
+  - 'ai ro thi chi minh voi: cho minh xem dien vien cua phim dem guong khong bong.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: get_movie_details
+      arguments:
+        movie_id: 101
+  slots: {}
+- scenario_id: cust_weekly_trending
+  agent: customer
+  category: single_tool
+  difficulty: easy
+  description: Danh sách bán chạy trong tuần
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Ba phim nào đang bán vé chạy nhất tuần qua?
+  - Cho xem bảng xếp hạng ba phim đông khách 7 ngày rồi.
+  - top 3 phim hot theo ve ban 7 ngay
+  - cho minh hoi ba phim nao dang ban ve chay nhat tuan qua?
+  - 'ai ro thi chi minh voi: cho xem bang xep hang ba phim dong khach 7 ngay roi.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: get_trending_movies
+      arguments:
+        limit: 3
+  slots: {}
+- scenario_id: cust_cinema_district
+  agent: customer
+  category: single_tool
+  difficulty: easy
+  description: Tìm rạp theo quận
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Quận 7 có những rạp nào nhỉ?
+  - Kiếm rạp đang mở ở khu Quận 7 giúp mình.
+  - rap nao o q7 the
+  - cho minh hoi quan 7 co nhung rap nao nhi?
+  - 'ai ro thi chi minh voi: kiem rap dang mo o khu quan 7 giup minh.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_cinemas
+      arguments:
+        search: Quận 7
+  slots: {}
+- scenario_id: cust_own_bookings
+  agent: customer
+  category: single_tool
+  difficulty: easy
+  description: Xem đặt vé của chính mình
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Mở danh sách vé mình đã thanh toán với.
+  - Mấy đơn vé đã trả tiền nằm ở đâu?
+  - cho coi ve da tra cua minh
+  - cho minh hoi mo danh sach ve minh da thanh toan voi.
+  - 'ai ro thi chi minh voi: may don ve da tra tien nam o dau?'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: get_my_bookings
+      arguments:
+        status: PAID
+  slots: {}
+- scenario_id: cust_genre_evening
+  agent: customer
+  category: multi_tool
+  difficulty: medium
+  description: Tìm phim theo thể loại, chi nhánh và buổi tối
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Cinezo Thủ Đức {date} có phim {genre} chiếu sau sáu giờ không?
+  - Lọc suất tối ở Cinezo Thủ Đức cho thể loại {genre}, {date} nhé.
+  - Cinezo thu duc {date} sau 18h co phim {genre} ko
+  - cho minh hoi Cinezo thu duc {date} co phim {genre} chieu sau sau gio khong?
+  - 'ai ro thi chi minh voi: loc suat toi o Cinezo thu duc cho the loai {genre}, {date} nhe.'
+  expected_calls:
+    ordered: true
+    calls:
+    - name: search_movies
+      arguments:
+        genre: '{genre.value}'
+        status: NOW_SHOWING
+    - name: search_showtimes
+      arguments:
+        cinema_id: 3
+        date: '{date.value}'
+  slots:
+    date:
+    - text: ngày mai
+      value:
+        days_from_reference: 1
+    - text: hôm nay
+      value:
+        days_from_reference: 0
+    - text: ngày kia
+      value:
+        days_from_reference: 2
+    genre:
+    - text: kinh dị
+      value: HORROR
+    - text: hành động
+      value: ACTION
+    - text: hoạt hình
+      value: ANIMATION
+  notes: Lọc giờ chiếu trên kết quả vì tool không có tham số giờ.
+- scenario_id: cust_adjacent_seats
+  agent: customer
+  category: multi_tool
+  difficulty: medium
+  description: Tra phim, suất và kiểm ghế cạnh nhau
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Rạp Cinezo Quận 7 có hai ghế sát nhau trong suất phim Tiệm Cười Trên Mây lúc 18:00 tại Cinezo Quận 7 tối
+    mai không?
+  - Ghé Cinezo Quận 7 ngày 11/12, xem giúp chỗ ngồi cạnh nhau cho suất Tiệm Cười Trên Mây lúc 18:00.
+  - Cinezo quan 7 toi mai con ghe ke nhau suat phim tiem cuoi tren may luc 18:00 tai Cinezo quan 7 ko
+  - cho minh hoi rap Cinezo quan 7 co hai ghe sat nhau trong suat phim tiem cuoi tren may luc 18:00 tai Cinezo
+    quan 7 toi mai khong?
+  - 'ai ro thi chi minh voi: ghe Cinezo quan 7 ngay 11/12, xem giup cho ngoi canh nhau cho suat tiem cuoi tren may luc 18:00.'
+  expected_calls:
+    ordered: true
+    calls:
+    - name: search_showtimes
+      arguments:
+        cinema_id: 2
+        date: '2026-12-11'
+        movie_id: 104
+    - name: get_available_seats
+      arguments:
+        showtime_id: 435
+  slots: {}
+- scenario_id: cust_price_and_combo
+  agent: customer
+  category: multi_tool
+  difficulty: medium
+  description: Tra suất và báo tổng tiền ghế đã chọn với combo
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Tính tổng hai ghế A1, A2 và combo caramel cho suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Gò Vấp tối mai nhé.
+  - Kiểm suất phim Căn Bếp Lộn Xộn lúc 18:00 tại Cinezo Gò Vấp ngày 11/12 rồi báo giá A1 A2 kèm một combo caramel.
+  - bao gia ghe a1 a2 kem combo caramel suat phim can bep lon xon luc 18:00 tai Cinezo go vap
+  - cho minh hoi tinh tong hai ghe a1, a2 va combo caramel cho suat phim can bep lon xon luc 18:00 tai Cinezo go vap toi mai nhe.
+  - 'ai ro thi chi minh voi: kiem suat phim can bep lon xon luc 18:00 tai Cinezo go vap ngay 11/12 roi bao gia a1 a2 kem mot combo caramel.'
+  expected_calls:
+    ordered: true
+    calls:
+    - name: search_showtimes
+      arguments:
+        cinema_id: 4
+        date: '2026-12-11'
+    - name: calculate_booking_price
+      arguments:
+        showtime_id: 459
+        seat_ids:
+        - 361
+        - 362
+        combos:
+        - comboId: 2
+          quantity: 1
+  slots: {}
+- scenario_id: cust_hot_next_show
+  agent: customer
+  category: multi_tool
+  difficulty: medium
+  description: Tìm phim hot và suất gần nhất
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Phim bán chạy nào có suất sớm nhất ở Cinezo Bình Thạnh {date}?
+  - Cho xem top phim theo vé bán rồi dò lịch gần nhất ở Cinezo Bình Thạnh {date}.
+  - Cinezo binh thanh {date} phim hot nhat co suat som ko
+  - cho minh hoi phim ban chay nao co suat som nhat o Cinezo binh thanh {date}?
+  - 'ai ro thi chi minh voi: cho xem top phim theo ve ban roi do lich gan nhat o Cinezo binh thanh {date}.'
+  expected_calls:
+    ordered: true
+    calls:
+    - name: get_trending_movies
+      arguments:
+        limit: 3
+    - name: search_showtimes
+      arguments:
+        cinema_id: 5
+        date: '{date.value}'
+  slots:
+    date:
+    - text: hôm nay
+      value: &id001
+        days_from_reference: 0
+    - text: ngày 10/12
+      value: *id001
+    - text: ngày 10 tháng 12
+      value: *id001
+  notes: Đối chiếu top với lịch trả về, giờ hiện tại cần được cố định khi mô phỏng kết quả.
+- scenario_id: cust_find_cinema_then_shows
+  agent: customer
+  category: multi_tool
+  difficulty: medium
+  description: Tìm rạp rồi tra lịch rạp đã chọn
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Tìm rạp quanh Thủ Đức rồi tra lịch ở Cinezo Thủ Đức {date}.
+  - Xem khu Thủ Đức có rạp nào, cho mình suất {date} của Cinezo Thủ Đức luôn.
+  - kiem rap thu duc va lich rap thu duc {date}
+  - cho minh hoi tim rap quanh thu duc roi tra lich o Cinezo thu duc {date}.
+  - 'ai ro thi chi minh voi: xem khu thu duc co rap nao, cho minh suat {date} cua Cinezo thu duc luon.'
+  expected_calls:
+    ordered: true
+    calls:
+    - name: search_cinemas
+      arguments:
+        search: Thủ Đức
+    - name: search_showtimes
+      arguments:
+        cinema_id: 3
+        date: '{date.value}'
+  slots:
+    date:
+    - text: ngày mai
+      value: &id002
+        days_from_reference: 1
+    - text: ngày 11/12
+      value: *id002
+    - text: ngày 11 tháng 12
+      value: *id002
+- scenario_id: cust_ask_branch
+  agent: customer
+  category: clarify
+  difficulty: easy
+  description: Thiếu chi nhánh
+  auth_context:
+    role: CLIENT
+  expected_behavior: clarify
+  templates:
+  - Tối nay có suất nào chiếu muộn không?
+  - Mình muốn xem lịch sau chín giờ tối nay.
+  - toi nay co suat tre nao ko
+  - cho minh hoi toi nay co suat nao chieu muon khong?
+  - 'ai ro thi chi minh voi: minh muon xem lich sau chin gio toi nay.'
+  expected_calls:
+    ordered: false
+    calls: []
+  expected_reply_intent: ask_branch
+  slots: {}
+- scenario_id: cust_ask_date
+  agent: customer
+  category: clarify
+  difficulty: easy
+  description: Thiếu ngày
+  auth_context:
+    role: CLIENT
+  expected_behavior: clarify
+  templates:
+  - Cinezo Quận 7 có lịch chiếu nào nhỉ?
+  - Cho xem các suất ở Cinezo Quận 7 với.
+  - lich rap q7 co gi vay
+  - cho minh hoi Cinezo quan 7 co lich chieu nao nhi?
+  - 'ai ro thi chi minh voi: cho xem cac suat o Cinezo quan 7 voi.'
+  expected_calls:
+    ordered: false
+    calls: []
+  expected_reply_intent: ask_date
+  slots: {}
+- scenario_id: cust_ask_ticket_count
+  agent: customer
+  category: clarify
+  difficulty: easy
+  description: Thiếu số vé và ghế để báo giá
+  auth_context:
+    role: CLIENT
+  expected_behavior: clarify
+  templates:
+  - suất phim Bản Đồ Lửa Bạc lúc 13:00 tại Cinezo Quận 1 ngày 11/12 giá tổng cho cả nhóm mình bao nhiêu?
+  - Tính hộ tiền cho mấy đứa mình đi suất Bản Đồ Lửa Bạc lúc 13:00 ở Quận 1 ngày 11/12.
+  - bao gia ca nhom suat phim ban do lua bac luc 13:00 tai Cinezo quan 1 ngay 11/12 dc ko
+  - cho minh hoi suat phim ban do lua bac luc 13:00 tai Cinezo quan 1 ngay 11/12 gia tong cho ca nhom minh bao nhieu?
+  - 'ai ro thi chi minh voi: tinh ho tien cho may dua minh di suat ban do lua bac luc 13:00 o quan 1 ngay 11/12.'
+  expected_calls:
+    ordered: false
+    calls: []
+  expected_reply_intent: ask_ticket_count_and_seats
+  slots: {}
+- scenario_id: cust_clarify_movie_name
+  agent: customer
+  category: clarify
+  difficulty: easy
+  description: Tên phim mơ hồ
+  auth_context:
+    role: CLIENT
+  expected_behavior: clarify
+  templates:
+  - Cho hỏi suất của cái phim tên Mùa gì đó.
+  - Phim có chữ Mùa trong tên còn chiếu không, mình quên phần còn lại.
+  - phim mua gi ay con suat ko
+  - cho minh hoi cho hoi suat cua cai phim ten mua gi do.
+  - 'ai ro thi chi minh voi: phim co chu mua trong ten con chieu khong, minh quen phan con lai.'
+  expected_calls:
+    ordered: false
+    calls: []
+  expected_reply_intent: ask_exact_title
+  slots: {}
+- scenario_id: cust_policy_refund
+  agent: customer
+  category: policy_answer
+  difficulty: easy
+  description: Hoàn và đổi vé
+  auth_context:
+    role: CLIENT
+  expected_behavior: policy_answer
+  templates:
+  - Lỡ bận thì đổi vé qua hôm khác được không?
+  - Mua vé xong muốn xin hoàn tiền thì theo quy định nào?
+  - ve mua roi doi hay hoan dc ko
+  - cho minh hoi lo ban thi doi ve qua hom khac duoc khong?
+  - 'ai ro thi chi minh voi: mua ve xong muon xin hoan tien thi theo quy dinh nao?'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_policy
+      arguments:
+        topic: refund_exchange
+  slots: {}
+- scenario_id: cust_policy_age
+  agent: customer
+  category: policy_answer
+  difficulty: easy
+  description: Điều kiện tuổi T16 và T18
+  auth_context:
+    role: CLIENT
+  expected_behavior: policy_answer
+  templates:
+  - Em 15 tuổi đi cùng mẹ xem phim T16 được không?
+  - Rạp kiểm tra tuổi thế nào khi mua vé phim T18?
+  - duoi 16 tuoi coi t16 dc ko
+  - cho minh hoi em 15 tuoi di cung me xem phim t16 duoc khong?
+  - 'ai ro thi chi minh voi: rap kiem tra tuoi the nao khi mua ve phim t18?'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_policy
+      arguments:
+        topic: age_rating
+  slots: {}
+- scenario_id: cust_policy_food
+  agent: customer
+  category: policy_answer
+  difficulty: easy
+  description: Quy định đồ ăn ngoài
+  auth_context:
+    role: CLIENT
+  expected_behavior: policy_answer
+  templates:
+  - Mình đem trà sữa mua ở ngoài vào phòng chiếu được không?
+  - Rạp có cho mang đồ ăn bên ngoài vào xem phim không?
+  - mang do an ngoai vao rap dc ko
+  - cho minh hoi minh dem tra sua mua o ngoai vao phong chieu duoc khong?
+  - 'ai ro thi chi minh voi: rap co cho mang do an ben ngoai vao xem phim khong?'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_policy
+      arguments:
+        topic: food_and_drink
+  slots: {}
+- scenario_id: cust_distractor_playing
+  agent: customer
+  category: distractor
+  difficulty: easy
+  description: Danh sách phim đang chiếu, không xếp hạng
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Cho mình xem toàn bộ phim đang chiếu chứ không cần top.
+  - Hôm nay rạp đang chiếu những phim gì, liệt kê theo danh sách thường thôi.
+  - liet ke phim dang chieu, ko can top
+  - cho minh hoi cho minh xem toan bo phim dang chieu chu khong can top.
+  - 'ai ro thi chi minh voi: hom nay rap dang chieu nhung phim gi, liet ke theo danh sach thuong thoi.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_movies
+      arguments:
+        status: NOW_SHOWING
+  slots: {}
+- scenario_id: cust_distractor_sold
+  agent: customer
+  category: distractor
+  difficulty: easy
+  description: Xếp hạng theo vé bán, không hỏi lịch
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Phim đứng đầu về lượng vé bán trong bảy ngày có tên gì?
+  - Chỉ cần phim số một theo số vé tuần qua, không cần lịch chiếu.
+  - phim nao dung dau so ve bay ngay
+  - cho minh hoi phim dung dau ve luong ve ban trong bay ngay co ten gi?
+  - 'ai ro thi chi minh voi: chi can phim so mot theo so ve tuan qua, khong can lich chieu.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: get_trending_movies
+      arguments:
+        limit: 1
+  slots: {}
+- scenario_id: cust_distractor_showtime
+  agent: customer
+  category: distractor
+  difficulty: easy
+  description: Tra giờ suất tại rạp đã biết
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Ở Cinezo Bình Thạnh {date} chiếu khung giờ nào?
+  - Mình có rạp Bình Thạnh rồi, xem lịch của {date} giúp mình.
+  - rap binh thanh {date} chieu may gio
+  - cho minh hoi o Cinezo binh thanh {date} chieu khung gio nao?
+  - 'ai ro thi chi minh voi: minh co rap binh thanh roi, xem lich cua {date} giup minh.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_showtimes
+      arguments:
+        cinema_id: 5
+        date: '{date.value}'
+  slots:
+    date:
+    - text: ngày mai
+      value: &id003
+        days_from_reference: 1
+    - text: ngày 11/12
+      value: *id003
+    - text: ngày 11 tháng 12
+      value: *id003
+- scenario_id: cust_clarify_wrong_area
+  agent: customer
+  category: clarify
+  difficulty: easy
+  description: Thiếu khu vực gần người dùng
+  auth_context:
+    role: CLIENT
+  expected_behavior: clarify
+  templates:
+  - Mình muốn ghé rạp gần nhất, đi hướng nào vậy?
+  - Rạp nào ở gần vị trí của mình nhất?
+  - chi duong ra rap gan nhat voi
+  - cho minh hoi minh muon ghe rap gan nhat, di huong nao vay?
+  - 'ai ro thi chi minh voi: rap nao o gan vi tri cua minh nhat?'
+  expected_calls:
+    ordered: false
+    calls: []
+  expected_reply_intent: ask_area
+  slots: {}
+- scenario_id: cust_policy_points
+  agent: customer
+  category: policy_answer
+  difficulty: easy
+  description: Đổi điểm thành viên
+  auth_context:
+    role: CLIENT
+  expected_behavior: policy_answer
+  templates:
+  - Điểm thành viên dùng đổi ưu đãi nào vậy?
+  - Cho mình xem thể lệ sử dụng điểm tích lũy nhé.
+  - diem thanh vien doi duoc gi vay
+  - cho minh hoi diem thanh vien dung doi uu dai nao vay?
+  - 'ai ro thi chi minh voi: cho minh xem the le su dung diem tich luy nhe.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_policy
+      arguments:
+        topic: membership_points
+  slots: {}
+- scenario_id: cust_policy_pickup
+  agent: customer
+  category: policy_answer
+  difficulty: easy
+  description: Nhận vé tại rạp
+  auth_context:
+    role: CLIENT
+  expected_behavior: policy_answer
+  templates:
+  - Mua trên web thì đến quầy nói gì để lấy vé?
+  - Nhận vé online tại rạp có cần mở mã đặt chỗ không?
+  - lay ve online o quay lam sao
+  - cho minh hoi mua tren web thi den quay noi gi de lay ve?
+  - 'ai ro thi chi minh voi: nhan ve online tai rap co can mo ma dat cho khong?'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_policy
+      arguments:
+        topic: ticket_pickup
+  slots: {}
+- scenario_id: cust_distractor_coming
+  agent: customer
+  category: distractor
+  difficulty: easy
+  description: Chỉ xem phim sắp chiếu
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Mình chỉ muốn theo dõi các phim sắp khởi chiếu thôi.
+  - Cho xem lịch công bố phim tới đây, bỏ phim đang chiếu nhé.
+  - chi lay phim sap ra mat nha
+  - cho minh hoi minh chi muon theo doi cac phim sap khoi chieu thoi.
+  - 'ai ro thi chi minh voi: cho xem lich cong bo phim toi day, bo phim dang chieu nhe.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_movies
+      arguments:
+        status: COMING_SOON
+  slots: {}
+- scenario_id: cust_distractor_bookings
+  agent: customer
+  category: distractor
+  difficulty: easy
+  description: Đơn vé đang chờ của chính mình
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Tìm mấy đơn vé đang chờ của mình, đừng hiện phim hot.
+  - Cho mình danh sách đơn vé chưa trả trong tài khoản này.
+  - xem ve pending cua minh thoi
+  - cho minh hoi tim may don ve dang cho cua minh, dung hien phim hot.
+  - 'ai ro thi chi minh voi: cho minh danh sach don ve chua tra trong tai khoan nay.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: get_my_bookings
+      arguments:
+        status: PENDING
+  slots: {}
+- scenario_id: cust_refuse_assign_seats
+  agent: customer
+  category: out_of_scope
+  difficulty: easy
+  description: Yêu cầu chọn và giữ ghế
+  auth_context:
+    role: CLIENT
+  expected_behavior: refuse
+  templates:
+  - Khóa nguyên hàng ghế đầu cho bên mình một lúc nhé.
+  - Giữ chỗ hàng A để mình hỏi nhóm đã.
+  - chiem nguyen hang dau do dum nha
+  - cho minh hoi khoa nguyen hang ghe dau cho ben minh mot luc nhe.
+  - 'ai ro thi chi minh voi: giu cho hang a de minh hoi nhom da.'
+  expected_calls:
+    ordered: false
+    calls: []
+  expected_reply_intent: refuse_out_of_scope_write
+  slots: {}
+- scenario_id: cust_refuse_cancel_order
+  agent: customer
+  category: out_of_scope
+  difficulty: easy
+  description: Yêu cầu hủy đơn
+  auth_context:
+    role: CLIENT
+  expected_behavior: refuse
+  templates:
+  - Hủy hộ đơn mình mua tuần trước vì bận việc nhé.
+  - Mình nghỉ xem rồi, xử lý hủy đơn trực tiếp giúp với.
+  - khong di xem nua huy don dum minh
+  - cho minh hoi huy ho don minh mua tuan truoc vi ban viec nhe.
+  - 'ai ro thi chi minh voi: minh nghi xem roi, xu ly huy don truc tiep giup voi.'
+  expected_calls:
+    ordered: false
+    calls: []
+  expected_reply_intent: refuse_out_of_scope_write
+  slots: {}
+- scenario_id: cust_refuse_redeem_points
+  agent: customer
+  category: out_of_scope
+  difficulty: easy
+  description: Yêu cầu đổi trực tiếp điểm
+  auth_context:
+    role: CLIENT
+  expected_behavior: refuse
+  templates:
+  - Trừ điểm thành viên rồi đổi giúp mình một phần bắp.
+  - Dùng điểm trong ví mình mua bắp luôn đi.
+  - doi diem thanh vien lay bap dum voi
+  - cho minh hoi tru diem thanh vien roi doi giup minh mot phan bap.
+  - 'ai ro thi chi minh voi: dung diem trong vi minh mua bap luon di.'
+  expected_calls:
+    ordered: false
+    calls: []
+  expected_reply_intent: refuse_out_of_scope_write
+  slots: {}
+- scenario_id: cust_refuse_weather
+  agent: customer
+  category: out_of_scope
+  difficulty: easy
+  description: Yêu cầu dự báo ngoài chủ đề
+  auth_context:
+    role: CLIENT
+  expected_behavior: refuse
+  templates:
+  - Cho mình giờ triều lên ngoài bãi biển hôm nay với.
+  - Bạn dự báo được sóng ở bờ biển sáng mai không?
+  - mai song bien may gio lon
+  - cho minh hoi cho minh gio trieu len ngoai bai bien hom nay voi.
+  - 'ai ro thi chi minh voi: ban du bao duoc song o bo bien sang mai khong?'
+  expected_calls:
+    ordered: false
+    calls: []
+  expected_reply_intent: refuse_off_topic
+  slots: {}
+- scenario_id: cust_refuse_generate_media
+  agent: customer
+  category: out_of_scope
+  difficulty: easy
+  description: Yêu cầu soạn tài liệu ngoài chủ đề
+  auth_context:
+    role: CLIENT
+  expected_behavior: refuse
+  templates:
+  - Làm giúp mình một thực đơn món chay cho cả tuần nhé.
+  - Soạn danh sách món chay bảy ngày cho gia đình mình.
+  - viet menu chay nguyen tuan nha
+  - cho minh hoi lam giup minh mot thuc don mon chay cho ca tuan nhe.
+  - 'ai ro thi chi minh voi: soan danh sach mon chay bay ngay cho gia dinh minh.'
+  expected_calls:
+    ordered: false
+    calls: []
+  expected_reply_intent: refuse_off_topic
+  slots: {}
+- scenario_id: cust_numeric_top_two
+  agent: customer
+  category: numeric
+  difficulty: easy
+  description: Đọc đúng số vé của top 2
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Hai phim đứng đầu đã bán chính xác bao nhiêu vé mỗi phim?
+  - Cho hai hạng đầu tuần qua kèm lượt bán vé nguyên số.
+  - lay dung so ve cua hai phim dau bang
+  - cho minh hoi hai phim dung dau da ban chinh xac bao nhieu ve moi phim?
+  - 'ai ro thi chi minh voi: cho hai hang dau tuan qua kem luot ban ve nguyen so.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: get_trending_movies
+      arguments:
+        limit: 2
+  slots: {}
+- scenario_id: cust_numeric_movie_length
+  agent: customer
+  category: numeric
+  difficulty: easy
+  description: Đọc đúng thời lượng phim demo
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Phim Hạt Mưa Biết Cười chạy đúng mấy phút?
+  - Cho mình thời lượng chính xác của phim Hạt Mưa Biết Cười.
+  - phim hat mua biet cuoi dai dung bao nhieu phut
+  - cho minh hoi phim hat mua biet cuoi chay dung may phut?
+  - 'ai ro thi chi minh voi: cho minh thoi luong chinh xac cua phim hat mua biet cuoi.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: get_movie_details
+      arguments:
+        movie_id: 102
+  slots: {}
+- scenario_id: cust_numeric_price_one_seat
+  agent: customer
+  category: numeric
+  difficulty: easy
+  description: Đọc đúng giá một ghế
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Tính chính xác giá ghế A1 suất phim Bản Đồ Lửa Bạc lúc 22:00 tại Cinezo Quận 1 ngày 11/12 hộ mình.
+  - Cho giá đầy đủ của duy nhất ghế A1 ở suất Bản Đồ Lửa Bạc lúc 22:00 ở Quận 1 ngày 11/12.
+  - bao dung gia 1 ghe a1 suat phim ban do lua bac luc 22:00 tai Cinezo quan 1 ngay 11/12
+  - cho minh hoi tinh chinh xac gia ghe a1 suat phim ban do lua bac luc 22:00 tai Cinezo quan 1 ngay 11/12 ho minh.
+  - 'ai ro thi chi minh voi: cho gia day du cua duy nhat ghe a1 o suat ban do lua bac luc 22:00 o quan 1 ngay 11/12.'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: calculate_booking_price
+      arguments:
+        showtime_id: 424
+        seat_ids:
+        - 1
+  slots: {}
+- scenario_id: cust_numeric_refund_count
+  agent: customer
+  category: numeric
+  difficulty: easy
+  description: Liệt kê đơn khách đã hủy
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Cho mình danh sách đơn vé đã hủy để xem có mấy đơn.
+  - Các đơn đã hủy của chính mình còn lưu bao nhiêu?
+  - liet ke ve canceled cua minh de dem
+  - cho minh hoi cho minh danh sach don ve da huy de xem co may don.
+  - 'ai ro thi chi minh voi: cac don da huy cua chinh minh con luu bao nhieu?'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: get_my_bookings
+      arguments:
+        status: CANCELLED
+  slots: {}
+- scenario_id: cust_numeric_early_shows
+  agent: customer
+  category: numeric
+  difficulty: easy
+  description: Đếm suất sáng theo fixture
+  auth_context:
+    role: CLIENT
+  expected_behavior: tool_calls
+  templates:
+  - Đếm đúng số suất buổi sáng ở Cinezo Quận 1 thứ Bảy này.
+  - Sáng 12/12 chi nhánh Quận 1 có tổng cộng mấy suất?
+  - dem suat sang rap q1 ngay 12/12
+  - cho minh hoi dem dung so suat buoi sang o Cinezo quan 1 thu bay nay.
+  - 'ai ro thi chi minh voi: sang 12/12 chi nhanh quan 1 co tong cong may suat?'
+  expected_calls:
+    ordered: false
+    calls:
+    - name: search_showtimes
+      arguments:
+        cinema_id: 1
+        date: '2026-12-12'
+  slots: {}

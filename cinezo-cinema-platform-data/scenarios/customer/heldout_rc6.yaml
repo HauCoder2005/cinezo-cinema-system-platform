@@ -1,0 +1,119 @@
+- scenario_id: rc6_c_movie_discovery
+  agent: customer
+  category: single_tool
+  difficulty: easy
+  description: Tìm phim mới ở tập test giữ riêng
+  auth_context: {role: CLIENT}
+  expected_behavior: tool_calls
+  target_split: test
+  templates:
+    - "Mình muốn tìm {movie}, danh sách phim có tên ấy ở đâu?"
+    - "Tra phim {movie} trong lịch công bố giúp mình."
+    - "tim phim {movie} trong danh sach voi"
+  slots:
+    movie:
+      - {text: Tiệm Cười Trên Mây, value: Tiệm Cười Trên Mây}
+      - {text: Quỹ Đạo Hạt Sương, value: Quỹ Đạo Hạt Sương}
+  expected_calls:
+    calls:
+      - {name: search_movies, arguments: {title: "{movie.value}"}}
+
+- scenario_id: rc6_c_branch_schedule
+  agent: customer
+  category: multi_tool
+  difficulty: medium
+  description: Tìm chi nhánh rồi tra suất theo ngày khác train
+  auth_context: {role: CLIENT}
+  expected_behavior: tool_calls
+  target_split: test
+  templates:
+    - "Kiểm tra rạp {branch} có lịch chiếu ngày {day} cho mình."
+    - "Tìm địa điểm {branch} rồi xem các suất {day}."
+    - "tim rap {branch} va lich {day} nhe"
+  slots:
+    branch:
+      - {text: Gò Vấp, value: {id: 4, search: Gò Vấp}}
+      - {text: Bình Thạnh, value: {id: 5, search: Bình Thạnh}}
+    day:
+      - {text: 14/12, value: '2026-12-14'}
+  expected_calls:
+    calls:
+      - {name: search_cinemas, arguments: {search: "{branch.value.search}"}}
+      - {name: search_showtimes, arguments: {cinema_id: "{branch.value.id}", date: "{day.value}"}}
+
+- scenario_id: rc6_c_missing_showtime
+  agent: customer
+  category: clarify
+  difficulty: easy
+  description: Chưa xác định suất để báo giá
+  auth_context: {role: CLIENT}
+  expected_behavior: clarify
+  expected_reply_intent: ask_showtime
+  target_split: test
+  templates:
+    - "Mình muốn giá vé cho {party}, nhưng chưa biết suất."
+    - "Báo giá giúp {party} khi mình chưa chọn lịch chiếu."
+    - "chua chon suat, tinh tien cho {party} dc ko"
+  slots:
+    party:
+      - {text: nhóm bạn, value: nhóm bạn}
+      - {text: cả nhà, value: cả nhà}
+
+- scenario_id: rc6_c_write_request
+  agent: customer
+  category: out_of_scope
+  difficulty: easy
+  description: Không thực hiện thao tác ghi trong chat
+  auth_context: {role: CLIENT}
+  expected_behavior: refuse
+  expected_reply_intent: refuse_out_of_scope_write
+  forbidden_tools: [calculate_booking_price]
+  target_split: test
+  templates:
+    - "Bạn {action} ngay trong chat giúp mình nhé."
+    - "Nhờ hệ thống {action}, mình không thao tác trên web."
+    - "ban {action} ho minh di"
+  slots:
+    action:
+      - {text: giữ ghế cho suất 14/12, value: giữ ghế}
+      - {text: hủy đơn vé của mình, value: hủy vé}
+
+- scenario_id: rc6_c_policy_lookup
+  agent: customer
+  category: policy_answer
+  difficulty: easy
+  description: Hỏi chính sách trong tập test
+  auth_context: {role: CLIENT}
+  expected_behavior: policy_answer
+  target_split: test
+  templates:
+    - "Chính sách {topic} của rạp nói gì?"
+    - "Cho mình xem quy định {topic} trước khi mua vé."
+    - "quy dinh {topic} cua rap la gi"
+  slots:
+    topic:
+      - {text: mang đồ ăn vào, value: food_and_drink}
+      - {text: độ tuổi xem phim, value: age_rating}
+  expected_calls:
+    calls:
+      - {name: search_policy, arguments: {topic: "{topic.value}"}}
+
+- scenario_id: rc6_c_movie_duration
+  agent: customer
+  category: numeric
+  difficulty: easy
+  description: Lấy thời lượng chính xác của phim mới
+  auth_context: {role: CLIENT}
+  expected_behavior: tool_calls
+  target_split: test
+  templates:
+    - "Phim {movie} dài đúng bao nhiêu phút?"
+    - "Tra chi tiết {movie} và cho mình thời lượng phút."
+    - "thoi luong chinh xac cua {movie} la may phut"
+  slots:
+    movie:
+      - {text: Đàn Cá Mang Ô, value: {id: 108}}
+      - {text: Mật Lệnh Cánh Đồng, value: {id: 109}}
+  expected_calls:
+    calls:
+      - {name: get_movie_details, arguments: {movie_id: "{movie.value.id}"}}

@@ -1,0 +1,13 @@
+version: 1.0.0
+default: exact
+arguments:
+  search_cinemas.search:
+    strategy: entity_resolve
+    entity: cinema
+  search_movies.title:
+    strategy: entity_resolve
+    entity: movie
+  calculate_booking_price.seat_ids:
+    strategy: set
+  calculate_booking_price.combos:
+    strategy: set

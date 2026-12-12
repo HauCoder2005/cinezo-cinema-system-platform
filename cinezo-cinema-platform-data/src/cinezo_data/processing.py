@@ -63,7 +63,11 @@ def process_xlam(settings: Settings, categorizer: FunctionCategorizer | None = N
     info_rules = (EmptyDefault(), StringifiedDefault())
     mix_rules = (
         MaxCalls(settings.max_calls),
-        SensitiveCredentials(settings.sensitive_parameter_segments, settings.sensitive_parameter_exact),
+        SensitiveCredentials(
+            settings.sensitive_parameter_segments,
+            settings.sensitive_parameter_exact,
+            settings.sensitive_parameter_allowlist,
+        ),
     )
     budget_rule = TokenBudget(settings.max_sample_tokens)
     schema = pa.schema(
@@ -188,7 +192,16 @@ def process_xlam(settings: Settings, categorizer: FunctionCategorizer | None = N
                     counts["error"] += 1
                 payload = {
                     "id": row_id,
-                    "payload": sample.model_dump_json(),
+                    "payload": sample.model_dump_json(
+                        exclude={
+                            "difficulty",
+                            "expected_behavior",
+                            "expected_reply_intent",
+                            "ordered",
+                            "forbidden_tools",
+                            "runtime_context",
+                        }
+                    ),
                     "feature": feature.model_dump_json(),
                     "rules": json.dumps(errors),
                     "category": category,
@@ -206,6 +219,7 @@ def process_xlam(settings: Settings, categorizer: FunctionCategorizer | None = N
                             sample,
                             settings.sensitive_parameter_segments,
                             settings.sensitive_parameter_exact,
+                            settings.sensitive_parameter_allowlist,
                         )
                         sensitive_tool_counts.update({tool for tool, _ in matches})
                         sensitive_parameter_counts.update({parameter for _, parameter in matches})

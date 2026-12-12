@@ -44,6 +44,7 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 110
 target-version = "py312"
+extend-exclude = ["reports/notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]

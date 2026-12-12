@@ -3,7 +3,7 @@ UV ?= uv
 .PHONY: setup lint test evaluate
 
 setup:
-	$(UV) sync --all-groups
+	$(UV) sync --group tokenizer
 
 lint:
 	$(UV) run ruff check .

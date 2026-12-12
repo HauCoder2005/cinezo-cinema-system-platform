@@ -6,6 +6,7 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 .ipynb_checkpoints/
+/reports/token_baseline/*.parquet
 
 # Bí mật
 .env

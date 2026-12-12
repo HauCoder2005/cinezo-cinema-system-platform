@@ -1,0 +1,15 @@
+model: Qwen/Qwen3.5-4B
+dataset_dir: ../../cinezo-cinema-platform-data/datasets/training/2026-12-12-rc6-first-turn
+output_dir: ~/cinezo-models/2026-12-12-qwen35-4b-first-turn-lora
+report: ../reports/2026-12-12-train-run.json
+max_seq_length: 2304
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+learning_rate: 0.0002
+warmup_ratio: 0.03
+epochs: 3
+micro_batch_size: 1
+effective_batch_size: 16
+gradient_checkpointing: true
+seed: 42
