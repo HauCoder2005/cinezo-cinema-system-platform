@@ -1,11 +1,11 @@
 # Cinezo AI
 
-Module huấn luyện một LoRA Qwen3.5-4B dùng chung cho Customer Assistant và Business Copilot. Dữ liệu RC6 dạy model dự đoán lượt đầu tiên gồm lời gọi tool, câu hỏi làm rõ hoặc lời từ chối. Hai model được chấm trên cùng tập test, system prompt và tool schema. Khi hiển thị cho người dùng, `reply_renderer.py` chuyển nhãn JSON clarify/refuse thành câu tiếng Việt.
+Module huấn luyện một LoRA Qwen3.5-4B dùng chung cho Customer Assistant và Business Copilot. Dữ liệu RC7 dạy model dự đoán lượt đầu tiên gồm lời gọi tool, câu hỏi làm rõ hoặc lời từ chối. Hai model được chấm trên cùng tập test, system prompt và tool schema. Khi hiển thị cho người dùng, `reply_renderer.py` chuyển nhãn JSON clarify/refuse thành câu tiếng Việt.
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `configs/2026-12-12-qwen35-4b-first-turn-lora.yaml` | Đường dẫn dữ liệu, output adapter và siêu tham số |
-| `configs/reply_templates.yaml` | Câu tiếng Việt theo intent, slot và lý do từ chối |
+| `configs/2026-12-13-qwen35-4b-first-turn-lora.yaml` | Đường dẫn dữ liệu, output adapter và siêu tham số |
+| `configs/reply_templates.yaml` | Câu tiếng Việt theo tổ hợp slot và lý do từ chối |
 | `src/cinezo_ai/train_sft.py` | Kiểm tra dữ liệu, mask loss và huấn luyện LoRA |
 | `src/cinezo_ai/eval_first_turn.py` | Chấm điểm base và LoRA trên test |
 | `notebooks/2026-12-12-train-kaggle.ipynb` | Quy trình Kaggle/Colab GPU T4 |
@@ -13,7 +13,7 @@ Module huấn luyện một LoRA Qwen3.5-4B dùng chung cho Customer Assistant v
 
 ## Linux x86_64 với GeForce RTX 5050 8 GB
 
-Từ gốc repo, dùng Python 3.12 qua `uv`. Đặt thư mục `2026-12-12-rc6-first-turn` gồm manifest và tám JSONL dưới `cinezo-cinema-platform-data/datasets/training/`, hoặc truyền `--dataset-dir` cho cả bốn lệnh. Cấu hình dùng QLoRA NF4 và micro batch 1 cho RTX 5050. Lock chọn PyTorch `2.10.0+cu128` và bitsandbytes `0.51.0`. Wheel Linux x86_64 CUDA 12.8 hỗ trợ Blackwell `sm_120`. CUDA 13.2 hiển thị bởi `nvidia-smi` là mức driver hỗ trợ. PyTorch trong môi trường này dùng runtime CUDA 12.8. [PyTorch cu128](https://pytorch.org/get-started/previous-versions/), [hỗ trợ RTX 5050](https://discuss.pytorch.org/t/rtx-5050-sm-120-support-timeline-when-in-stable-pytorch/224288), [ma trận bitsandbytes](https://huggingface.co/docs/bitsandbytes/installation).
+Từ gốc repo, dùng Python 3.12 qua `uv`. Đặt thư mục `2026-12-13-rc7-first-turn` gồm manifest và tám JSONL dưới `cinezo-cinema-platform-data/datasets/training/`, hoặc truyền `--dataset-dir` cho cả bốn lệnh. Cấu hình dùng QLoRA NF4 và micro batch 1 cho RTX 5050. Lock chọn PyTorch `2.10.0+cu128` và bitsandbytes `0.51.0`. Wheel Linux x86_64 CUDA 12.8 hỗ trợ Blackwell `sm_120`. CUDA 13.2 hiển thị bởi `nvidia-smi` là mức driver hỗ trợ. PyTorch trong môi trường này dùng runtime CUDA 12.8. [PyTorch cu128](https://pytorch.org/get-started/previous-versions/), [hỗ trợ RTX 5050](https://discuss.pytorch.org/t/rtx-5050-sm-120-support-timeline-when-in-stable-pytorch/224288), [ma trận bitsandbytes](https://huggingface.co/docs/bitsandbytes/installation).
 
 ```bash
 cd cinezo-cinema-platform-ai
@@ -25,10 +25,10 @@ uv run --locked --group train python -c 'import torch; print(torch.cuda.get_devi
 uv run --locked --group train python -m cinezo_ai.train_sft --dry-run
 uv run --locked --group train python -m cinezo_ai.train_sft --precision qlora --smoke
 uv run --locked --group train python -m cinezo_ai.train_sft --precision qlora
-uv run --locked --group train python -m cinezo_ai.eval_first_turn --precision qlora
+uv run --locked --group train python -m cinezo_ai.eval_first_turn --precision qlora --models both --agents all --save-predictions ~/Documents/cinezo-log/2026-12-13-predictions.jsonl
 ```
 
-Smoke dùng 32 mẫu train và 8 mẫu validation dài nhất, lấy đều từ hai agent. Nó chạy 10 bước optimizer, tích lũy 4 micro batch, và ghi VRAM đỉnh vào `reports/2026-12-12-train-run-smoke.json`. Adapter smoke mặc định có hậu tố `-smoke`. Dùng `--max-steps N` để giới hạn một lượt train trên tập đầy đủ. Với lượt chuẩn, adapter lưu tại `~/cinezo-models/2026-12-12-qwen35-4b-first-turn-lora/` và báo cáo sinh tại `reports/2026-12-12-train-run.json` và `reports/2026-12-12-first-turn-eval.md`. Nếu đổi `--output-dir` khi train, truyền cùng đường dẫn qua `--adapter` khi eval.
+Smoke dùng 32 mẫu train và 8 mẫu validation dài nhất, lấy đều từ hai agent. Nó chạy 10 bước optimizer, tích lũy 4 micro batch, và ghi VRAM đỉnh vào `reports/2026-12-13-train-run-smoke.json`. Adapter smoke mặc định có hậu tố `-smoke`. Dùng `--max-steps N` để giới hạn một lượt train trên tập đầy đủ. Với lượt chuẩn, adapter lưu tại `~/cinezo-models/2026-12-13-qwen35-4b-first-turn-lora/` và báo cáo sinh tại `reports/2026-12-13-train-run.json` và `reports/2026-12-13-first-turn-eval.md`. Nếu đổi `--output-dir` khi train, truyền cùng đường dẫn qua `--adapter` khi eval.
 
 ### Fast path tùy chọn
 

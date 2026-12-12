@@ -23,7 +23,7 @@ from cinezo_ai.llm import parse_qwen_tool_calls
 from cinezo_ai.reply_renderer import parse_structured_reply
 
 MODULE_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG = MODULE_ROOT / "configs/2026-12-12-qwen35-4b-first-turn-lora.yaml"
+DEFAULT_CONFIG = MODULE_ROOT / "configs/2026-12-13-qwen35-4b-first-turn-lora.yaml"
 AGENTS = ("customer", "business")
 IGNORE_INDEX = -100
 TURN_END = "<|im_end|>"
@@ -32,7 +32,7 @@ Precision = Literal["auto", "qlora", "bf16"]
 
 class FirstTurnManifest(BaseModel):
     format: Literal["first_turn"]
-    format_version: Literal["1"]
+    format_version: Literal["1", "2"]
     files: tuple[ManifestFile, ...]
 
 

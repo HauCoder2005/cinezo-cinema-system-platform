@@ -5,10 +5,13 @@ import pytest
 from cinezo_ai.eval_first_turn import (
     DATA_ROOT,
     ArgumentMatching,
+    CaseResult,
     Prediction,
+    case_errors,
     evaluate,
     parse_prediction,
     score_prediction,
+    write_predictions,
     write_report,
 )
 from cinezo_ai.llm import ToolCallRequest
@@ -55,20 +58,29 @@ def test_tool_metrics_resolve_entities_and_match_unordered_arguments(matching: A
         "behavior": 1,
         "tool_set": 1,
         "arguments": 1,
+        "partial_progress": 1,
     }
+    partial = score_prediction(expected, Prediction("tool", (alias,)), matching)
+    assert partial == {"behavior": 1, "tool_set": 0, "arguments": 0, "partial_progress": 1}
+    duplicate = Prediction("tool", (alias, alias))
+    assert score_prediction(expected, duplicate, matching)["tool_set"] == 0
     assert not matching.matches("calculate_booking_price", "seat_ids", [9, 2, 2], [9, 2])
     assert not matching.matches("search_cinemas", "search", "Quận 1", "Quận")
     assert matching.matches("search_movies", "title", "Đêm Gương Không Bóng", "dem guong khong bong")
 
 
-def test_clarify_intent_slot_f1_and_report(tmp_path: Path, matching: ArgumentMatching) -> None:
-    expected = (
-        '{"behavior":"clarify","expected_reply_intent":"ask_branch_and_date",'
-        '"missing_slots":["branch","date"]}'
-    )
-    actual = '{"behavior":"clarify","expected_reply_intent":"ask_branch","missing_slots":["branch"]}'
-    refusal = '{"behavior":"refuse","expected_reply_intent":"refuse_no_data","refuse_reason":"no_data"}'
+def test_clarify_slots_refuse_reason_and_prediction_report(
+    tmp_path: Path, matching: ArgumentMatching
+) -> None:
+    expected = '{"behavior":"clarify","missing_slots":["branch","date"]}'
+    actual = '{"behavior":"clarify","missing_slots":["branch"]}'
+    refusal = '{"behavior":"refuse","refuse_reason":"no_data"}'
     assert parse_prediction(refusal, []).behavior == "refuse"
+    assert score_prediction(
+        Prediction("refuse", refuse_reason="no_data"),
+        Prediction("refuse", refuse_reason="write_operation"),
+        matching,
+    ) == {"behavior": 1, "refuse_reason": 0}
     sample = FirstTurnSample(
         sample_id="business.missing_date",
         agent="business",
@@ -79,10 +91,60 @@ def test_clarify_intent_slot_f1_and_report(tmp_path: Path, matching: ArgumentMat
     )
     base = evaluate([sample], lambda _: actual, matching)
     lora = evaluate([sample], lambda _: expected, matching)
-    assert base[0].scores == {"behavior": 1, "intent": 0, "slot_f1": pytest.approx(2 / 3)}
+    assert base[0].scores == {"behavior": 1, "slot_f1": pytest.approx(2 / 3)}
     path = tmp_path / "eval.md"
-    write_report(path, "Qwen/Qwen3.5-4B", tmp_path / "adapter", base, lora)
+    write_report(path, "Qwen/Qwen3.5-4B", tmp_path / "adapter", {"Base": base, "LoRA": lora}, matching)
     report = path.read_text(encoding="utf-8")
     assert "business | unproven_dependency | Base | 1" in report
     assert "business | unproven_dependency | LoRA | 1" in report
     assert "business.missing_date" in report
+    predictions = tmp_path / "predictions.jsonl"
+    write_predictions(predictions, {"Base": base, "LoRA": lora}, matching)
+    import json
+
+    rows = [json.loads(line) for line in predictions.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 2
+    assert rows[0]["raw_output"] == actual
+    assert rows[0]["prediction"]["missing_slots"] == ["branch"]
+    assert rows[0]["label"]["missing_slots"] == ["branch", "date"]
+    assert rows[0]["errors"] == [{"reason": "missing_slot", "parameter": "date"}]
+
+
+def test_parameter_errors_identify_mismatched_and_missing_values(matching: ArgumentMatching) -> None:
+    sample = FirstTurnSample(
+        sample_id="business.argument_case",
+        agent="business",
+        split="test",
+        messages=[{"role": "user", "content": "Doanh thu?"}, {"role": "assistant", "tool_calls": []}],
+        tools=[],
+        unproven_dependency=False,
+    )
+    expected = Prediction(
+        "tool",
+        (
+            ToolCallRequest(
+                name="get_revenue_report",
+                arguments={
+                    "branch_id": 4,
+                    "start_date": "2026-12-01",
+                    "end_date": "2026-12-10",
+                },
+            ),
+        ),
+    )
+    actual = Prediction(
+        "tool",
+        (
+            ToolCallRequest(
+                name="get_revenue_report",
+                arguments={
+                    "branch_id": 5,
+                    "start_date": "2026-12-01",
+                },
+            ),
+        ),
+    )
+    case = CaseResult(sample, expected, actual, score_prediction(expected, actual, matching))
+    errors = case_errors(case, matching)
+    assert {item["reason"] for item in errors} == {"missing_parameter", "value_mismatch"}
+    assert {item["parameter"] for item in errors} == {"branch_id", "end_date"}
