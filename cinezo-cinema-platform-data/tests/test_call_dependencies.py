@@ -27,3 +27,15 @@ def test_catalog_id_flow_and_independent_calls() -> None:
     assert calls[3].depends_on == ("c3",)
     assert calls[4].depends_on == ("c3", "c4")
     assert not review
+
+
+def test_ranking_result_needs_review_before_id_dependent_call() -> None:
+    calls, review = annotate_calls(
+        (
+            ToolCall(name="get_trending_movies", arguments={"limit": 1}),
+            ToolCall(name="get_movie_details", arguments={"movie_id": 101}),
+        ),
+        DemoCatalog.load(),
+    )
+    assert calls[1].depends_on == ()
+    assert "ranking result cannot identify one movie" in review[0]

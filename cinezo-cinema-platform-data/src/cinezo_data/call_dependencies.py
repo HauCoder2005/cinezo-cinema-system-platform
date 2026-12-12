@@ -62,6 +62,14 @@ def annotate_calls(
                 review.append(f"c{position + 1}.{argument}: multiple possible producers {candidates}")
             elif any(previous.name == producer_name for previous in output):
                 review.append(f"c{position + 1}.{argument}: prior {producer_name} cannot be linked")
+            elif argument == "movie_id" and any(
+                previous.name in {"get_trending_movies", "get_movie_performance"} for previous in output
+            ):
+                review.append(f"c{position + 1}.{argument}: ranking result cannot identify one movie")
+            elif argument == "branch_id" and any(
+                previous.name == "get_branch_performance" for previous in output
+            ):
+                review.append(f"c{position + 1}.{argument}: ranking result cannot identify one branch")
         output.append(
             call.model_copy(update={"id": f"c{position + 1}", "depends_on": tuple(sorted(dependency_ids))})
         )
