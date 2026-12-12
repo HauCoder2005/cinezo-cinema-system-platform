@@ -12,6 +12,7 @@ from jsonschema import Draft202012Validator, FormatChecker  # type: ignore[impor
 from cinezo_data.adapters import ScenarioAdapter
 from cinezo_data.analysis import count_qwen_tokens, load_qwen_tokenizer
 from cinezo_data.benchmark_labels import LabelDecision, label_entries, load_slots, write_label_report
+from cinezo_data.call_dependencies import annotate_sample
 from cinezo_data.config import MODULE_ROOT, Settings
 from cinezo_data.demo_catalog import DemoCatalog
 from cinezo_data.freeform import FreeformAdapter, load_freeform, write_mapping_report
@@ -396,6 +397,22 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
         test=with_context(splits.test),
     )
     holdout = holdout.model_copy(update={"benchmark": with_context(holdout.benchmark)})
+    dependency_review: list[str] = []
+
+    def with_dependencies(rows: tuple[Sample, ...]) -> tuple[Sample, ...]:
+        annotated = []
+        for row in rows:
+            sample, issues = annotate_sample(row, demo)
+            annotated.append(sample)
+            dependency_review.extend(f"{row.sample_id}: {issue}" for issue in issues)
+        return tuple(annotated)
+
+    splits = SplitResult(
+        train=with_dependencies(splits.train),
+        validation=with_dependencies(splits.validation),
+        test=with_dependencies(splits.test),
+    )
+    holdout = holdout.model_copy(update={"benchmark": with_dependencies(holdout.benchmark)})
     assigned = (*splits.train, *splits.validation, *splits.test, *holdout.benchmark)
     validate_origin_and_mix(assigned, settings.train_template_share, settings.train_mix_tolerance)
     assert_known_intents(assigned, load_reply_intents(settings.contracts_dir))
@@ -472,6 +489,12 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
         schema=schema,
     )
     reports = MODULE_ROOT / "reports"
+    (reports / "call_dependency_review.md").write_text(
+        "# Lời gọi cần duyệt phụ thuộc\n\n"
+        + "\n".join(f"- `{issue}`" for issue in sorted(set(dependency_review)))
+        + "\n",
+        encoding="utf-8",
+    )
     write_review(specs, assigned, tokens, manifest, reports / "scenario_review.md")
     write_mapping_report(mappings, reports / "llm_freeform_v1_mapping.md")
     write_handwritten_report(legacy_handwritten, reports / "handwritten_review.md")

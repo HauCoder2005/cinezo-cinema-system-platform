@@ -158,6 +158,8 @@ class ToolCatalogue(_Frozen):
 class ToolCall(_Frozen):
     name: str
     arguments: dict[str, Any] = Field(default_factory=dict)
+    id: str | None = None
+    depends_on: tuple[str, ...] = ()
 
 
 def validate_call_scope(call: ToolCall, role: str, cinema_id: int | None) -> None:
@@ -211,7 +213,7 @@ class GenerationProvenance(_Frozen):
 class Sample(_Frozen):
     """Một mẫu function calling chuẩn hóa."""
 
-    schema_version: Literal["1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0"] = SCHEMA_VERSION
+    schema_version: Literal["1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0"] = SCHEMA_VERSION
     sample_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,127}$")
     scenario_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,127}$")
     agent: Agent
