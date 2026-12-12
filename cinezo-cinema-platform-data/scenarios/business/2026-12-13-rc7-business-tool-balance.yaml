@@ -10,28 +10,23 @@
   templates:
   - Cho tôi doanh thu của {branch} ngày 2–3/12.
   - Xin xem doanh thu tại {branch} ngày 2–3/12.
-  - Cần số liệu doanh thu rạp {branch} ngày 2–3/12.
-  - '{branch} ngày 2–3/12 có doanh thu thế nào?'
   - kiem tra doanh thu {branch} ngay 2-3/12 giup toi
   slots:
-    branch: &id001
-    - text: Cinezo Quận 1
+    branch:
+    - &id002
+      text: Cinezo Quận 1
       value: 1
-    - text: Q1
-      value: 1
-    - text: Cinezo Quận 7
+    - &id003
+      text: Cinezo Quận 7
       value: 2
-    - text: Phú Mỹ Hưng
-      value: 2
-    - text: Thủ Đức
+    - &id001
+      text: Thủ Đức
       value: 3
-    - text: Cinezo Gò Vấp
+    - &id004
+      text: Cinezo Gò Vấp
       value: 4
-    - text: Gò Vấp
-      value: 4
-    - text: Cinezo Bình Thạnh
-      value: 5
-    - text: B.Thạnh
+    - &id005
+      text: Cinezo Bình Thạnh
       value: 5
   expected_calls:
     calls:
@@ -52,11 +47,22 @@
   templates:
   - Cho tôi lấp đầy của {branch} ngày 4–5/12.
   - Xin xem lấp đầy tại {branch} ngày 4–5/12.
-  - Cần số liệu lấp đầy rạp {branch} ngày 4–5/12.
-  - '{branch} ngày 4–5/12 có lấp đầy thế nào?'
   - kiem tra lap day {branch} ngay 4-5/12 giup toi
   slots:
-    branch: *id001
+    branch:
+    - &id006
+      text: Q1
+      value: 1
+    - &id007
+      text: Phú Mỹ Hưng
+      value: 2
+    - *id001
+    - &id008
+      text: Gò Vấp
+      value: 4
+    - &id009
+      text: B.Thạnh
+      value: 5
   expected_calls:
     calls:
     - name: get_occupancy_report
@@ -76,11 +82,14 @@
   templates:
   - Cho tôi hiệu suất chi nhánh của {branch} ngày 6–7/12.
   - Xin xem hiệu suất chi nhánh tại {branch} ngày 6–7/12.
-  - Cần số liệu hiệu suất chi nhánh rạp {branch} ngày 6–7/12.
-  - '{branch} ngày 6–7/12 có hiệu suất chi nhánh thế nào?'
   - kiem tra hieu suat chi nhanh {branch} ngay 6-7/12 giup toi
   slots:
-    branch: *id001
+    branch:
+    - *id002
+    - *id003
+    - *id001
+    - *id004
+    - *id005
   expected_calls:
     calls:
     - name: get_branch_performance
@@ -100,11 +109,14 @@
   templates:
   - Cho tôi doanh thu phim Bến Hẹn Màu Lam của {branch} ngày 8–9/12.
   - Xin xem doanh thu phim Bến Hẹn Màu Lam tại {branch} ngày 8–9/12.
-  - Cần số liệu doanh thu phim Bến Hẹn Màu Lam rạp {branch} ngày 8–9/12.
-  - '{branch} ngày 8–9/12 có doanh thu phim Bến Hẹn Màu Lam thế nào?'
   - kiem tra doanh thu phim Ben Hen Mau Lam {branch} ngay 8-9/12 giup toi
   slots:
-    branch: *id001
+    branch:
+    - *id006
+    - *id007
+    - *id001
+    - *id008
+    - *id009
   expected_calls:
     calls:
     - name: get_movie_performance
@@ -125,11 +137,14 @@
   templates:
   - Cho tôi hiệu quả khuyến mãi của {branch} từ 1 đến 10/12.
   - Xin xem hiệu quả khuyến mãi tại {branch} từ 1 đến 10/12.
-  - Cần số liệu hiệu quả khuyến mãi rạp {branch} từ 1 đến 10/12.
-  - '{branch} từ 1 đến 10/12 có hiệu quả khuyến mãi thế nào?'
   - kiem tra hieu qua khuyen mai {branch} tu 1 den 10/12 giup toi
   slots:
-    branch: *id001
+    branch:
+    - *id002
+    - *id003
+    - *id001
+    - *id004
+    - *id005
   expected_calls:
     calls:
     - name: get_promotion_performance
@@ -149,11 +164,14 @@
   templates:
   - So doanh thu {branch} ngày 2–3/12 với 4–5/12.
   - Đối chiếu hai kỳ 2–3/12 và 4–5/12 tại {branch}.
-  - Rạp {branch} bán vé kỳ 2–3/12 khác 4–5/12 ra sao?
-  - Cho chênh lệch doanh thu {branch} giữa 2–3/12 và 4–5/12.
   - so doanh thu {branch} 2-3/12 voi 4-5/12
   slots:
-    branch: *id001
+    branch:
+    - *id006
+    - *id007
+    - *id001
+    - *id008
+    - *id009
   expected_calls:
     calls:
     - name: compare_revenue_periods
@@ -175,11 +193,14 @@
   templates:
   - Lấy doanh thu lẫn lấp đầy {branch} ngày 4–5/12.
   - Cho cả tiền vé và tỷ lệ kín ghế {branch} 4–5/12.
-  - Đối chiếu số thu và công suất {branch} ngày 4–5/12.
-  - Tôi cần hai báo cáo doanh thu, lấp đầy rạp {branch} 4–5/12.
   - doanh thu va lap day {branch} 4-5/12
   slots:
-    branch: *id001
+    branch:
+    - *id002
+    - *id003
+    - *id001
+    - *id004
+    - *id005
   expected_calls:
     calls:
     - name: get_revenue_report
@@ -204,12 +225,15 @@
   target_split: train
   templates:
   - Dự báo doanh thu 7 ngày tới của {branch}.
-  - Ước tính tiền vé {branch} trong tuần tới.
   - Cho dự phóng doanh thu rạp {branch} 7 ngày tới.
-  - Thử forecast doanh thu {branch} cho 7 ngày kế tiếp.
   - du bao doanh thu {branch} 7 ngay toi
   slots:
-    branch: *id001
+    branch:
+    - *id006
+    - *id007
+    - *id001
+    - *id008
+    - *id009
   expected_calls:
     calls:
     - name: forecast_revenue
@@ -229,11 +253,14 @@
   templates:
   - Dự đoán lấp đầy {branch} ngày mai 11/12.
   - Ước tính công suất rạp {branch} ngày 11/12.
-  - Cho tỷ lệ kín ghế dự kiến {branch} ngày mai.
-  - Predict occupancy {branch} vào 11/12.
   - du doan lap day {branch} 11/12
   slots:
-    branch: *id001
+    branch:
+    - *id002
+    - *id003
+    - *id001
+    - *id004
+    - *id005
   expected_calls:
     calls:
     - name: predict_occupancy

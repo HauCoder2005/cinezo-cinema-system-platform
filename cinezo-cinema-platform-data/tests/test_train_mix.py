@@ -2,7 +2,7 @@ from collections import Counter
 
 from cinezo_data.config import Settings
 from cinezo_data.models import Agent, DataOrigin, Message, Sample, Split
-from cinezo_data.train_mix import mix_train
+from cinezo_data.train_mix import _cap_business_candidates, mix_train
 
 
 def row(index: int, origin: DataOrigin, category: str) -> Sample:
@@ -41,3 +41,21 @@ def test_train_mix_does_not_duplicate_when_alternative_pool_is_empty() -> None:
     assert result.rows == templates
     assert result.template_share == {"customer": 1.0}
     assert result.warnings
+
+
+def test_business_train_scenario_is_capped_at_sixty() -> None:
+    templates = [
+        row(i, DataOrigin.CINEZO_SCENARIO, "single_tool").model_copy(
+            update={"agent": Agent.BUSINESS, "scenario_id": "admin_report"}
+        )
+        for i in range(15)
+    ]
+    alternatives = [
+        row(i, DataOrigin.CINEZO_PARAPHRASE, "single_tool").model_copy(
+            update={"agent": Agent.BUSINESS, "scenario_id": "admin_report"}
+        )
+        for i in range(15, 115)
+    ]
+    selected = _cap_business_candidates(templates, alternatives, 42)
+    assert len(templates) + len(selected) == 60
+    assert selected == _cap_business_candidates(templates, tuple(reversed(alternatives)), 42)

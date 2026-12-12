@@ -44,6 +44,7 @@ from cinezo_data.quality import NoEntityIdInQuery, TokenBudget, assert_suffix_di
 from cinezo_data.release import ReleaseManifest, SourceInfo, build_release
 from cinezo_data.release_guard import (
     validate_business_dates,
+    validate_business_train_cap,
     validate_origin_and_mix,
     validate_reply_coverage,
 )
@@ -459,6 +460,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     assigned = (*splits.train, *splits.validation, *splits.test, *holdout.benchmark)
     validate_business_dates(assigned, settings.reference_date)
     validate_origin_and_mix(assigned, settings.train_template_share, settings.train_mix_tolerance)
+    validate_business_train_cap(assigned)
     validate_reply_coverage(assigned)
     assert_known_intents(assigned, load_reply_intents(settings.contracts_dir))
     assert_suffix_diversity(assigned)

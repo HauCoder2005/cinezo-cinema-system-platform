@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from datetime import date
 
 from cinezo_data.models import Agent, DataOrigin, Sample, Split
+from cinezo_data.train_mix import BUSINESS_SCENARIO_CAP
 
 HISTORICAL_TOOLS = frozenset(
     {
@@ -48,6 +49,14 @@ def validate_reply_coverage(rows: Sequence[Sample], minimum: int = 5) -> None:
             missing = {label: counts[label] for label in sorted(required) if counts[label] < minimum}
             if missing:
                 raise ValueError(f"insufficient {agent.value} {field} train coverage: {missing}")
+
+
+def validate_business_train_cap(rows: Sequence[Sample]) -> None:
+    counts = Counter(
+        row.scenario_id for row in rows if row.agent == Agent.BUSINESS and row.split == Split.TRAIN
+    )
+    if oversized := {name: count for name, count in counts.items() if count > BUSINESS_SCENARIO_CAP}:
+        raise ValueError(f"business train scenario exceeds {BUSINESS_SCENARIO_CAP}: {oversized}")
 
 
 def validate_origin_and_mix(rows: Sequence[Sample], target: float, tolerance: float) -> None:
