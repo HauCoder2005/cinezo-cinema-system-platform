@@ -191,7 +191,9 @@ def encode_sample(sample: FirstTurnSample, tokenizer: Any, max_seq_length: int) 
     return {"input_ids": ids, "attention_mask": [1] * len(ids), "labels": labels}
 
 
-def prepare_data(config: TrainConfig, tokenizer: Any) -> dict[str, list[dict[str, list[int]]]]:
+def prepare_data(
+    config: TrainConfig, tokenizer: Any, *, smoke: bool = False
+) -> dict[str, list[dict[str, list[int]]]]:
     outputs: dict[str, list[dict[str, list[int]]]] = {"train": [], "validation": []}
     seen: set[str] = set()
     longest = (0, "")
@@ -200,16 +202,23 @@ def prepare_data(config: TrainConfig, tokenizer: Any) -> dict[str, list[dict[str
             samples = load_first_turn(config.dataset_dir, agent, split, Purpose.TRAINING)
             if not samples:
                 raise ValueError(f"empty training input: {agent}/{split}")
-            loss_tokens = 0
+            encoded = []
             for sample in samples:
                 if sample.sample_id in seen or sample.unproven_dependency:
                     raise ValueError(f"duplicate or unproven training sample: {sample.sample_id}")
                 seen.add(sample.sample_id)
                 row = encode_sample(sample, tokenizer, config.max_seq_length)
-                loss_tokens += sum(token != IGNORE_INDEX for token in row["labels"])
                 longest = max(longest, (len(row["input_ids"]), sample.sample_id))
-                rows.append(row)
-            print(f"{agent}/{split}: {len(samples)} samples, {loss_tokens} loss tokens")
+                encoded.append(row)
+            if smoke:
+                count = 16 if split == "train" else 4
+                if len(encoded) < count:
+                    raise ValueError(f"smoke mode needs {count} samples for {agent}/{split}")
+                encoded.sort(key=lambda row: len(row["input_ids"]), reverse=True)
+                encoded = encoded[:count]
+            loss_tokens = sum(token != IGNORE_INDEX for row in encoded for token in row["labels"])
+            rows.extend(encoded)
+            print(f"{agent}/{split}: {len(encoded)} samples, {loss_tokens} loss tokens")
     print(f"Longest: {longest[0]} tokens ({longest[1]})")
     return outputs
 
@@ -222,6 +231,8 @@ def load_text_model(model_id: str, precision: Precision) -> tuple[Any, dict[str,
         raise RuntimeError("A CUDA GPU is required for weights. Use --dry-run on a CPU.")
     device = torch.cuda.current_device()
     gpu = torch.cuda.get_device_properties(device)
+    check_cuda_architecture(torch.cuda.get_device_capability(device), torch.cuda.get_arch_list())
+    torch.cuda.reset_peak_memory_stats(device)
     quantized = precision == "qlora" or (precision == "auto" and gpu.total_memory < 16 * 1024**3)
     supports_bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
     if not quantized and not supports_bf16:
@@ -252,14 +263,113 @@ def load_text_model(model_id: str, precision: Precision) -> tuple[Any, dict[str,
         "cuda": torch.version.cuda,
         "precision": "qlora" if quantized else "bf16",
         "compute_dtype": str(dtype),
+        "allocated_after_load_bytes": torch.cuda.memory_allocated(device),
     }
 
 
+def check_cuda_architecture(capability: tuple[int, int], architectures: list[str]) -> None:
+    architecture = f"sm_{capability[0]}{capability[1]}"
+    if architecture not in architectures:
+        available = ", ".join(architectures) or "(none)"
+        raise RuntimeError(
+            f"The PyTorch CUDA wheel does not include {architecture}. "
+            f"Compiled architectures: {available}. For RTX 5050, install the locked cu128 train group."
+        )
+
+
+def supervised_causal_loss(model: Any, inputs: dict[str, Any], num_items_in_batch: Any = None) -> Any:
+    from torch.nn.functional import cross_entropy
+
+    causal_lm = model.get_base_model()
+    # PeftModel has already installed its active LoRA layers in this backbone.
+    states = causal_lm.model(
+        input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"], use_cache=False
+    ).last_hidden_state
+    targets = inputs["labels"][..., 1:]
+    supervised = targets.ne(IGNORE_INDEX)
+    logits = causal_lm.lm_head(states[..., :-1, :][supervised])
+    if num_items_in_batch is None:
+        return cross_entropy(logits.float(), targets[supervised])
+    return cross_entropy(logits.float(), targets[supervised], reduction="sum") / num_items_in_batch
+
+
+def supervised_trainer_class() -> Any:
+    from transformers import Trainer
+
+    class SupervisedTrainer(Trainer):  # type: ignore[misc]
+        def __init__(self, **kwargs: Any) -> None:
+            super().__init__(**kwargs)
+            # Preserve the Trainer's token weighting across accumulation micro-batches.
+            self.model_accepts_loss_kwargs = True
+
+        def compute_loss(
+            self,
+            model: Any,
+            inputs: dict[str, Any],
+            return_outputs: bool = False,
+            num_items_in_batch: Any = None,
+        ) -> Any:
+            with self.accelerator.autocast():
+                loss = supervised_causal_loss(model, inputs, num_items_in_batch)
+            return (loss, {"loss": loss}) if return_outputs else loss
+
+    return SupervisedTrainer
+
+
+def training_arguments(
+    config: TrainConfig,
+    accumulation: int,
+    compute_dtype: str | None,
+    *,
+    max_steps: int,
+    smoke: bool,
+) -> Any:
+    from transformers import TrainingArguments
+
+    interval = "steps" if max_steps > 0 else "epoch"
+    return TrainingArguments(
+        output_dir=str(config.output_dir),
+        per_device_train_batch_size=config.micro_batch_size,
+        per_device_eval_batch_size=1,
+        gradient_accumulation_steps=4 if smoke else accumulation,
+        max_steps=max_steps,
+        num_train_epochs=config.epochs,
+        learning_rate=config.learning_rate,
+        lr_scheduler_type="cosine",
+        warmup_steps=config.warmup_ratio,
+        activation_checkpointing=config.gradient_checkpointing,
+        activation_checkpointing_kwargs={"use_reentrant": False},
+        seed=config.seed,
+        data_seed=config.seed,
+        logging_strategy="steps" if smoke else "epoch",
+        logging_steps=1 if smoke else 500,
+        eval_strategy=interval,
+        eval_steps=max_steps if max_steps > 0 else None,
+        save_strategy="best",
+        save_total_limit=1,
+        load_best_model_at_end=True,
+        metric_for_best_model="eval_loss",
+        greater_is_better=False,
+        prediction_loss_only=True,
+        bf16=compute_dtype == "torch.bfloat16",
+        fp16=compute_dtype == "torch.float16",
+        report_to="none",
+        use_cpu=compute_dtype is None,
+    )
+
+
 def train(
-    config: TrainConfig, tokenizer: Any, rows: dict[str, list[dict[str, list[int]]]], precision: Precision
+    config: TrainConfig,
+    tokenizer: Any,
+    rows: dict[str, list[dict[str, list[int]]]],
+    precision: Precision,
+    *,
+    max_steps: int = -1,
+    smoke: bool = False,
 ) -> None:
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
-    from transformers import DataCollatorForSeq2Seq, Trainer, TrainingArguments, set_seed
+    import torch
+    from peft import LoraConfig, get_peft_model
+    from transformers import DataCollatorForSeq2Seq, set_seed
 
     accumulation, remainder = divmod(config.effective_batch_size, config.micro_batch_size)
     if remainder or accumulation < 1:
@@ -274,8 +384,7 @@ def train(
     set_seed(config.seed)
     model, gpu = load_text_model(config.model, precision)
     model.config.use_cache = False
-    if gpu["precision"] == "qlora":
-        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=False)
+    model.enable_input_require_grads()
     model = get_peft_model(
         model,
         LoraConfig(
@@ -286,34 +395,16 @@ def train(
             lora_dropout=config.lora_dropout,
         ),
     )
-    args = TrainingArguments(
-        output_dir=str(config.output_dir),
-        per_device_train_batch_size=config.micro_batch_size,
-        per_device_eval_batch_size=1,
-        gradient_accumulation_steps=accumulation,
-        num_train_epochs=config.epochs,
-        learning_rate=config.learning_rate,
-        lr_scheduler_type="cosine",
-        warmup_steps=config.warmup_ratio,
-        gradient_checkpointing=config.gradient_checkpointing,
-        gradient_checkpointing_kwargs={"use_reentrant": False},
-        seed=config.seed,
-        data_seed=config.seed,
-        logging_strategy="epoch",
-        eval_strategy="epoch",
-        save_strategy="best",
-        save_total_limit=1,
-        load_best_model_at_end=True,
-        metric_for_best_model="eval_loss",
-        greater_is_better=False,
-        prediction_loss_only=True,
-        bf16=gpu["compute_dtype"] == "torch.bfloat16",
-        fp16=gpu["compute_dtype"] == "torch.float16",
-        report_to="none",
+    trainable, parameters = model.get_nb_trainable_parameters()
+    allocated = torch.cuda.memory_allocated()
+    print(
+        f"Trainable parameters: {trainable:,} / {parameters:,}; "
+        f"VRAM allocated after model load: {allocated / 1024**3:.2f} GiB"
     )
+    args = training_arguments(config, accumulation, gpu["compute_dtype"], max_steps=max_steps, smoke=smoke)
     if args.world_size != 1:
         raise ValueError("Launch this configuration as a single GPU process")
-    trainer = Trainer(
+    trainer = supervised_trainer_class()(
         model=model,
         args=args,
         train_dataset=rows["train"],
@@ -322,13 +413,19 @@ def train(
         processing_class=tokenizer,
     )
     trainer.train()
+    peak = torch.cuda.max_memory_allocated()
+    print(f"Peak VRAM allocated: {peak / 1024**3:.2f} GiB")
     trainer.save_model(str(config.output_dir))
     finished_at = datetime.now(UTC)
     report = {
         "config": config.model_dump(mode="json"),
         "dataset_manifest_sha256": dataset_sha,
         "git_commit": commit,
-        "gpu": gpu,
+        "gpu": gpu | {"allocated_with_adapter_bytes": allocated, "peak_allocated_bytes": peak},
+        "trainable_parameters": trainable,
+        "smoke": smoke,
+        "max_steps": max_steps,
+        "sample_counts": {split: len(samples) for split, samples in rows.items()},
         "started_at": started_at.isoformat(),
         "finished_at": finished_at.isoformat(),
         "elapsed_seconds": (finished_at - started_at).total_seconds(),
@@ -350,7 +447,14 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--precision", choices=("auto", "qlora", "bf16"), default="auto")
     parser.add_argument("--dry-run", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--max-steps", type=int)
+    mode.add_argument("--smoke", action="store_true")
     args = parser.parse_args()
+    if args.max_steps is not None and args.max_steps < 1:
+        parser.error("--max-steps must be positive")
+    if args.dry_run and (args.smoke or args.max_steps is not None):
+        parser.error("--dry-run cannot be combined with --smoke or --max-steps")
     config = TrainConfig.load(args.config)
     config = config.model_copy(
         update={
@@ -359,13 +463,29 @@ def main() -> None:
             if (value := getattr(args, key)) is not None
         }
     )
+    if args.smoke:
+        config = config.model_copy(
+            update={
+                "output_dir": config.output_dir
+                if args.output_dir
+                else config.output_dir.with_name(f"{config.output_dir.name}-smoke"),
+                "report": config.report.with_stem(f"{config.report.stem}-smoke"),
+            }
+        )
 
     from transformers import AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(config.model)
-    rows = prepare_data(config, tokenizer)
+    rows = prepare_data(config, tokenizer, smoke=args.smoke)
     if not args.dry_run:
-        train(config, tokenizer, rows, args.precision)
+        train(
+            config,
+            tokenizer,
+            rows,
+            args.precision,
+            max_steps=10 if args.smoke else args.max_steps or -1,
+            smoke=args.smoke,
+        )
 
 
 if __name__ == "__main__":

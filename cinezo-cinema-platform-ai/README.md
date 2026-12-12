@@ -11,23 +11,33 @@ Module huấn luyện một LoRA Qwen3.5-4B dùng chung cho Customer Assistant v
 | `notebooks/2026-12-12-train-kaggle.ipynb` | Quy trình Kaggle/Colab GPU T4 |
 | `reports/` | JSON huấn luyện và Markdown đánh giá sinh khi chạy |
 
-## Linux x86_64 có GPU NVIDIA
+## Linux x86_64 với GeForce RTX 5050 8 GB
 
-Từ thư mục gốc của repo, dùng Python 3.12 qua `uv`. Đặt thư mục `2026-12-12-rc6-first-turn` gồm manifest và tám JSONL dưới `cinezo-cinema-platform-data/datasets/training/` hoặc truyền đường dẫn bằng `--dataset-dir` cho cả ba lệnh. PyTorch trong lock dùng wheel CUDA 12.6. Hai shard trọng số Qwen3.5-4B có tổng dung lượng khoảng 9,32 GB. Script nạp các lớp văn bản bằng `Qwen3_5ForCausalLM` từ checkpoint đa phương thức. [Cấu hình Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/config.json), [lớp model Transformers](https://huggingface.co/docs/transformers/model_doc/qwen3_5#transformers.Qwen3_5ForCausalLM), [chỉ mục trọng số](https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/model.safetensors.index.json).
+Từ gốc repo, dùng Python 3.12 qua `uv`. Đặt thư mục `2026-12-12-rc6-first-turn` gồm manifest và tám JSONL dưới `cinezo-cinema-platform-data/datasets/training/`, hoặc truyền `--dataset-dir` cho cả bốn lệnh. Cấu hình dùng QLoRA NF4 và micro batch 1 cho RTX 5050. Lock chọn PyTorch `2.10.0+cu128` và bitsandbytes `0.51.0`. Wheel Linux x86_64 CUDA 12.8 hỗ trợ Blackwell `sm_120`. CUDA 13.2 hiển thị bởi `nvidia-smi` là mức driver hỗ trợ. PyTorch trong môi trường này dùng runtime CUDA 12.8. [PyTorch cu128](https://pytorch.org/get-started/previous-versions/), [hỗ trợ RTX 5050](https://discuss.pytorch.org/t/rtx-5050-sm-120-support-timeline-when-in-stable-pytorch/224288), [ma trận bitsandbytes](https://huggingface.co/docs/bitsandbytes/installation).
 
 ```bash
 cd cinezo-cinema-platform-ai
 nvidia-smi
 export HF_HOME="$HOME/.cache/huggingface"
 uv sync --locked --group train
-uv run --locked --group train python -c 'import torch; assert torch.cuda.is_available(); print(torch.cuda.get_device_name(), torch.version.cuda)'
+uv run --locked --group train python -c 'import torch; print(torch.cuda.get_device_name(), torch.version.cuda, torch.cuda.get_arch_list()); assert "sm_120" in torch.cuda.get_arch_list()'
 
 uv run --locked --group train python -m cinezo_ai.train_sft --dry-run
-uv run --locked --group train python -m cinezo_ai.train_sft
-uv run --locked --group train python -m cinezo_ai.eval_first_turn
+uv run --locked --group train python -m cinezo_ai.train_sft --precision qlora --smoke
+uv run --locked --group train python -m cinezo_ai.train_sft --precision qlora
+uv run --locked --group train python -m cinezo_ai.eval_first_turn --precision qlora
 ```
 
-Chế độ `auto` dùng QLoRA NF4 dưới 16 GiB VRAM và LoRA bf16 từ 16 GiB khi GPU hỗ trợ bf16. Dùng `--precision qlora` cho cả lệnh train và eval khi cần 4-bit trên GPU 16 GiB thiếu hỗ trợ bf16, ví dụ T4. Nếu dùng `--output-dir` khi train, truyền cùng đường dẫn bằng `--adapter` khi eval. Mặc định adapter lưu tại `~/cinezo-models/2026-12-12-qwen35-4b-first-turn-lora/`. Báo cáo sinh tại `reports/2026-12-12-train-run.json` và `reports/2026-12-12-first-turn-eval.md`.
+Smoke dùng 32 mẫu train và 8 mẫu validation dài nhất, lấy đều từ hai agent. Nó chạy 10 bước optimizer, tích lũy 4 micro batch, và ghi VRAM đỉnh vào `reports/2026-12-12-train-run-smoke.json`. Adapter smoke mặc định có hậu tố `-smoke`. Dùng `--max-steps N` để giới hạn một lượt train trên tập đầy đủ. Với lượt chuẩn, adapter lưu tại `~/cinezo-models/2026-12-12-qwen35-4b-first-turn-lora/` và báo cáo sinh tại `reports/2026-12-12-train-run.json` và `reports/2026-12-12-first-turn-eval.md`. Nếu đổi `--output-dir` khi train, truyền cùng đường dẫn qua `--adapter` khi eval.
+
+### Fast path tùy chọn
+
+Nếu Transformers báo thiếu fast path cho Gated DeltaNet, Qwen dùng kernel PyTorch dự phòng. Muốn bật fast path, cài thêm `flash-linear-attention` và `causal-conv1d` sau khi đồng bộ nhóm `train`. Bản `causal-conv1d` cần khớp PyTorch 2.10, Python 3.12 và ABI CUDA. Khi build từ source, dùng toolkit CUDA 12.8 có `nvcc` và C++ compiler. Sau khi cài, chạy lại smoke để đo VRAM. [Flash Linear Attention](https://github.com/fla-org/flash-linear-attention#installation), [causal-conv1d](https://github.com/Dao-AILab/causal-conv1d).
+
+```bash
+uv pip install flash-linear-attention ninja setuptools wheel packaging
+CUDA_HOME=/usr/local/cuda-12.8 uv pip install --no-build-isolation causal-conv1d
+```
 
 Để chạy dry-run và test trên CPU, chỉ cài nhóm tokenizer.
 
@@ -36,6 +46,14 @@ export HF_HOME="$HOME/.cache/huggingface"
 uv sync --locked --group tokenizer
 uv run --locked --group tokenizer python -m cinezo_ai.train_sft --dry-run
 HF_HUB_OFFLINE=1 make lint test
+```
+
+Để chạy thêm test so khớp loss và gradient LoRA trên CPU, cài wheel CPU vào môi trường kiểm thử.
+
+```bash
+uv pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0+cpu'
+uv pip install 'peft==0.22.0' 'accelerate==1.16.0'
+HF_HUB_OFFLINE=1 UV_NO_SYNC=1 make lint test
 ```
 
 ## Kaggle hoặc Google Colab với T4
