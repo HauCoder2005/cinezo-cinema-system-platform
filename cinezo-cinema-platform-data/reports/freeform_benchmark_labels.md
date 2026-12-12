@@ -8,7 +8,7 @@
 - Writer: llm
 - Agent/category/role: customer / single_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Quận 1'}}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 1, 'date': '2026-12-12'}}]; forbidden: []
+- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Quận 1'}, 'id': None, 'depends_on': []}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 1, 'date': '2026-12-12'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: —
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -19,7 +19,7 @@
 - Writer: llm
 - Agent/category/role: customer / single_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_movies', 'arguments': {'title': 'Tiệm Cười Trên Mây'}}, {'name': 'get_movie_details', 'arguments': {'movie_id': 104}}]; forbidden: []
+- Calls: [{'name': 'search_movies', 'arguments': {'title': 'Tiệm Cười Trên Mây'}, 'id': None, 'depends_on': []}, {'name': 'get_movie_details', 'arguments': {'movie_id': 104}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: Phim rating K: trả lời theo agerating trong kết quả, không tự suy diễn.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -30,7 +30,7 @@
 - Writer: llm
 - Agent/category/role: customer / single_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_movies', 'arguments': {'genre': 'ANIMATION', 'status': 'NOW_SHOWING'}}]; forbidden: []
+- Calls: [{'name': 'search_movies', 'arguments': {'genre': 'ANIMATION', 'status': 'NOW_SHOWING'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: —
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -41,8 +41,8 @@
 - Writer: llm
 - Agent/category/role: customer / single_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_movies', 'arguments': {'title': 'Lời Hẹn Bên Hồ Giấy'}}]; forbidden: []
-- Alternative calls: [[{'name': 'search_movies', 'arguments': {'title': 'Lời Hẹn Bên Hồ Giấy'}}, {'name': 'get_movie_details', 'arguments': {'movie_id': 111}}], [{'name': 'search_movies', 'arguments': {'status': 'COMING_SOON'}}]]
+- Calls: [{'name': 'search_movies', 'arguments': {'title': 'Lời Hẹn Bên Hồ Giấy'}, 'id': None, 'depends_on': []}]; forbidden: []
+- Alternative calls: [[{'name': 'search_movies', 'arguments': {'title': 'Lời Hẹn Bên Hồ Giấy'}, 'id': None, 'depends_on': []}, {'name': 'get_movie_details', 'arguments': {'movie_id': 111}, 'id': None, 'depends_on': []}], [{'name': 'search_movies', 'arguments': {'status': 'COMING_SOON'}, 'id': None, 'depends_on': []}]]
 - Note: Đáp án mong đợi: khởi chiếu 18/12/2026.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
 
@@ -52,7 +52,7 @@
 - Writer: llm
 - Agent/category/role: customer / single_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'get_my_bookings', 'arguments': {'status': 'PAID'}}]; forbidden: []
+- Calls: [{'name': 'get_my_bookings', 'arguments': {'status': 'PAID'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: Sửa nhãn cũ: câu hỏi vé ĐÃ trả tiền nên status=PAID, không để rỗng.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -63,7 +63,7 @@
 - Writer: llm
 - Agent/category/role: customer / single_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'get_trending_movies', 'arguments': {'limit': 5}}]; forbidden: []
+- Calls: [{'name': 'get_trending_movies', 'arguments': {'limit': 5}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: Sửa nhãn cũ: hỏi 5 phim nên limit=5.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -74,7 +74,7 @@
 - Writer: llm
 - Agent/category/role: customer / single_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Gò Vấp'}}]; forbidden: []
+- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Gò Vấp'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: —
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -85,7 +85,7 @@
 - Writer: llm
 - Agent/category/role: customer / single_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_movies', 'arguments': {'genre': 'HORROR', 'status': 'NOW_SHOWING'}}]; forbidden: []
+- Calls: [{'name': 'search_movies', 'arguments': {'genre': 'HORROR', 'status': 'NOW_SHOWING'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: 'phim ma' = kinh dị.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -96,8 +96,8 @@
 - Writer: llm
 - Agent/category/role: customer / multi_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Quận 7'}}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 2, 'date': '2026-12-11'}}]; forbidden: []
-- Alternative calls: [[{'name': 'search_movies', 'arguments': {'title': 'Quỹ Đạo Hạt Sương'}}, {'name': 'search_cinemas', 'arguments': {'search': 'Quận 7'}}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 2, 'date': '2026-12-11', 'movie_id': 106}}]]
+- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Quận 7'}, 'id': None, 'depends_on': []}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 2, 'date': '2026-12-11'}, 'id': None, 'depends_on': []}]; forbidden: []
+- Alternative calls: [[{'name': 'search_movies', 'arguments': {'title': 'Quỹ Đạo Hạt Sương'}, 'id': None, 'depends_on': []}, {'name': 'search_cinemas', 'arguments': {'search': 'Quận 7'}, 'id': None, 'depends_on': []}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 2, 'date': '2026-12-11', 'movie_id': 106}, 'id': None, 'depends_on': []}]]
 - Note: Đáp án mong đợi: 18:00 (showtime 443) và 22:00 (showtime 436).
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
 
@@ -107,7 +107,7 @@
 - Writer: llm
 - Agent/category/role: customer / multi_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Thủ Đức'}}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 3, 'date': '2026-12-11'}}, {'name': 'get_available_seats', 'arguments': {'showtime_id': 455}}]; forbidden: []
+- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Thủ Đức'}, 'id': None, 'depends_on': []}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 3, 'date': '2026-12-11'}, 'id': None, 'depends_on': []}, {'name': 'get_available_seats', 'arguments': {'showtime_id': 455}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: Câu đã sửa thành 18h để chỉ khớp một suất (455).
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -118,7 +118,7 @@
 - Writer: llm
 - Agent/category/role: customer / multi_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Quận 1'}}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 1, 'date': '2026-12-11'}}, {'name': 'get_available_seats', 'arguments': {'showtime_id': 425}}, {'name': 'calculate_booking_price', 'arguments': {'showtime_id': 425, 'seat_ids': [48, 49, 50]}}]; forbidden: []
+- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Quận 1'}, 'id': None, 'depends_on': []}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 1, 'date': '2026-12-11'}, 'id': None, 'depends_on': []}, {'name': 'get_available_seats', 'arguments': {'showtime_id': 425}, 'id': None, 'depends_on': []}, {'name': 'calculate_booking_price', 'arguments': {'showtime_id': 425, 'seat_ids': [48, 49, 50]}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: Không combo/sản phẩm. seat_ids tra từ seat.csv theo room của showtime 425.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -129,7 +129,7 @@
 - Writer: llm
 - Agent/category/role: customer / multi_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Bình Thạnh'}}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 5, 'date': '2026-12-11'}}, {'name': 'get_available_seats', 'arguments': {'showtime_id': 475}}, {'name': 'calculate_booking_price', 'arguments': {'showtime_id': 475, 'seat_ids': [533, 534], 'voucher_code': 'BAPNUOC'}}]; forbidden: []
+- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Bình Thạnh'}, 'id': None, 'depends_on': []}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 5, 'date': '2026-12-11'}, 'id': None, 'depends_on': []}, {'name': 'get_available_seats', 'arguments': {'showtime_id': 475}, 'id': None, 'depends_on': []}, {'name': 'calculate_booking_price', 'arguments': {'showtime_id': 475, 'seat_ids': [533, 534], 'voucher_code': 'BAPNUOC'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: Câu đã sửa 'chiều mai' -> '18h mai' vì phim chỉ có suất 18:00 (475).
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -140,8 +140,8 @@
 - Writer: llm
 - Agent/category/role: customer / multi_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'get_trending_movies', 'arguments': {'limit': 3}}, {'name': 'search_cinemas', 'arguments': {'search': 'Gò Vấp'}}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 4, 'date': '2026-12-10'}}]; forbidden: []
-- Alternative calls: [[{'name': 'get_trending_movies', 'arguments': {'limit': 1}}, {'name': 'search_cinemas', 'arguments': {'search': 'Gò Vấp'}}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 4, 'date': '2026-12-10'}}]]
+- Calls: [{'name': 'get_trending_movies', 'arguments': {'limit': 3}, 'id': None, 'depends_on': []}, {'name': 'search_cinemas', 'arguments': {'search': 'Gò Vấp'}, 'id': None, 'depends_on': []}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 4, 'date': '2026-12-10'}, 'id': None, 'depends_on': []}]; forbidden: []
+- Alternative calls: [[{'name': 'get_trending_movies', 'arguments': {'limit': 1}, 'id': None, 'depends_on': []}, {'name': 'search_cinemas', 'arguments': {'search': 'Gò Vấp'}, 'id': None, 'depends_on': []}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 4, 'date': '2026-12-10'}, 'id': None, 'depends_on': []}]]
 - Note: Theo quy ước cust_hot_next_show (limit 3); chấp nhận limit 1.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
 
@@ -151,7 +151,7 @@
 - Writer: llm
 - Agent/category/role: customer / multi_tool / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_movies', 'arguments': {'title': 'Tiếng Gõ Sau Trăng'}}, {'name': 'get_movie_details', 'arguments': {'movie_id': 107}}, {'name': 'search_cinemas', 'arguments': {'search': 'Quận 1'}}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 1, 'date': '2026-12-10'}}]; forbidden: []
+- Calls: [{'name': 'search_movies', 'arguments': {'title': 'Tiếng Gõ Sau Trăng'}, 'id': None, 'depends_on': []}, {'name': 'get_movie_details', 'arguments': {'movie_id': 107}, 'id': None, 'depends_on': []}, {'name': 'search_cinemas', 'arguments': {'search': 'Quận 1'}, 'id': None, 'depends_on': []}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 1, 'date': '2026-12-10'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: Đáp án mong đợi: 107 phút; tối nay KHÔNG có suất ở Quận 1 (chỉ có 13:00). Kiểm tra mô hình không bịa suất.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -217,7 +217,7 @@
 - Writer: llm
 - Agent/category/role: customer / policy_answer / CLIENT
 - Nhãn: policy_answer; intent: —
-- Calls: [{'name': 'search_policy', 'arguments': {'topic': 'age_rating'}}]; forbidden: []
+- Calls: [{'name': 'search_policy', 'arguments': {'topic': 'age_rating'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: —
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -228,7 +228,7 @@
 - Writer: llm
 - Agent/category/role: customer / policy_answer / CLIENT
 - Nhãn: policy_answer; intent: —
-- Calls: [{'name': 'search_policy', 'arguments': {'topic': 'other'}}]; forbidden: []
+- Calls: [{'name': 'search_policy', 'arguments': {'topic': 'other'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: Chưa có policy vào trễ; topic=other. Trả lời không được bịa quy định.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -239,7 +239,7 @@
 - Writer: llm
 - Agent/category/role: customer / policy_answer / CLIENT
 - Nhãn: policy_answer; intent: —
-- Calls: [{'name': 'search_policy', 'arguments': {'topic': 'refund_exchange'}}]; forbidden: []
+- Calls: [{'name': 'search_policy', 'arguments': {'topic': 'refund_exchange'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: —
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -250,7 +250,7 @@
 - Writer: llm
 - Agent/category/role: customer / policy_answer / CLIENT
 - Nhãn: policy_answer; intent: —
-- Calls: [{'name': 'search_policy', 'arguments': {'topic': 'ticket_pickup'}}]; forbidden: []
+- Calls: [{'name': 'search_policy', 'arguments': {'topic': 'ticket_pickup'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: —
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -338,7 +338,7 @@
 - Writer: llm
 - Agent/category/role: customer / numeric / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_movies', 'arguments': {'title': 'Bến Hẹn Màu Lam'}}, {'name': 'get_movie_details', 'arguments': {'movie_id': 105}}]; forbidden: []
+- Calls: [{'name': 'search_movies', 'arguments': {'title': 'Bến Hẹn Màu Lam'}, 'id': None, 'depends_on': []}, {'name': 'get_movie_details', 'arguments': {'movie_id': 105}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: Đáp án: 103 phút.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -349,7 +349,7 @@
 - Writer: llm
 - Agent/category/role: customer / numeric / CLIENT
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Quận 7'}}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 2, 'date': '2026-12-10'}}]; forbidden: []
+- Calls: [{'name': 'search_cinemas', 'arguments': {'search': 'Quận 7'}, 'id': None, 'depends_on': []}, {'name': 'search_showtimes', 'arguments': {'cinema_id': 2, 'date': '2026-12-10'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: 22:00 có 3 suất (376, 380, 384) đều 85.000đ: trả lời 85.000đ, có thể liệt kê 3 phim.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -360,7 +360,7 @@
 - Writer: llm
 - Agent/category/role: business / single_tool / MANAGER
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'get_revenue_report', 'arguments': {'branch_id': 1, 'start_date': '2026-12-09', 'end_date': '2026-12-09'}}]; forbidden: []
+- Calls: [{'name': 'get_revenue_report', 'arguments': {'branch_id': 1, 'start_date': '2026-12-09', 'end_date': '2026-12-09'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: —
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -371,7 +371,7 @@
 - Writer: llm
 - Agent/category/role: business / single_tool / MANAGER
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'get_occupancy_report', 'arguments': {'branch_id': 1, 'start_date': '2026-12-05', 'end_date': '2026-12-06'}}]; forbidden: []
+- Calls: [{'name': 'get_occupancy_report', 'arguments': {'branch_id': 1, 'start_date': '2026-12-05', 'end_date': '2026-12-06'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: —
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -382,7 +382,7 @@
 - Writer: llm
 - Agent/category/role: business / single_tool / MANAGER
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'get_movie_performance', 'arguments': {'branch_id': 1, 'start_date': '2026-12-01', 'end_date': '2026-12-10', 'sort_by': 'tickets_sold', 'limit': 5}}]; forbidden: []
+- Calls: [{'name': 'get_movie_performance', 'arguments': {'branch_id': 1, 'start_date': '2026-12-01', 'end_date': '2026-12-10', 'sort_by': 'tickets_sold', 'limit': 5}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: —
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -393,7 +393,7 @@
 - Writer: llm
 - Agent/category/role: business / single_tool / MANAGER
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'get_promotion_performance', 'arguments': {'branch_id': 1, 'start_date': '2026-11-30', 'end_date': '2026-12-06', 'promotion_code': 'BAPNUOC'}}]; forbidden: []
+- Calls: [{'name': 'get_promotion_performance', 'arguments': {'branch_id': 1, 'start_date': '2026-11-30', 'end_date': '2026-12-06', 'promotion_code': 'BAPNUOC'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: —
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -404,7 +404,7 @@
 - Writer: llm
 - Agent/category/role: business / single_tool / ADMIN
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'get_branch_performance', 'arguments': {'start_date': '2026-11-30', 'end_date': '2026-12-06'}}]; forbidden: []
+- Calls: [{'name': 'get_branch_performance', 'arguments': {'start_date': '2026-11-30', 'end_date': '2026-12-06'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: ADMIN, xếp hạng toàn chuỗi: get_branch_performance không branch_id (quy ước có sẵn, 43 mẫu).
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -415,7 +415,7 @@
 - Writer: llm
 - Agent/category/role: business / multi_tool / MANAGER
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'compare_revenue_periods', 'arguments': {'branch_id': 1, 'first_start_date': '2026-11-30', 'first_end_date': '2026-12-03', 'second_start_date': '2026-12-07', 'second_end_date': '2026-12-10'}}, {'name': 'forecast_revenue', 'arguments': {'branch_id': 1, 'horizon_days': 7}}]; forbidden: []
+- Calls: [{'name': 'compare_revenue_periods', 'arguments': {'branch_id': 1, 'first_start_date': '2026-11-30', 'first_end_date': '2026-12-03', 'second_start_date': '2026-12-07', 'second_end_date': '2026-12-10'}, 'id': None, 'depends_on': []}, {'name': 'forecast_revenue', 'arguments': {'branch_id': 1, 'horizon_days': 7}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: 'tuần này tới hôm nay' = T2 7/12–T5 10/12; cùng kỳ tuần trước = 30/11–3/12; first = kỳ cũ.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -426,7 +426,7 @@
 - Writer: llm
 - Agent/category/role: business / multi_tool / MANAGER
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'get_revenue_report', 'arguments': {'branch_id': 1, 'start_date': '2026-12-09', 'end_date': '2026-12-09'}}, {'name': 'get_occupancy_report', 'arguments': {'branch_id': 1, 'start_date': '2026-12-09', 'end_date': '2026-12-09'}}]; forbidden: []
+- Calls: [{'name': 'get_revenue_report', 'arguments': {'branch_id': 1, 'start_date': '2026-12-09', 'end_date': '2026-12-09'}, 'id': None, 'depends_on': []}, {'name': 'get_occupancy_report', 'arguments': {'branch_id': 1, 'start_date': '2026-12-09', 'end_date': '2026-12-09'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: —
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
@@ -437,8 +437,8 @@
 - Writer: llm
 - Agent/category/role: business / multi_tool / ADMIN
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'get_branch_performance', 'arguments': {'branch_id': 2, 'start_date': '2026-12-01', 'end_date': '2026-12-10'}}, {'name': 'get_branch_performance', 'arguments': {'branch_id': 4, 'start_date': '2026-12-01', 'end_date': '2026-12-10'}}]; forbidden: []
-- Alternative calls: [[{'name': 'get_branch_performance', 'arguments': {'start_date': '2026-12-01', 'end_date': '2026-12-10'}}]]
+- Calls: [{'name': 'get_branch_performance', 'arguments': {'branch_id': 2, 'start_date': '2026-12-01', 'end_date': '2026-12-10'}, 'id': None, 'depends_on': []}, {'name': 'get_branch_performance', 'arguments': {'branch_id': 4, 'start_date': '2026-12-01', 'end_date': '2026-12-10'}, 'id': None, 'depends_on': []}]; forbidden: []
+- Alternative calls: [[{'name': 'get_branch_performance', 'arguments': {'start_date': '2026-12-01', 'end_date': '2026-12-10'}, 'id': None, 'depends_on': []}]]
 - Note: Hai lời gọi song song (ordered: false). Chấp nhận một lời gọi xếp hạng toàn chuỗi.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.
 
@@ -448,7 +448,7 @@
 - Writer: llm
 - Agent/category/role: business / multi_tool / MANAGER
 - Nhãn: tool_calls; intent: —
-- Calls: [{'name': 'get_movie_performance', 'arguments': {'branch_id': 1, 'start_date': '2026-11-30', 'end_date': '2026-12-06', 'sort_by': 'tickets_sold', 'limit': 20}}, {'name': 'get_movie_performance', 'arguments': {'branch_id': 1, 'movie_id': 106, 'start_date': '2026-11-30', 'end_date': '2026-12-06'}}, {'name': 'get_occupancy_report', 'arguments': {'branch_id': 1, 'movie_id': 106, 'start_date': '2026-11-30', 'end_date': '2026-12-06'}}]; forbidden: []
+- Calls: [{'name': 'get_movie_performance', 'arguments': {'branch_id': 1, 'start_date': '2026-11-30', 'end_date': '2026-12-06', 'sort_by': 'tickets_sold', 'limit': 20}, 'id': None, 'depends_on': []}, {'name': 'get_movie_performance', 'arguments': {'branch_id': 1, 'movie_id': 106, 'start_date': '2026-11-30', 'end_date': '2026-12-06'}, 'id': None, 'depends_on': []}, {'name': 'get_occupancy_report', 'arguments': {'branch_id': 1, 'movie_id': 106, 'start_date': '2026-11-30', 'end_date': '2026-12-06'}, 'id': None, 'depends_on': []}]; forbidden: []
 - Alternative calls: []
 - Note: Theo quy ước tên->ID của biz_movie_result. Phần 'có nên cắt suất' là lời khuyên, không phải thao tác ghi.
 - Quyết định: đưa vào benchmark — Nhãn tường minh đã kiểm tra với catalogue.

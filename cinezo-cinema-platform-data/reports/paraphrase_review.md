@@ -1,6 +1,6 @@
 # Duyệt paraphrase static
 
-Nhận 835/870 dòng; lỗi đọc 0.
+Nhận 856/870 dòng; lỗi đọc 0.
 
 | ID | Kết quả | Lý do |
 |---|---|---|
@@ -205,7 +205,7 @@ Nhận 835/870 dòng; lỗi đọc 0.
 | `cust_movie_detail.p008` | nhận | — |
 | `cust_movie_detail.p009` | nhận | — |
 | `cust_movie_detail.p010` | nhận | — |
-| `cust_movie_detail.p011` | nhận | — |
+| `cust_movie_detail.p011` | loại | entity_name |
 | `cust_movie_detail.p012` | nhận | — |
 | `cust_movie_detail.p013` | nhận | — |
 | `cust_movie_detail.p014` | nhận | — |
@@ -214,25 +214,25 @@ Nhận 835/870 dòng; lỗi đọc 0.
 | `cust_movie_detail.p017` | nhận | — |
 | `cust_movie_detail.p018` | nhận | — |
 | `cust_movie_detail.p019` | nhận | — |
-| `cust_numeric_movie_length.p001` | loại | entity_name |
+| `cust_numeric_movie_length.p001` | nhận | — |
 | `cust_numeric_movie_length.p002` | nhận | — |
 | `cust_numeric_movie_length.p003` | nhận | — |
-| `cust_numeric_movie_length.p004` | loại | entity_name |
+| `cust_numeric_movie_length.p004` | nhận | — |
 | `cust_numeric_movie_length.p005` | nhận | — |
-| `cust_numeric_movie_length.p006` | loại | entity_name |
+| `cust_numeric_movie_length.p006` | nhận | — |
 | `cust_numeric_movie_length.p007` | nhận | — |
 | `cust_numeric_movie_length.p008` | nhận | — |
-| `cust_numeric_movie_length.p009` | loại | entity_name |
+| `cust_numeric_movie_length.p009` | nhận | — |
 | `cust_numeric_movie_length.p010` | nhận | — |
-| `cust_numeric_movie_length.p011` | loại | entity_name |
+| `cust_numeric_movie_length.p011` | nhận | — |
 | `cust_numeric_movie_length.p012` | nhận | — |
 | `cust_numeric_movie_length.p013` | nhận | — |
-| `cust_numeric_movie_length.p014` | loại | entity_name |
+| `cust_numeric_movie_length.p014` | nhận | — |
 | `cust_numeric_movie_length.p015` | nhận | — |
-| `cust_numeric_movie_length.p016` | loại | entity_name |
+| `cust_numeric_movie_length.p016` | nhận | — |
 | `cust_numeric_movie_length.p017` | nhận | — |
 | `cust_numeric_movie_length.p018` | nhận | — |
-| `cust_numeric_movie_length.p019` | loại | entity_name |
+| `cust_numeric_movie_length.p019` | nhận | — |
 | `cust_numeric_top_two.p001` | nhận | — |
 | `cust_numeric_top_two.p002` | nhận | — |
 | `cust_numeric_top_two.p003` | nhận | — |
@@ -577,7 +577,7 @@ Nhận 835/870 dòng; lỗi đọc 0.
 | `biz_exact_occupancy.p001` | nhận | — |
 | `biz_exact_occupancy.p002` | nhận | — |
 | `biz_exact_occupancy.p003` | nhận | — |
-| `biz_exact_occupancy.p004` | loại | invalid_entity_date_or_time |
+| `biz_exact_occupancy.p004` | nhận | — |
 | `biz_exact_occupancy.p005` | nhận | — |
 | `biz_exact_occupancy.p006` | nhận | — |
 | `biz_exact_occupancy.p007` | nhận | — |
@@ -586,8 +586,8 @@ Nhận 835/870 dòng; lỗi đọc 0.
 | `biz_exact_occupancy.p010` | nhận | — |
 | `biz_exact_occupancy.p011` | nhận | — |
 | `biz_exact_occupancy.p012` | nhận | — |
-| `biz_exact_occupancy.p013` | loại | entity_date |
-| `biz_exact_occupancy.p014` | loại | invalid_entity_date_or_time |
+| `biz_exact_occupancy.p013` | nhận | — |
+| `biz_exact_occupancy.p014` | nhận | — |
 | `biz_exact_occupancy.p015` | nhận | — |
 | `biz_exact_occupancy.p016` | nhận | — |
 | `biz_exact_occupancy.p017` | nhận | — |
@@ -596,7 +596,7 @@ Nhận 835/870 dòng; lỗi đọc 0.
 | `biz_exact_occupancy.p020` | nhận | — |
 | `biz_exact_occupancy.p021` | nhận | — |
 | `biz_exact_occupancy.p022` | nhận | — |
-| `biz_exact_occupancy.p023` | loại | invalid_entity_date_or_time |
+| `biz_exact_occupancy.p023` | nhận | — |
 | `biz_exact_occupancy.p024` | nhận | — |
 | `biz_exact_occupancy.p025` | nhận | — |
 | `biz_lowest_show_advice.p001` | nhận | — |
@@ -649,30 +649,30 @@ Nhận 835/870 dòng; lỗi đọc 0.
 | `biz_movie_result.p023` | nhận | — |
 | `biz_movie_result.p024` | nhận | — |
 | `biz_movie_result.p025` | nhận | — |
-| `biz_numeric_movie_sales.p001` | loại | entity_name |
+| `biz_numeric_movie_sales.p001` | nhận | — |
 | `biz_numeric_movie_sales.p002` | nhận | — |
 | `biz_numeric_movie_sales.p003` | nhận | — |
-| `biz_numeric_movie_sales.p004` | loại | entity_name |
+| `biz_numeric_movie_sales.p004` | nhận | — |
 | `biz_numeric_movie_sales.p005` | nhận | — |
-| `biz_numeric_movie_sales.p006` | loại | entity_name |
+| `biz_numeric_movie_sales.p006` | nhận | — |
 | `biz_numeric_movie_sales.p007` | nhận | — |
 | `biz_numeric_movie_sales.p008` | nhận | — |
-| `biz_numeric_movie_sales.p009` | loại | entity_name |
+| `biz_numeric_movie_sales.p009` | nhận | — |
 | `biz_numeric_movie_sales.p010` | nhận | — |
-| `biz_numeric_movie_sales.p011` | loại | entity_name |
+| `biz_numeric_movie_sales.p011` | nhận | — |
 | `biz_numeric_movie_sales.p012` | nhận | — |
 | `biz_numeric_movie_sales.p013` | nhận | — |
-| `biz_numeric_movie_sales.p014` | loại | entity_name |
+| `biz_numeric_movie_sales.p014` | nhận | — |
 | `biz_numeric_movie_sales.p015` | nhận | — |
-| `biz_numeric_movie_sales.p016` | loại | entity_name |
+| `biz_numeric_movie_sales.p016` | nhận | — |
 | `biz_numeric_movie_sales.p017` | nhận | — |
 | `biz_numeric_movie_sales.p018` | nhận | — |
-| `biz_numeric_movie_sales.p019` | loại | entity_name |
+| `biz_numeric_movie_sales.p019` | nhận | — |
 | `biz_numeric_movie_sales.p020` | nhận | — |
-| `biz_numeric_movie_sales.p021` | loại | entity_name |
+| `biz_numeric_movie_sales.p021` | nhận | — |
 | `biz_numeric_movie_sales.p022` | nhận | — |
 | `biz_numeric_movie_sales.p023` | nhận | — |
-| `biz_numeric_movie_sales.p024` | loại | entity_name |
+| `biz_numeric_movie_sales.p024` | nhận | — |
 | `biz_numeric_movie_sales.p025` | nhận | — |
 | `biz_numeric_voucher_uses.p001` | nhận | — |
 | `biz_numeric_voucher_uses.p002` | nhận | — |
