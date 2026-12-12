@@ -164,14 +164,18 @@ WARNING/INFO không loại mẫu; giữ metadata và không dùng default sai ki
 
 ## Hình và notebook
 
+- [01_calls_bar.png](figures/01_calls_bar.png)
 - [01_calls_box.png](figures/01_calls_box.png)
 - [01_query_chars_box.png](figures/01_query_chars_box.png)
 - [01_query_chars_hist.png](figures/01_query_chars_hist.png)
 - [01_qwen_tokens_box.png](figures/01_qwen_tokens_box.png)
 - [01_qwen_tokens_hist.png](figures/01_qwen_tokens_hist.png)
+- [01_tools_bar.png](figures/01_tools_bar.png)
 - [01_tools_hist.png](figures/01_tools_hist.png)
+- [02_filter_funnel.png](figures/02_filter_funnel.png)
 - [02_outlier_detectors.png](figures/02_outlier_detectors.png)
 - [02_rule_failures.png](figures/02_rule_failures.png)
+- [02_token_thresholds.png](figures/02_token_thresholds.png)
 - [03_call_distribution.png](figures/03_call_distribution.png)
 - [03_cinezo_descriptions.png](figures/03_cinezo_descriptions.png)
 - [03_cinezo_params.png](figures/03_cinezo_params.png)
