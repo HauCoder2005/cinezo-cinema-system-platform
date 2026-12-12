@@ -48,6 +48,11 @@ class Manifest(BaseModel):
     files: tuple[ManifestFile, ...]
 
 
+class ReleaseToolCall(ToolCallRequest):
+    id: str | None = None
+    depends_on: tuple[str, ...] = ()
+
+
 class EvalSample(BaseModel):
     """Bản đọc của một dòng JSONL sau khi đã validate bằng ``sample.schema.json``."""
 
@@ -62,8 +67,8 @@ class EvalSample(BaseModel):
     tools: tuple[Mapping[str, Any], ...]
     # Schema 1.1.0: mẫu xLAM đặt tool ở đây thay vì ``tools`` (ADR 0004 của module data).
     xlam_tools: tuple[Mapping[str, Any], ...] = ()
-    expected_calls: tuple[ToolCallRequest, ...]
-    alternative_calls: tuple[tuple[ToolCallRequest, ...], ...] = ()
+    expected_calls: tuple[ReleaseToolCall, ...]
+    alternative_calls: tuple[tuple[ReleaseToolCall, ...], ...] = ()
     authorization_context: Mapping[str, Any] | None = None
     runtime_context: Mapping[str, Any] | None = None
 
@@ -113,7 +118,7 @@ def load_split(
     path = _release_file(release_dir, relative_path)
     manifest = read_manifest(release_dir)
     version = schema.get("x-schema-version")
-    if version not in ("1.2.0", "1.3.0", SUPPORTED_SCHEMA_VERSION):
+    if version not in ("1.2.0", "1.3.0", "1.4.0", "1.5.0", SUPPORTED_SCHEMA_VERSION):
         raise DatasetIntegrityError(f"unsupported sample schema: {version}")
     match = next((entry for entry in manifest.files if entry.path == relative_path), None)
     if match is None:

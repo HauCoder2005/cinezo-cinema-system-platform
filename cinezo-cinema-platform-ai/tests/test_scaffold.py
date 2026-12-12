@@ -3,9 +3,11 @@
 import ast
 from pathlib import Path
 
+import pytest
 import yaml
 
 from cinezo_ai.config import ExperimentConfig
+from cinezo_ai.reply_renderer import ReplyTemplates, render_reply
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,3 +52,41 @@ def test_eval_sample_reads_xlam_tools_from_schema_1_1() -> None:
         }
     )
     assert sample.xlam_tools[0]["name"] == "f"
+
+
+def test_reply_templates_cover_active_intents() -> None:
+    contract = ROOT.parent / "cinezo-cinema-platform-data/contracts/reply_intents.yaml"
+    taxonomy = yaml.safe_load(contract.read_text(encoding="utf-8"))
+    active = {intent for group in taxonomy["intents"].values() for intent in group}
+    active.difference_update(taxonomy["deprecated"])
+    templates = ReplyTemplates.load(ROOT / "configs/reply_templates.yaml")
+    assert active <= {intent for intent, text in templates.intents.items() if text.strip()}
+    assert set(taxonomy["slots"]) <= templates.slots.keys()
+    assert set(taxonomy["refuse_reasons"]) <= templates.refuse_reasons.keys()
+
+
+def test_render_structured_reply_and_fallback() -> None:
+    templates = ReplyTemplates.load(ROOT / "configs/reply_templates.yaml")
+    assert (
+        render_reply(
+            '{"behavior":"clarify","expected_reply_intent":"ask_branch","missing_slots":["branch"]}',
+            templates,
+        )
+        == templates.intents["ask_branch"]
+    )
+    assert render_reply('{"behavior":"clarify","missing_slots":["branch"]}', templates) == (
+        "Bạn cho mình thêm thông tin về chi nhánh nhé?"
+    )
+    assert (
+        render_reply('{"behavior":"refuse","refuse_reason":"credentials"}', templates)
+        == (templates.refuse_reasons["credentials"])
+    )
+    for content in (" Xin chào! ", '{"behavior":"tool_calls"}'):
+        assert render_reply(content, templates) == content
+
+
+@pytest.mark.parametrize("content", ['{"behavior":', '{"behavior":"refuse","refuse_reason":1}'])
+def test_render_invalid_json_fails_clearly(content: str) -> None:
+    templates = ReplyTemplates.load(ROOT / "configs/reply_templates.yaml")
+    with pytest.raises(ValueError, match="invalid assistant JSON"):
+        render_reply(content, templates)

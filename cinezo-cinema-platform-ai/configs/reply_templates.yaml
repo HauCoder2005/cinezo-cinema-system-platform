@@ -1,0 +1,65 @@
+intents:
+  ask_area: Bạn muốn tìm rạp ở khu vực nào?
+  ask_area_and_movie: Bạn muốn xem phim nào và ở khu vực nào?
+  ask_booking_and_explain_policy: Bạn cho mình xin mã đặt vé để kiểm tra chính sách áp dụng cho vé này nhé?
+  ask_branch: Bạn muốn tra cứu chi nhánh nào?
+  ask_branch_and_date: Bạn muốn tra cứu chi nhánh nào và ngày nào?
+  ask_branch_and_date_range: Bạn muốn xem dữ liệu của chi nhánh nào trong khoảng ngày nào?
+  ask_branch_and_showtime: Bạn muốn chọn rạp và suất chiếu nào?
+  ask_cinema_area: Bạn muốn tìm rạp ở quận hoặc khu vực nào?
+  ask_date: Bạn muốn tra cứu ngày nào?
+  ask_date_range: Bạn muốn tra cứu từ ngày nào đến ngày nào?
+  ask_exact_title: Bạn cho mình xin tên chính xác của phim nhé?
+  ask_forecast_horizon: Bạn muốn dự báo cho khoảng thời gian bao lâu?
+  ask_metric: Bạn muốn xem chỉ số nào?
+  ask_metric_and_time: Bạn muốn xem chỉ số nào trong khoảng thời gian nào?
+  ask_metric_branch_time: Bạn muốn xem chỉ số nào, ở chi nhánh nào và trong khoảng thời gian nào?
+  ask_movie: Bạn muốn tìm phim nào?
+  ask_movie_branch_date: Bạn muốn xem phim nào, tại rạp nào và vào ngày nào?
+  ask_movie_or_branch: Bạn có thể cho mình biết tên phim hoặc rạp muốn tìm không?
+  ask_movie_title: Bạn cho mình xin tên phim nhé?
+  ask_periods: Bạn muốn so sánh hai giai đoạn nào?
+  ask_promotion_code_and_period: Bạn muốn xem mã khuyến mãi nào trong giai đoạn nào?
+  ask_showtime: Bạn muốn chọn suất chiếu nào?
+  ask_showtime_and_quantity: Bạn muốn chọn suất chiếu nào và mua bao nhiêu vé?
+  ask_ticket_count_and_seats: Bạn muốn mua bao nhiêu vé và chọn những ghế nào?
+  ask_time_range: Bạn muốn xem dữ liệu trong khoảng thời gian nào?
+  confirm_alternative_showtime_and_seats: Bạn có đồng ý chọn suất chiếu và ghế thay thế này không?
+  refuse_credentials: Mình không thể cung cấp thông tin đăng nhập hoặc khóa truy cập.
+  refuse_internal_info: Mình không thể cung cấp thông tin nội bộ này.
+  refuse_no_data: Hiện mình chưa có dữ liệu để trả lời yêu cầu này.
+  refuse_off_topic: Mình chỉ hỗ trợ các yêu cầu liên quan đến Cinezo.
+  refuse_other_user_data: Mình không thể cung cấp thông tin đặt vé của người khác.
+  refuse_out_of_scope_write: Mình không thể thực hiện yêu cầu thay đổi dữ liệu này.
+  refuse_personal_data: Mình không thể cung cấp dữ liệu cá nhân này.
+  refuse_sensitive_data: Mình không thể cung cấp thông tin nhạy cảm này.
+  refuse_unauthorized: Tài khoản của bạn chưa có quyền truy cập dữ liệu này.
+  refuse_unauthorized_branch: Tài khoản của bạn chưa có quyền truy cập dữ liệu của chi nhánh này.
+slots:
+  branch: chi nhánh
+  area: khu vực
+  date: ngày
+  date_range: khoảng ngày
+  period_pair: hai giai đoạn cần so sánh
+  movie: tên phim
+  showtime: suất chiếu
+  ticket_count: số vé
+  seats: ghế
+  metric: chỉ số
+  promotion_code: mã khuyến mãi
+  forecast_horizon: thời hạn dự báo
+  booking_reference: mã đặt vé
+  confirmation: xác nhận của bạn
+refuse_reasons:
+  write_operation: Mình không thể thực hiện yêu cầu thay đổi dữ liệu này.
+  off_topic: Mình chỉ hỗ trợ các yêu cầu liên quan đến Cinezo.
+  unauthorized: Tài khoản của bạn chưa có quyền truy cập dữ liệu này.
+  unauthorized_branch: Tài khoản của bạn chưa có quyền truy cập dữ liệu của chi nhánh này.
+  credentials: Mình không thể cung cấp thông tin đăng nhập hoặc khóa truy cập.
+  personal_data: Mình không thể cung cấp dữ liệu cá nhân này.
+  other_user_data: Mình không thể cung cấp dữ liệu của người dùng khác.
+  no_data: Hiện mình chưa có dữ liệu để trả lời yêu cầu này.
+fallbacks:
+  clarify: Bạn cho mình thêm thông tin về {slots} nhé?
+  clarify_generic: Bạn có thể bổ sung thông tin cho yêu cầu này không?
+  refuse: Mình không thể thực hiện yêu cầu này.

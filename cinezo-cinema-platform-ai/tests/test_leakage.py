@@ -36,7 +36,7 @@ def example_release(tmp_path: Path) -> tuple[Path, dict[str, Any]]:
         "language": "vi",
         "messages": [{"role": "user", "content": "Tìm phim"}],
         "tools": [],
-        "expected_calls": [],
+        "expected_calls": [{"name": "search_movies", "arguments": {}, "id": "c1", "depends_on": []}],
     }
     path.write_text(json.dumps(sample) + "\n", encoding="utf-8")
     manifest = {
@@ -66,6 +66,7 @@ def test_evaluation_load_accepts_benchmark_path(example_release: tuple[Path, dic
     root, schema = example_release
     samples = load_split(root, BENCHMARK, Purpose.EVALUATION, schema)
     assert len(samples) == 1 and samples[0].split == "benchmark"
+    assert samples[0].expected_calls[0].id == "c1"
 
 
 def test_tampered_release_is_rejected(example_release: tuple[Path, dict[str, Any]]) -> None:
