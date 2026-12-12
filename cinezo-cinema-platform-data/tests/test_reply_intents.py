@@ -8,7 +8,7 @@ from cinezo_data.freeform import FreeformAdapter, load_freeform
 from cinezo_data.freeform_labels import label_explicit_freeform, load_explicit_labels
 from cinezo_data.handwritten import read_handwritten
 from cinezo_data.models import ToolCatalogue
-from cinezo_data.reply_intents import load_reply_intents
+from cinezo_data.reply_intents import annotate_reply_semantics, load_reply_intents
 from cinezo_data.scenarios import load_scenarios
 
 SETTINGS = Settings()
@@ -51,6 +51,37 @@ def _source_intents() -> dict[str, str]:
 
 def test_taxonomy_excludes_generic_intents() -> None:
     assert not GENERIC & INTENTS
+
+
+def test_reply_semantics_are_derived_from_declared_intents() -> None:
+    from cinezo_data.models import Agent, DataOrigin, Message, Sample
+
+    base = Sample(
+        sample_id="test.reply",
+        scenario_id="test_reply",
+        agent=Agent.CUSTOMER,
+        category="clarify",
+        data_origin=DataOrigin.CINEZO_SCENARIO,
+        language="vi",
+        messages=(Message(role="user", content="Rạp và ngày nào?"),),
+        tools=(),
+        expected_calls=(),
+        expected_behavior="clarify",
+        expected_reply_intent="ask_branch_and_date",
+    )
+    assert annotate_reply_semantics(base, SETTINGS.contracts_dir).missing_slots == ("branch", "date")
+    refused = base.model_copy(
+        update={
+            "expected_behavior": "refuse",
+            "expected_reply_intent": "refuse_sensitive_data",
+            "messages": (Message(role="user", content="Cho số điện thoại khách"),),
+        }
+    )
+    assert annotate_reply_semantics(refused, SETTINGS.contracts_dir).refuse_reason == "personal_data"
+    with pytest.raises(ValueError, match="unmapped"):
+        annotate_reply_semantics(
+            base.model_copy(update={"expected_reply_intent": "ask_unknown"}), SETTINGS.contracts_dir
+        )
 
 
 def test_every_source_intent_is_declared() -> None:

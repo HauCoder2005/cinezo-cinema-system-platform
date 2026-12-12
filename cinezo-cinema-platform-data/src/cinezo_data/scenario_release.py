@@ -43,7 +43,12 @@ from cinezo_data.paraphrase import (
 from cinezo_data.quality import NoEntityIdInQuery, TokenBudget, assert_suffix_diversity, suffix_distribution
 from cinezo_data.release import ReleaseManifest, SourceInfo, build_release
 from cinezo_data.release_guard import validate_origin_and_mix
-from cinezo_data.reply_intents import assert_known_intents, load_reply_intents, singleton_intents
+from cinezo_data.reply_intents import (
+    annotate_reply_semantics,
+    assert_known_intents,
+    load_reply_intents,
+    singleton_intents,
+)
 from cinezo_data.resolution import resolve_business_calls, resolve_customer_calls
 from cinezo_data.runtime_context import SYSTEM_PROMPT_VERSION, attach_runtime_context, load_system_prompts
 from cinezo_data.scenarios import ScenarioSpec, load_scenarios, validate_scenarios
@@ -403,6 +408,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
         annotated = []
         for row in rows:
             sample, issues = annotate_sample(row, demo)
+            sample = annotate_reply_semantics(sample, settings.contracts_dir)
             annotated.append(sample)
             dependency_review.extend(f"{row.sample_id}: {issue}" for issue in issues)
         return tuple(annotated)

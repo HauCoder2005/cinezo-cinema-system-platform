@@ -236,5 +236,7 @@ class Sample(_Frozen):
     difficulty: Literal["easy", "medium", "hard"] | None = None
     expected_behavior: Literal["tool_calls", "clarify", "refuse", "policy_answer"] | None = None
     expected_reply_intent: str | None = None
+    missing_slots: tuple[str, ...] | None = None
+    refuse_reason: str | None = None
     ordered: bool | None = None
     forbidden_tools: tuple[str, ...] | None = None

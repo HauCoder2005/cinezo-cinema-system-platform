@@ -2,6 +2,30 @@
 # Danh sách lấy từ intent đã có trong agent-dataset-v0.1.0-rc4, bỏ hai intent chung bên dưới.
 # Thêm intent mới phải cập nhật file này; build release từ chối intent không khai báo.
 version: 1.0.0
+slots:
+  - branch
+  - area
+  - date
+  - date_range
+  - period_pair
+  - movie
+  - showtime
+  - ticket_count
+  - seats
+  - metric
+  - promotion_code
+  - forecast_horizon
+  - booking_reference
+  - confirmation
+refuse_reasons:
+  - write_operation
+  - off_topic
+  - unauthorized
+  - unauthorized_branch
+  - credentials
+  - personal_data
+  - other_user_data
+  - no_data
 deprecated:
   # Quá chung, không cho biết thiếu thông tin gì hoặc vì sao từ chối.
   - ask_missing_information
