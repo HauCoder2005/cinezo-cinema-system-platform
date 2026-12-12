@@ -219,7 +219,7 @@ def _entity_reason(
     source_norm = normalize_query(source_query)
     query_norm = normalize_query(query)
     for name in entity_names:
-        canonical = normalize_query(name).removeprefix("cinezo demo ")
+        canonical = normalize_query(name).removeprefix("cinezo ")
         if len(canonical) >= 5 and canonical in source_norm and canonical not in query_norm:
             # Short branch aliases are allowed only when they unambiguously name the same area.
             match = re.fullmatch(r"quan (\d+)", canonical)

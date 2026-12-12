@@ -92,6 +92,7 @@ def test_relative_dates_resolve_against_source_calls() -> None:
     tomorrow = _source()
     assert _reasons(tomorrow, "Quận 1 thứ sáu này còn suất 18h?", "q1 mai co suat 18h ko") == [None, None]
     assert _reasons(tomorrow, "Quận 1 hôm nay còn suất 18h?") == ["entity_date"]
+
     window = _source(
         (
             ToolCall(
@@ -122,6 +123,18 @@ def test_relative_dates_resolve_against_source_calls() -> None:
         None,
         "entity_date",
     ]
+
+
+def test_v2_cinema_alias_preserves_entity_in_paraphrase() -> None:
+    source = _source(question="Cinezo Quận 1 ngày 11/12 còn suất 18h?")
+    decision = validate_static_records(
+        [_record("para.alias", "q1 ngay 11/12 con suat 18h ko")],
+        {source.sample_id: source},
+        (),
+        Settings(),
+        ("Cinezo Quận 1",),
+    )[0]
+    assert decision.reason is None
 
 
 def test_dateless_calls_do_not_require_a_date() -> None:
