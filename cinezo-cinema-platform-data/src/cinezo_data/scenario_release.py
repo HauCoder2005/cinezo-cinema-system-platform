@@ -42,7 +42,7 @@ from cinezo_data.paraphrase import (
 )
 from cinezo_data.quality import NoEntityIdInQuery, TokenBudget, assert_suffix_diversity, suffix_distribution
 from cinezo_data.release import ReleaseManifest, SourceInfo, build_release
-from cinezo_data.release_guard import validate_origin_and_mix
+from cinezo_data.release_guard import validate_business_dates, validate_origin_and_mix
 from cinezo_data.reply_intents import (
     annotate_reply_semantics,
     assert_known_intents,
@@ -446,6 +446,7 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     )
     holdout = holdout.model_copy(update={"benchmark": with_dependencies(holdout.benchmark)})
     assigned = (*splits.train, *splits.validation, *splits.test, *holdout.benchmark)
+    validate_business_dates(assigned, settings.reference_date)
     validate_origin_and_mix(assigned, settings.train_template_share, settings.train_mix_tolerance)
     assert_known_intents(assigned, load_reply_intents(settings.contracts_dir))
     assert_suffix_diversity(assigned)

@@ -1,9 +1,11 @@
 """Release gates for origin isolation and train composition."""
 
+from datetime import date
+
 import pytest
 
-from cinezo_data.models import Agent, DataOrigin, Message, Sample, Split
-from cinezo_data.release_guard import validate_origin_and_mix
+from cinezo_data.models import Agent, DataOrigin, Message, Sample, Split, ToolCall
+from cinezo_data.release_guard import validate_business_dates, validate_origin_and_mix
 
 
 def row(identifier: str, agent: Agent, origin: DataOrigin, split: Split) -> Sample:
@@ -52,3 +54,33 @@ def test_human_written_only_benchmark() -> None:
     rows = [*valid_rows(), row("hw2_c01", Agent.CUSTOMER, DataOrigin.HUMAN_WRITTEN, Split.TRAIN)]
     with pytest.raises(ValueError, match="human written outside benchmark"):
         validate_origin_and_mix(rows, 0.25, 0.03)
+
+
+def test_business_date_gate_covers_historical_and_forecast_calls() -> None:
+    sample = row("business-date", Agent.BUSINESS, DataOrigin.CINEZO_SCENARIO, Split.TRAIN)
+    sample = sample.model_copy(
+        update={
+            "expected_calls": (
+                ToolCall(
+                    name="get_revenue_report",
+                    arguments={"start_date": "2026-12-09", "end_date": "2026-12-10"},
+                ),
+                ToolCall(name="predict_occupancy", arguments={"date": "2026-12-11"}),
+            )
+        }
+    )
+    validate_business_dates([sample], date(2026, 12, 10))
+    future = sample.model_copy(
+        update={
+            "expected_calls": (
+                ToolCall(name="compare_revenue_periods", arguments={"first_end_date": "2026-12-11"}),
+            )
+        }
+    )
+    with pytest.raises(ValueError, match="future historical report"):
+        validate_business_dates([future], date(2026, 12, 10))
+    past_forecast = sample.model_copy(
+        update={"expected_calls": (ToolCall(name="predict_occupancy", arguments={"date": "2026-12-10"}),)}
+    )
+    with pytest.raises(ValueError, match="non-future forecast"):
+        validate_business_dates([past_forecast], date(2026, 12, 10))

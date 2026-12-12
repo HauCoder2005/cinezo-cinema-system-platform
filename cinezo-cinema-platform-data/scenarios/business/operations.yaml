@@ -753,18 +753,18 @@
     cinema_id: 1
   expected_behavior: tool_calls
   templates:
-  - Cho tỷ lệ kín chỗ theo suất ngày 11/12, không hỏi tiền vé.
-  - Xem phần ghế có người ngồi từng suất hôm 11 tháng 12.
-  - lap day tung suat 11/12 ko xem tien ve
-  - cho minh hoi cho ty le kin cho theo suat ngay 11/12, khong hoi tien ve.
-  - 'ai ro thi chi minh voi: xem phan ghe co nguoi ngoi tung suat hom 11 thang 12.'
+  - Cho tỷ lệ kín chỗ theo suất ngày 9/12, không hỏi tiền vé.
+  - Xem phần ghế có người ngồi từng suất hôm 9 tháng 12.
+  - lap day tung suat 9/12 ko xem tien ve
+  - cho minh hoi cho ty le kin cho theo suat ngay 9/12, khong hoi tien ve.
+  - 'ai ro thi chi minh voi: xem phan ghe co nguoi ngoi tung suat hom 9 thang 12.'
   expected_calls:
     ordered: false
     calls:
     - name: get_occupancy_report
       arguments:
-        start_date: '2026-12-11'
-        end_date: '2026-12-11'
+        start_date: '2026-12-09'
+        end_date: '2026-12-09'
         branch_id: 1
   slots: {}
 - scenario_id: biz_distractor_branch_not_movie

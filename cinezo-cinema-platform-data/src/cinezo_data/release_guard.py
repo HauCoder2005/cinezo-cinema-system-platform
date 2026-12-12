@@ -2,8 +2,34 @@
 
 from collections import Counter
 from collections.abc import Sequence
+from datetime import date
 
 from cinezo_data.models import Agent, DataOrigin, Sample, Split
+
+HISTORICAL_TOOLS = frozenset(
+    {
+        "get_revenue_report",
+        "get_occupancy_report",
+        "get_branch_performance",
+        "get_movie_performance",
+        "get_promotion_performance",
+        "compare_revenue_periods",
+    }
+)
+
+
+def validate_business_dates(rows: Sequence[Sample], reference: date) -> None:
+    for row in rows:
+        for call in (*row.expected_calls, *(call for group in row.alternative_calls for call in group)):
+            if call.name in HISTORICAL_TOOLS:
+                for key, value in call.arguments.items():
+                    if key.endswith("end_date") and date.fromisoformat(str(value)) > reference:
+                        raise ValueError(f"future historical report: {row.sample_id} {call.name}.{key}")
+            elif call.name == "predict_occupancy":
+                if date.fromisoformat(str(call.arguments["date"])) <= reference:
+                    raise ValueError(f"non-future forecast: {row.sample_id} {call.name}.date")
+            elif call.name == "forecast_revenue" and call.arguments["horizon_days"] < 1:
+                raise ValueError(f"non-future forecast: {row.sample_id} {call.name}.horizon_days")
 
 
 def validate_origin_and_mix(rows: Sequence[Sample], target: float, tolerance: float) -> None:

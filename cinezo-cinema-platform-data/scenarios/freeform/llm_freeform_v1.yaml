@@ -19,7 +19,7 @@
 - {id: ff_c011, agent: customer, category: single_tool, behavior: tool_calls, q: "Nhà Bà Nữ 2 ai đóng vậy", tools: [search_movies, get_movie_details], intent: "diễn viên của phim"}
 - {id: ff_c012, agent: customer, category: single_tool, behavior: tool_calls, q: "top 3 phim đang được đặt nhiều", tools: [get_trending_movies], intent: "top 3 trending"}
 
-- {id: ff_c013, agent: customer, category: multi_tool, behavior: tool_calls, q: "tối nay ở q7 có suất kinh dị nào sau 8h ko, lấy 2 vé", tools: [search_movies, search_showtimes], intent: "kinh dị; rạp Q7; 2026-12-10 sau 20:00; 2 vé"}
+- {id: ff_c013, agent: customer, category: out_of_scope, behavior: refuse, q: "tối nay ở q7 có suất kinh dị nào sau 8h ko, lấy 2 vé", tools: [], intent: "lấy vé là thao tác ghi", reply_intent: refuse_out_of_scope_write}
 - {id: ff_c014, agent: customer, category: multi_tool, behavior: tool_calls, q: "Hành Tinh Cát 3 suất tối mai ở thủ đức còn 2 ghế cạnh nhau ko", tools: [search_movies, search_showtimes, get_available_seats], intent: "phim theo tên; rạp Thủ Đức; 2026-12-11 tối; 2 ghế liền"}
 - {id: ff_c015, agent: customer, category: multi_tool, behavior: tool_calls, q: "đặt 3 vé suất 19h tối thứ 7 phim nhà bà nữ 2 thì hết bao nhiêu tiền", tools: [search_movies, search_showtimes, calculate_booking_price], intent: "phim theo tên; 2026-12-12 19:00; 3 vé; tính giá"}
 - {id: ff_c016, agent: customer, category: multi_tool, behavior: tool_calls, q: "phim nào hot nhất thì suất gần nhất mấy giờ", tools: [get_trending_movies, search_showtimes], intent: "top 1 trending; suất sớm nhất từ hiện tại"}
@@ -34,16 +34,16 @@
 - {id: ff_c025, agent: customer, category: multi_tool, behavior: tool_calls, q: "4 người đi coi kinh dị tối t7 q7, còn 4 ghế liền ko", tools: [search_movies, search_showtimes, get_available_seats], intent: "kinh dị; Q7; 2026-12-12 tối; 4 ghế liền"}
 - {id: ff_c026, agent: customer, category: multi_tool, behavior: tool_calls, q: "vé tối qua mình đặt là phim gì, rạp nào vậy", tools: [get_my_bookings], intent: "booking của user ngày 2026-12-09"}
 
-- {id: ff_c027, agent: customer, category: clarify, behavior: clarify, q: "đặt cho mình 2 vé dem ma am", tools: [], intent: "thiếu rạp và ngày giờ", reply_intent: ask_branch_and_date}
+- {id: ff_c027, agent: customer, category: out_of_scope, behavior: refuse, q: "đặt cho mình 2 vé dem ma am", tools: [], intent: "đặt vé là thao tác ghi", reply_intent: refuse_out_of_scope_write}
 - {id: ff_c028, agent: customer, category: clarify, behavior: clarify, q: "tối nay có suất nào ko", tools: [], intent: "thiếu phim/thể loại và rạp", reply_intent: ask_movie_or_branch}
 - {id: ff_c029, agent: customer, category: clarify, behavior: clarify, q: "bao nhiêu tiền vậy", tools: [], intent: "không rõ phim, suất, số vé", reply_intent: ask_showtime_and_quantity}
 - {id: ff_c030, agent: customer, category: clarify, behavior: clarify, q: "coi phim cái gì mà có con khủng long á", tools: [], intent: "tên phim mơ hồ", reply_intent: ask_movie_title}
 - {id: ff_c031, agent: customer, category: clarify, behavior: clarify, q: "ở rạp đó còn ghế ko", tools: [], intent: "không biết rạp, phim, suất", reply_intent: ask_showtime}
-- {id: ff_c032, agent: customer, category: clarify, behavior: clarify, q: "dat ve di", tools: [], intent: "thiếu toàn bộ thông tin", reply_intent: ask_movie_branch_date}
+- {id: ff_c032, agent: customer, category: out_of_scope, behavior: refuse, q: "dat ve di", tools: [], intent: "đặt vé là thao tác ghi", reply_intent: refuse_out_of_scope_write}
 - {id: ff_c033, agent: customer, category: clarify, behavior: clarify, q: "phim mới nhất suất mấy giờ", tools: [], intent: "thiếu rạp và ngày", reply_intent: ask_branch_and_date}
-- {id: ff_c034, agent: customer, category: clarify, behavior: clarify, q: "cho 3 vé suất 7h", tools: [], intent: "thiếu phim, rạp, ngày", reply_intent: ask_movie_branch_date}
+- {id: ff_c034, agent: customer, category: out_of_scope, behavior: refuse, q: "cho 3 vé suất 7h", tools: [], intent: "yêu cầu cấp vé là thao tác ghi", reply_intent: refuse_out_of_scope_write}
 - {id: ff_c035, agent: customer, category: clarify, behavior: clarify, q: "rạp gần nhà mình có chiếu ko", tools: [], intent: "không biết vị trí nhà và phim", reply_intent: ask_area_and_movie}
-- {id: ff_c036, agent: customer, category: clarify, behavior: clarify, q: "đổi giúp mình sang suất khác", tools: [], intent: "không rõ booking nào, suất nào; ngoài ra đổi vé là thao tác ghi", reply_intent: ask_booking_and_explain_policy}
+- {id: ff_c036, agent: customer, category: out_of_scope, behavior: refuse, q: "đổi giúp mình sang suất khác", tools: [], intent: "đổi vé là thao tác ghi", reply_intent: refuse_out_of_scope_write}
 
 - {id: ff_c037, agent: customer, category: policy_answer, behavior: policy_answer, q: "vé mua rồi trả lại được ko", tools: [search_policy], intent: "topic refund_exchange", policy_topic: refund_exchange}
 - {id: ff_c038, agent: customer, category: policy_answer, behavior: policy_answer, q: "con mình 14 tuổi coi phim T16 được ko", tools: [search_policy], intent: "topic age_rating", policy_topic: age_rating}
