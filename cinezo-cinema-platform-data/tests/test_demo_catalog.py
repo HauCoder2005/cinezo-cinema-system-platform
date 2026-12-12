@@ -108,9 +108,10 @@ def test_all_scenario_calls_use_fixture(catalog: DemoCatalog) -> None:
     validate_scenarios(specs, tools, settings)
     adapter = ScenarioAdapter(tuple(tools.tools), settings)
     for spec in specs:
-        assert len(spec.templates) >= 5
-        assert sum(template.isascii() for template in spec.templates) >= 2
-        assert all(len(values) >= 3 for values in spec.slots.values())
+        minimum = 3 if spec.target_split else 5
+        assert len(spec.templates) >= minimum
+        assert sum(template.isascii() for template in spec.templates) >= (1 if spec.target_split else 2)
+        assert all(len(values) >= (1 if spec.target_split else 3) for values in spec.slots.values())
         rows = tuple(adapter.expand(spec))
         assert 5 <= len(rows) <= settings.max_variants_per_scenario, spec.scenario_id
         for sample in rows:

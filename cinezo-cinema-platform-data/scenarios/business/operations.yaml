@@ -142,8 +142,8 @@
   - Tổng vé và doanh thu của Cinezo Bình Thạnh {span} thế nào?
   - Xem riêng báo cáo Cinezo Bình Thạnh trong {span}.
   - chi nhanh binh thanh hieu suat sao {span}
-  - cho minh hoi tong ve va doanh thu cua cinezo demo binh thanh {span} the nao?
-  - 'ai ro thi chi minh voi: xem rieng bao cao cinezo demo binh thanh trong {span}.'
+  - cho minh hoi tong ve va doanh thu cua Cinezo binh thanh {span} the nao?
+  - 'ai ro thi chi minh voi: xem rieng bao cao Cinezo binh thanh trong {span}.'
   expected_calls:
     ordered: false
     calls:
@@ -254,9 +254,9 @@
   templates:
   - So giúp hiệu suất của Cinezo Quận 7 và Cinezo Bình Thạnh {span}.
   - "{span}, Cinezo Quận 7 hay Cinezo Bình Thạnh bán nhiều vé hơn?"
-  - doi chieu cinezo demo quan 7 vs cinezo demo binh thanh {span}
-  - cho minh hoi so giup hieu suat cua cinezo demo quan 7 va 5 {span}.
-  - 'ai ro thi chi minh voi: hom {span} cinezo demo quan 7 hay cinezo demo binh thanh ban nhieu ve hon?'
+  - doi chieu Cinezo quan 7 vs Cinezo binh thanh {span}
+  - cho minh hoi so giup hieu suat cua Cinezo quan 7 va 5 {span}.
+  - 'ai ro thi chi minh voi: hom {span} Cinezo quan 7 hay Cinezo binh thanh ban nhieu ve hon?'
   expected_calls:
     ordered: true
     calls:
@@ -559,7 +559,7 @@
   - Tính đúng số vé đã bán phim Bến Hẹn Màu Lam từ đầu tháng tới ngày 10.
   - Đưa số vé nguyên của phim Bến Hẹn Màu Lam trong mười ngày đầu tháng.
   - so ve dung phim ben hen mau lam dau thang den 10/12
-  - cho minh hoi tinh dung so ve da ban phim ben hen mau lam (cinezo demo) tu dau thang toi ngay 10.
+  - cho minh hoi tinh dung so ve da ban phim ben hen mau lam tu dau thang toi ngay 10.
   - 'ai ro thi chi minh voi: dua so ve nguyen cua phim ben hen mau lam trong muoi ngay dau thang.'
   expected_calls:
     ordered: false
@@ -584,7 +584,7 @@
   - Đọc đúng số thực thu của Cinezo Gò Vấp ngày mười tháng mười hai.
   - so tien dung tung dong rap go vap 10/12
   - cho minh hoi cho anh tong tien chi nhanh go vap ngay 10/12, du toi hang dong.
-  - 'ai ro thi chi minh voi: doc dung so thuc thu cua cinezo demo go vap ngay muoi thang muoi hai.'
+  - 'ai ro thi chi minh voi: doc dung so thuc thu cua Cinezo go vap ngay muoi thang muoi hai.'
   expected_calls:
     ordered: false
     calls:
@@ -779,7 +779,7 @@
   - Đo hiệu suất Cinezo Bình Thạnh, xét cả rạp từ ngày 6 tới 10/12.
   - Chỉ xem kết quả chi nhánh Bình Thạnh từ 6–10/12.
   - hieu suat ca rap binh thanh 6 toi 10/12
-  - cho minh hoi do hieu suat cinezo demo binh thanh, xet ca rap tu ngay 6 toi 10/12.
+  - cho minh hoi do hieu suat Cinezo binh thanh, xet ca rap tu ngay 6 toi 10/12.
   - 'ai ro thi chi minh voi: chi xem ket qua chi nhanh binh thanh tu 6–10/12.'
   expected_calls:
     ordered: false

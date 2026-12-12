@@ -42,6 +42,6 @@ def test_generated_templates_keep_grammar_and_count() -> None:
         for spec in load_scenarios(settings.scenarios_dir)
         for row in ScenarioAdapter(tuple(catalogue.tools), settings).expand(spec)
     ]
-    assert len(rows) == 510
+    assert len(rows) == 606
     bad = re.compile(r"\b(?:trong|của) (?:vào|đúng)\b|\bHôm ngày\b|\bsuất vào ngày mai của\b", re.I)
     assert not [row.sample_id for row in rows if bad.search(row.messages[-1].content)]

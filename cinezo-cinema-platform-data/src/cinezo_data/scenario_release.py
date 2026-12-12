@@ -316,11 +316,18 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
     human_samples = tuple(_with_resolution(row, demo) for row in human_samples)
     legacy_freeform = tuple(_with_resolution(row, demo) for row in legacy_freeform)
     freeform_benchmark = tuple(_with_resolution(row, demo) for row in freeform_benchmark)
+    fixed_split = {spec.scenario_id: spec.target_split for spec in specs if spec.target_split}
+    fixed_rows = tuple(sample for sample in samples if sample.scenario_id in fixed_split)
+    ordinary_rows = tuple(sample for sample in samples if sample.scenario_id not in fixed_split)
     forced = frozenset(
-        sample.scenario_id for sample in (*samples, *freeform) if sample.category == "security"
+        sample.scenario_id for sample in (*ordinary_rows, *freeform) if sample.category == "security"
     )
     scenarios_out = hold_out_benchmark(
-        samples, settings.benchmark_fraction, settings.seed, forced_scenario_ids=forced, cover_strata=True
+        ordinary_rows,
+        settings.benchmark_fraction,
+        settings.seed,
+        forced_scenario_ids=forced,
+        cover_strata=True,
     )
     free_security = tuple(
         row.model_copy(update={"split": Split.BENCHMARK}) for row in freeform if row.category == "security"
@@ -346,6 +353,25 @@ def build_scenario_release(settings: Settings | None = None) -> ReleaseManifest:
         Split.TEST: settings.test_ratio,
     }
     splits = GroupAwareSplit(stratified=True).split(holdout.remaining, ratios, settings.seed)
+    splits = SplitResult(
+        train=splits.train,
+        validation=(
+            *splits.validation,
+            *(
+                row.model_copy(update={"split": Split.VALIDATION})
+                for row in fixed_rows
+                if fixed_split[row.scenario_id] == "validation"
+            ),
+        ),
+        test=(
+            *splits.test,
+            *(
+                row.model_copy(update={"split": Split.TEST})
+                for row in fixed_rows
+                if fixed_split[row.scenario_id] == "test"
+            ),
+        ),
+    )
     held_out = tuple(
         row.messages[-1].content for row in (*holdout.benchmark, *splits.validation, *splits.test)
     )

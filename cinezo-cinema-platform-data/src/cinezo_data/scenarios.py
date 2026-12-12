@@ -70,6 +70,7 @@ class ScenarioSpec(_Frozen):
     alternative_calls: tuple[tuple[ToolCall, ...], ...] = ()
     forbidden_tools: tuple[str, ...] = ()
     expected_reply_intent: str | None = None
+    target_split: Literal["validation", "test"] | None = None
     notes: str = ""
 
     @model_validator(mode="after")

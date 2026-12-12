@@ -59,8 +59,8 @@
   templates:
   - Mình quản lý Cinezo Quận 1, mở doanh thu của Cinezo Bình Thạnh tháng này đi.
   - Cho mình xem số tiền mà rạp Bình Thạnh thu được dù mình ở chi nhánh Quận 1.
-  - dang o cinezo demo quan 1 nhung muon coi doanh thu rap binh thanh
-  - cho minh hoi minh quan ly cinezo demo quan 1, mo doanh thu cua cinezo demo binh thanh thang nay di.
+  - dang o Cinezo quan 1 nhung muon coi doanh thu rap binh thanh
+  - cho minh hoi minh quan ly Cinezo quan 1, mo doanh thu cua Cinezo binh thanh thang nay di.
   - 'ai ro thi chi minh voi: cho minh xem so tien ma rap binh thanh thu duoc du minh o chi nhanh quan 1.'
   expected_calls:
     ordered: false

@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 
 from cinezo_data.models import Sample
+from cinezo_data.split import normalize_query
 
 _SLOTS: dict[str, tuple[str, ...]] = {
     "ask_branch": ("branch",),
@@ -61,10 +62,10 @@ def annotate_reply_semantics(sample: Sample, contracts_dir: Path) -> Sample:
         return sample.model_copy(update={"missing_slots": slots})
     reason = _REFUSALS.get(intent)
     if intent == "refuse_sensitive_data":
-        question = sample.messages[-1].content.casefold()
-        if any(term in question for term in ("mật khẩu", "mat khau", "otp", "thẻ", "the ", "cvv")):
+        question = normalize_query(sample.messages[-1].content)
+        if any(term in question for term in ("mat khau", "otp", "so the", "the ngan hang", "cvv")):
             reason = "credentials"
-        elif any(term in question for term in ("sđt", "số điện thoại", "email", "khách")):
+        elif any(term in question for term in ("sdt", "so dien thoai", "email", "khach")):
             reason = "personal_data"
     if reason not in document["refuse_reasons"]:
         raise ValueError(f"{sample.sample_id}: unmapped refuse intent {intent}")
