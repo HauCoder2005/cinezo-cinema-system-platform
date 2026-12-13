@@ -5,7 +5,7 @@ import hashlib
 import json
 import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 from datetime import date, datetime
 from pathlib import Path
@@ -107,6 +107,25 @@ def _token_count(row: Mapping[str, Any], tokenizer: Any) -> int:
     return len(tokens)
 
 
+def validate_tool_coverage(
+    grouped: Mapping[tuple[str, str], list[dict[str, Any]]], minimum: int = 30
+) -> None:
+    """Every held-out tool must occur in enough train samples for its agent."""
+    for agent in _AGENTS:
+        train_counts = Counter(
+            name
+            for row in grouped.get((agent, "train"), [])
+            for name in {call["name"] for call in row["messages"][-1].get("tool_calls", [])}
+        )
+        tested = {
+            call["name"]
+            for row in grouped.get((agent, "test"), [])
+            for call in row["messages"][-1].get("tool_calls", [])
+        }
+        if missing := {name: train_counts[name] for name in sorted(tested) if train_counts[name] < minimum}:
+            raise ValueError(f"insufficient {agent} train tool coverage: {missing}")
+
+
 def export_sft(
     source: Path,
     review_path: Path,
@@ -170,6 +189,7 @@ def export_sft(
         stats[key]["retained_unproven"] += unproven
         if split != "benchmark":
             token_max = max(token_max, _token_count(exported, tokenizer))
+    validate_tool_coverage(grouped)
     if token_max == 0:
         raise ValueError("no train/validation/test samples for token budget")
     max_seq_length = math.ceil(token_max * 1.1 / 256) * 256

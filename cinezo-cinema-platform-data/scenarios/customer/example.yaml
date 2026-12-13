@@ -199,6 +199,9 @@
   expected_calls:
     ordered: true
     calls:
+    - name: search_movies
+      arguments:
+        title: Căn Bếp Lộn Xộn
     - name: search_showtimes
       arguments:
         cinema_id: 4

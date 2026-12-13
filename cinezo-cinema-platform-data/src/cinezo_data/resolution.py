@@ -73,8 +73,6 @@ def resolve_business_calls(calls: tuple[ToolCall, ...], role: str) -> tuple[Tool
             ranking = {
                 key: value for key, value in args.items() if key in {"start_date", "end_date", "branch_id"}
             } | {"sort_by": "tickets_sold", "limit": 20}
-        elif call.name == "get_branch_performance" and "branch_id" in args and role == "ADMIN":
-            ranking = {key: value for key, value in args.items() if key != "branch_id"}
         if ranking is not None:
             lookup = ToolCall(name=call.name, arguments=ranking)
             if lookup not in result:
