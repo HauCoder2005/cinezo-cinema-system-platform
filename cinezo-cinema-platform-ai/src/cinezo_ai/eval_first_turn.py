@@ -30,7 +30,7 @@ from cinezo_ai.train_sft import (
 )
 
 DATA_ROOT = MODULE_ROOT.parent / "cinezo-cinema-platform-data"
-DEFAULT_REPORT = MODULE_ROOT / "reports/2026-12-13-first-turn-eval.md"
+DEFAULT_REPORT = MODULE_ROOT / "reports/2026-12-14-first-turn-eval.md"
 METRICS = ("behavior", "tool_set", "arguments", "partial_progress", "refuse_reason", "slot_f1")
 
 
