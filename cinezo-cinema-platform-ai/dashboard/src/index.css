@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/* Màu nền và chữ theo chế độ sáng/tối của hệ thống; màu thực thể (LoRA, model gốc, release trước) giữ cố định. */
+:root {
+  --bg: #f5f7fb;
+  --panel: #ffffff;
+  --soft: #eef2f7;
+  --ink: #111827;
+  --muted: #58657a;
+  --line: #dfe5ee;
+  --warn-bg: #fef7e6;
+  --warn-border: #f0c975;
+  --warn-ink: #92540a;
+  --danger-bg: #fef1f2;
+  --danger-border: #f5b4ba;
+  --danger-ink: #9f1239;
+  --ok-bg: #ecfdf3;
+  --ok-border: #a7e4be;
+  --ok-ink: #166534;
+  --metric-args: #475569;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f141d;
+    --panel: #161e2b;
+    --soft: #1f2a3b;
+    --ink: #ecf1f8;
+    --muted: #97a6bc;
+    --line: #2a364a;
+    --warn-bg: #2b2111;
+    --warn-border: #78531b;
+    --warn-ink: #fbbf24;
+    --danger-bg: #2c151b;
+    --danger-border: #7f293c;
+    --danger-ink: #fda4af;
+    --ok-bg: #11291e;
+    --ok-border: #256445;
+    --ok-ink: #6ee7b7;
+    --metric-args: #cbd5e1;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-soft: var(--soft);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-border: var(--warn-border);
+  --color-warn-ink: var(--warn-ink);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-border: var(--danger-border);
+  --color-danger-ink: var(--danger-ink);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-border: var(--ok-border);
+  --color-ok-ink: var(--ok-ink);
+  --color-lora: #257de0;
+  --color-base: #f47230;
+  --color-previous: #8e6cef;
+}
+
+body {
+  @apply bg-bg text-ink font-sans text-sm leading-relaxed antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lora);
+  outline-offset: 2px;
+}
+
+/* Chữ Z lặp viền mượn từ nhận diện cineZo. */
+.layered {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+}
+.layered::before,
+.layered::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: transparent;
+  -webkit-text-stroke: 1.4px var(--color-lora);
+  pointer-events: none;
+}
+.layered::before {
+  transform: translate(0.05em, 0.05em);
+  opacity: 0.72;
+}
+.layered::after {
+  transform: translate(0.1em, 0.1em);
+  opacity: 0.32;
+}
+
+/* Chỉ dùng chuyển động cho thanh tiến độ của tiến trình đang chạy. */
+.stripes {
+  background-image: linear-gradient(
+    115deg,
+    rgb(255 255 255 / 0.24) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgb(255 255 255 / 0.24) 50%,
+    rgb(255 255 255 / 0.24) 75%,
+    transparent 75%
+  );
+  background-size: 28px 28px;
+  animation: stripes 1.2s linear infinite;
+}
+
+@keyframes stripes {
+  to {
+    background-position: 28px 0;
+  }
+}
+
+/* Nút mở/đóng chi tiết dạng <details>. */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] > summary .disclosure-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  .stripes {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Recharts: chữ trục và lưới bám theo màu giao diện. */
+.recharts-cartesian-axis-tick-value {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.recharts-cartesian-grid line {
+  stroke: var(--line);
+}
