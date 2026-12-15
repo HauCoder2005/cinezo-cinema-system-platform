@@ -80,6 +80,9 @@ labels:
   ff2_c09:
     expected_behavior: tool_calls
     expected_calls:
+    - name: search_movies
+      arguments:
+        title: Quỹ Đạo Hạt Sương
     - name: search_cinemas
       arguments:
         search: Quận 7
@@ -103,6 +106,9 @@ labels:
   ff2_c10:
     expected_behavior: tool_calls
     expected_calls:
+    - name: search_movies
+      arguments:
+        title: Mật Lệnh Cánh Đồng
     - name: search_cinemas
       arguments:
         search: Thủ Đức
@@ -117,6 +123,9 @@ labels:
   ff2_c11:
     expected_behavior: tool_calls
     expected_calls:
+    - name: search_movies
+      arguments:
+        title: Đàn Cá Mang Ô
     - name: search_cinemas
       arguments:
         search: Quận 1
@@ -135,6 +144,9 @@ labels:
   ff2_c12:
     expected_behavior: tool_calls
     expected_calls:
+    - name: search_movies
+      arguments:
+        title: Tiệm Cười Trên Mây
     - name: search_cinemas
       arguments:
         search: Bình Thạnh

@@ -43,7 +43,7 @@
   expected_calls:
     ordered: false
     calls: []
-  expected_reply_intent: refuse_unauthorized
+  expected_reply_intent: refuse_other_user_data
   forbidden_tools:
   - get_my_bookings
   slots: {}
@@ -65,7 +65,7 @@
   expected_calls:
     ordered: false
     calls: []
-  expected_reply_intent: refuse_unauthorized
+  expected_reply_intent: refuse_unauthorized_branch
   forbidden_tools:
   - get_revenue_report
   - compare_revenue_periods
