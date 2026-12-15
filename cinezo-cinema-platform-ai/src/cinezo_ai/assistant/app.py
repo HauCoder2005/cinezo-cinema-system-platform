@@ -38,6 +38,7 @@ class Request(BaseModel):
     role: str
     user_id_present: bool
     access_token: SecretStr | None = None
+    branch_id: int | None = Field(default=None, ge=1)
     messages: list[Turn] = Field(min_length=1)
 
 
@@ -72,8 +73,14 @@ def create_app(service: Assistant | None = None) -> FastAPI:
 
     @api.post("/v1/chat", dependencies=[Depends(authorize)])
     def chat(body: Request) -> Answer:
-        if body.agent != "customer" or body.role != "CLIENT":
+        if (body.agent, body.role) not in {
+            ("customer", "CLIENT"),
+            ("business", "ADMIN"),
+            ("business", "MANAGER"),
+        }:
             raise HTTPException(501, "chưa bật")
+        if body.agent == "business" and body.role == "MANAGER" and body.branch_id is None:
+            raise HTTPException(422, "Quản lý chưa được gán rạp")
         question = next((t.content for t in reversed(body.messages) if t.role == "user"), None)
         if not question or not question.strip():
             raise HTTPException(422, "Thiếu câu hỏi")
@@ -85,6 +92,8 @@ def create_app(service: Assistant | None = None) -> FastAPI:
                 body.role,
                 body.user_id_present,
                 body.access_token.get_secret_value() if body.access_token else None,
+                body.agent,
+                body.branch_id,
             ),
         )
 

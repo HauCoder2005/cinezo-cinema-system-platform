@@ -59,3 +59,36 @@ def title_grounded(title: str, question: str) -> bool:
 def asks_for_seats(question: str) -> bool:
     words = " ".join(normalized_words(question))
     return any(contains_phrase(phrase, words) for phrase in ("ghe", "cho ngoi", "cho trong", "con cho"))
+
+
+def business_branch_hints(
+    question: str,
+    catalogue: tuple[tuple[int, str, tuple[str, ...]], ...] | None = None,
+) -> tuple[set[int], str | None]:
+    """Directory aliases identify intent; trusted context remains the authority."""
+    from cinezo_ai.assistant.prompt import branch_catalogue
+
+    catalogue = branch_catalogue() if catalogue is None else catalogue
+    plain = " ".join(normalized_words(question))
+    canonical = cinema_name(question)
+    mentioned = {
+        ident
+        for ident, name, aliases in catalogue
+        if any(contains_phrase(cinema_name(alias), canonical) for alias in (name, *aliases))
+    }
+    explicit = {int(value) for value in re.findall(r"\b(?:chi nhanh|rap)\s+(?:id\s+)?(\d+)\b", plain)}
+    if mentioned:
+        search = next(
+            aliases[0] if aliases else name for ident, name, aliases in catalogue if ident in mentioned
+        )
+        return mentioned | explicit, search
+    if explicit:
+        return explicit, None
+    if any(phrase in plain for phrase in ("toan chuoi", "toan he thong", "cac rap", "tat ca")):
+        return set(), None
+    match = re.search(
+        r"\b(?:(?:rap|chi nhanh|cinezo)\s+|(?=quan\s+\d))(.+?)"
+        r"(?=\b(?:tu|trong|hom|thang|tuan|ngay|nam|quy|ky|doanh|toi)\b|$)",
+        plain,
+    )
+    return set(), match[1].strip() if match and match[1].strip() else None

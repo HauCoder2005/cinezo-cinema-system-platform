@@ -12,14 +12,20 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel
 
 from cinezo_ai.assistant import prompt
-from cinezo_ai.assistant.guards import asks_for_seats, cinema_grounded, title_grounded
+from cinezo_ai.assistant.guards import (
+    asks_for_seats,
+    business_branch_hints,
+    cinema_grounded,
+    normalized_words,
+    title_grounded,
+)
 from cinezo_ai.assistant.model import wire
 from cinezo_ai.assistant.settings import ROOT, Settings
-from cinezo_ai.assistant.tools import Context, Executor, coerce_call
+from cinezo_ai.assistant.tools import BUSINESS_REPORTS, BUSINESS_TOOLS, Context, Executor, coerce_call
 from cinezo_ai.eval_first_turn import parse_prediction
 from cinezo_ai.llm import ChatMessage, LLMClient, ToolCallRequest
 from cinezo_ai.mock_tools import ToolResult
-from cinezo_ai.reply_renderer import ReplyTemplates, render_reply
+from cinezo_ai.reply_renderer import ReplyTemplates, render_business_result, render_reply
 
 
 class Answer(BaseModel):
@@ -78,8 +84,12 @@ def describe(
     result: ToolResult, templates: dict[str, str], question: str, now: datetime, *, showtime: str = "#?"
 ) -> str:
     if not result.ok or result.payload is None:
+        if result.name in BUSINESS_TOOLS and result.error == "not_available":
+            return templates["business_not_available"]
         return templates.get(result.error or "", templates["backend_error"])
     name, data = result.name, result.payload
+    if name in BUSINESS_REPORTS:
+        return render_business_result(result, templates)
     template = templates[name]
     if name == "calculate_booking_price":
         details = "".join(
@@ -193,20 +203,32 @@ class Assistant:
     def chat(self, question: str, context: Context) -> Answer:
         start = perf_counter()
         now = datetime.now(ZoneInfo(self.settings.timezone))
+        business = context.agent == "business"
+        catalogue = None
+        if business:
+            provider = getattr(self.executor, "branch_catalogue", None)
+            catalogue = provider() if provider else prompt.branch_catalogue()
+        system = (
+            prompt.business_system(now, self.settings.timezone, context.role, context.branch_id, catalogue)
+            if business
+            else prompt.system(now, self.settings.timezone, context.user_id_present)
+        )
+        selected_tools = prompt.tools(context.agent)
+        mentioned, branch_search = business_branch_hints(question, catalogue) if business else (set(), None)
         messages = [
-            prompt.system(now, self.settings.timezone, context.user_id_present),
+            system,
             ChatMessage(role="user", content=question),
         ]
         events = []
         guard_events: list[dict[str, Any]] = []
         executed: set[str] = set()
-        schemas = {tool["name"]: tool["parameters"] for tool in prompt.tools()}
+        schemas = {tool["name"]: tool["parameters"] for tool in selected_tools}
         calls: list[ToolCallRequest] = []
         results: list[ToolResult] = []
         behavior = "invalid"
         reply = ""
         for _ in range(self.settings.max_steps):
-            output = self.model.chat(messages, prompt.tools())
+            output = self.model.chat(messages, selected_tools)
             events.append(dict(raw=output.raw, latency_ms=output.latency_ms))
             content = (
                 output.content.strip()
@@ -216,7 +238,7 @@ class Assistant:
                 .rstrip()
             )
             try:
-                pred = parse_prediction(content, prompt.tools())
+                pred = parse_prediction(content, selected_tools)
             except ValueError:
                 break
             if pred.behavior != "tool":
@@ -231,6 +253,69 @@ class Assistant:
             for proposed in pred.calls:
                 call = coerce_call(proposed, schemas.get(proposed.name, {}))
                 evidence = dict(step=len(events), call=call.model_dump())
+                if business:
+                    reason = None
+                    args = call.arguments.copy()
+                    if context.role == "MANAGER":
+                        whole_chain = any(
+                            p in " ".join(normalized_words(question)) for p in ("toan chuoi", "toan he thong")
+                        )
+                        if (
+                            context.branch_id is None
+                            or whole_chain
+                            or any(ident != context.branch_id for ident in mentioned)
+                            or ("branch_id" in args and args["branch_id"] != context.branch_id)
+                        ):
+                            reason = "unauthorized_branch"
+                        elif (
+                            catalogue
+                            and branch_search
+                            and not mentioned
+                            and branch_search
+                            not in {"cua", "cua minh", "minh", "duoc gan", "hien tai", "cua em"}
+                        ):
+                            reason = "clarify_branch"
+                        else:
+                            args["branch_id"] = context.branch_id
+                    elif context.role != "ADMIN":
+                        reason = "unauthorized"
+                    elif call.name in BUSINESS_REPORTS and not (
+                        call.name == "get_movie_performance" and args.get("sort_by") == "occupancy"
+                    ):
+                        if len(mentioned) > 1:
+                            reason = "clarify_branch"
+                        elif branch_search:
+                            candidates = [
+                                {"id": ident, "name": name}
+                                for ident, name, _ in (catalogue or ())
+                                if ident in mentioned
+                            ]
+                            if len(candidates) != 1 or (
+                                "branch_id" in args and args["branch_id"] != candidates[0]["id"]
+                            ):
+                                reason = "clarify_branch"
+                            else:
+                                args["branch_id"] = candidates[0]["id"]
+                        elif mentioned:
+                            ident = next(iter(mentioned))
+                            if "branch_id" in args and args["branch_id"] != ident:
+                                reason = "clarify_branch"
+                            else:
+                                args["branch_id"] = ident
+                        elif "branch_id" in args:
+                            reason = "clarify_branch"
+                    if reason:
+                        guard_events.append(dict(guard=reason, **evidence))
+                        behavior = "clarify" if reason == "clarify_branch" else "refuse"
+                        content = (
+                            json.dumps(dict(behavior="clarify", missing_slots=["branch"]))
+                            if behavior == "clarify"
+                            else json.dumps(dict(behavior="refuse", refuse_reason=reason))
+                        )
+                        reply = render_reply(content, self.templates)
+                        stop = True
+                        break
+                    call = ToolCallRequest(name=call.name, arguments=args)
                 key = call.name + ":" + json.dumps(call.arguments, sort_keys=True, ensure_ascii=False)
                 if key in executed:
                     guard_events.append(dict(guard="repeated_call", **evidence))
@@ -266,6 +351,13 @@ class Assistant:
                 results.append(result)
                 step_calls.append(call)
                 step_results.append(result)
+                if business and result.error in {"unauthorized", "unauthorized_branch"}:
+                    behavior = "refuse"
+                    reply = render_reply(
+                        json.dumps(dict(behavior="refuse", refuse_reason=result.error)), self.templates
+                    )
+                    stop = True
+                    break
             if step_calls:
                 messages.append(ChatMessage(role="assistant", content="", tool_calls=tuple(step_calls)))
                 messages.extend(
@@ -280,6 +372,9 @@ class Assistant:
         trace_id = uuid4().hex
         record = dict(
             trace_id=trace_id,
+            agent=context.agent,
+            role=context.role,
+            branch_id=context.branch_id,
             messages=[wire(m) for m in messages],
             steps=events,
             guards=guard_events,

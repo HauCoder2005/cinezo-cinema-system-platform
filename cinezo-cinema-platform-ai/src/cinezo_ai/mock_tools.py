@@ -68,6 +68,8 @@ class MockToolExecutor:
         checked = validated(call, context, self._catalogue)
         if isinstance(checked, ToolResult):
             return checked
+        if context.agent == "business":
+            return ToolResult(name=call.name, ok=False, error="not_available")
         a, n = checked.arguments, checked.name
 
         def find(table: str, ident: Any) -> dict[str, str]:

@@ -1,6 +1,8 @@
 """Render structured first-turn replies as Vietnamese text."""
 
 import json
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
@@ -59,3 +61,43 @@ def render_reply(content: str, templates: ReplyTemplates) -> str:
     if labels:
         return templates.fallbacks["clarify"].format(slots=", ".join(labels))
     return templates.fallbacks["clarify_generic"]
+
+
+def vnd(value: Any) -> str:
+    amount = Decimal(str(value)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    return f"{amount:,.0f}".replace(",", ".") + " đ"
+
+
+def render_business_result(result: Any, templates: dict[str, str]) -> str:
+    reports = result.payload["reports"]
+    lines = []
+    for report in reports:
+        lines.append(
+            templates["business_heading"].format(
+                branch=report["branchName"],
+                start=date.fromisoformat(report["startDate"]).strftime("%d/%m/%Y"),
+                end=date.fromisoformat(report["endDate"]).strftime("%d/%m/%Y"),
+            )
+        )
+        summary = report["summary"]
+        lines.append(
+            templates["business_summary"].format(
+                revenue=vnd(summary["totalRevenue"]),
+                tickets=summary["totalTicketsSold"],
+                bookings=summary["totalPaidBookings"],
+            )
+        )
+        rows = report.get("movies", report.get("cinemas", []))
+        for row in rows:
+            lines.append(
+                templates["business_ranking"].format(
+                    name=row.get("movieTitle", row.get("cinemaName")),
+                    revenue=vnd(row["totalRevenue"]),
+                    tickets=row["totalTicketsSold"],
+                )
+            )
+    if result.name == "compare_revenue_periods":
+        first, second = (Decimal(str(r["summary"]["totalRevenue"])) for r in reports)
+        percent = f"{(second - first) / first * 100:.2f}%" if first else templates["business_zero_baseline"]
+        lines.append(templates["business_comparison"].format(difference=vnd(second - first), percent=percent))
+    return "\n".join(lines)
