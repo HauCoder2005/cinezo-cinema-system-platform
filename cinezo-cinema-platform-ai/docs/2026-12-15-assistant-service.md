@@ -73,19 +73,90 @@ Service gửi page=1 và perPage=10 khi bỏ trống. Movie controller mặc đ�
 
 JwtAuthFilter hiện ưu tiên access cookie rồi mới đọc Bearer. SecurityConfig bật CSRF cho POST /api/bookings/calculate. Cần nhóm backend xác nhận cơ chế CSRF cho cuộc gọi nội bộ bằng Bearer. Chỉ gửi Bearer có thể nhận 403 dù token hợp lệ. Các phép thử HTTP dùng MockTransport.
 
-## Đặc tả đề xuất cho Spring
+## Đặc tả Spring — endpoint proxy đã triển khai
 
-POST /api/assistant/chat nhận agent và messages. Spring xác thực cookie hoặc thông tin đăng nhập theo Spring Security. Với phiên khách được phép, đặt role CLIENT, user_id_present false và bỏ access_token. Với người dùng đăng nhập, lấy role và user_id_present từ SecurityContext, chuyển access token đã xác thực. Backend phải tự gán các trường danh tính, bỏ qua mọi giá trị role, user_id_present, access_token do client cung cấp.
+`POST /api/assistant/chat` bắt buộc đăng nhập. CLIENT được dùng trợ lý; ADMIN/MANAGER/STAFF nhận 403 “Trợ lý cho quản lý chưa được bật”. Spring lấy danh tính từ `AuthUserPrincipal` trong SecurityContext, không lấy từ body. Giao diện chỉ gửi messages: 1–20 phần tử, role user hoặc assistant, content không trống và tối đa 1.000 ký tự mỗi phần tử. Trường agent/role/user_id_present/access_token ở cấp gốc do client gửi bị bỏ qua.
 
-Spring gọi POST http://127.0.0.1:8090/v1/chat, Content-Type application/json, header X-Cinezo-Internal-Token lấy từ cấu hình bí mật. Ví dụ payload của khách chưa đăng nhập:
+Ví dụ request trình duyệt, kèm cookie đăng nhập và X-XSRF-TOKEN như các thao tác POST hiện có:
 
 ```json
-{"agent":"customer","role":"CLIENT","user_id_present":false,"messages":[{"role":"user","content":"Tìm rạp ở Quận 7"}]}
+{"messages":[{"role":"user","content":"Tìm rạp ở Quận 7"}]}
 ```
 
-Messages chấp nhận role user hoặc assistant. Service lấy câu user cuối. Phản hồi có reply, behavior (tool, clarify, refuse hoặc invalid), tool_calls (name, arguments), steps và trace_id. Spring trả reply cho UI và có thể sử dụng trace_id để đối soát. Thiếu hoặc sai internal token trả 401. Vai trò khác CLIENT hoặc agent khác customer trả 501 với thông báo “chưa bật”. Request thiếu câu user hợp lệ trả 422.
+Backend gọi `POST {cinezo.assistant.base-url}/v1/chat` với header X-Cinezo-Internal-Token. Payload được dựng tại server:
 
-Đề xuất Spring đặt connect timeout 2 giây, read timeout cấu hình độc lập theo thời gian suy luận thực tế (khởi điểm 120 giây). Khi hết thời gian trả 504 với “Trợ lý mất nhiều thời gian hơn dự kiến, bạn thử lại nhé.” Khi AI chưa sẵn sàng hoặc token nội bộ cấu hình sai, trả 503 với “Trợ lý hiện chưa sẵn sàng.” Không chuyển stacktrace, token hay nội dung lỗi backend cho client. Hai tiến trình cần cùng network namespace để sử dụng địa chỉ loopback.
+```json
+{"agent":"customer","role":"CLIENT","user_id_present":true,"access_token":"<token đã xác thực>","messages":[{"role":"user","content":"Tìm rạp ở Quận 7"}]}
+```
+
+Token được đọc như JwtAuthFilter: access cookie có giá trị được ưu tiên qua AuthCookieService, nếu không có/blank mới lấy Authorization bắt đầu bằng `Bearer `. Không nhận token từ body, không log token hay câu hỏi. Backend không chuyển cookie trình duyệt sang AI. Phản hồi 200 được bọc `ApiResponse`, chỉ có data.reply, data.behavior, data.traceId; không trả tool_calls hay steps:
+
+```json
+{"message":"Đã nhận phản hồi từ trợ lý","data":{"reply":"...","behavior":"tool","traceId":"..."}}
+```
+
+| Kết quả từ AI/cấu hình | Backend |
+|---|---|
+| 200 hợp lệ | 200 với ApiResponse và ba trường dữ liệu trên |
+| 422 | 400 “Câu hỏi không hợp lệ.” |
+| 401, 5xx, lỗi kết nối, body không hợp lệ hoặc HTTP lỗi khác | 503 “Trợ lý hiện chưa sẵn sàng.” |
+| Thiếu internal token hoặc enabled=false | 503, không gọi AI |
+| Timeout kết nối/đọc | 504 “Trợ lý mất nhiều thời gian hơn dự kiến, bạn thử lại nhé.” |
+| Cùng email đã có câu đang xử lý | 429 “Bạn đang có câu hỏi chưa trả lời xong.” |
+
+Mỗi email có một semaphore trong bộ nhớ. Thao tác chiếm và giải phóng/xóa semaphore dùng compute theo khóa để tránh race; luôn giải phóng cả khi AI lỗi. Email khác vẫn có thể gửi yêu cầu. Cơ chế này có hiệu lực trong một JVM, không phải giới hạn toàn cụm nhiều replica.
+
+`AssistantProperties` dùng prefix `cinezo.assistant`; application.yml khai báo placeholder cho base-url (mặc định http://127.0.0.1:8090), connect-timeout (2s), read-timeout (120s), enabled (true). Internal token lấy từ `CINEZO_ASSISTANT_INTERNAL_TOKEN` trong Environment, không có giá trị mặc định và không có mục token trong YAML. Thiếu token không làm ứng dụng ngừng khởi động. Spring và AI phải đặt cùng bí mật. Hai tiến trình cần cùng network namespace để dùng loopback; khi chạy container riêng phải đặt BASE_URL phù hợp.
+
+CSRF trình duyệt giữ CookieCsrfTokenRepository và X-XSRF-TOKEN. Thay đổi bảo mật tách riêng: `CookieLessBearerRequestMatcher` miễn CSRF khi Authorization bắt đầu bằng `Bearer ` và hoàn toàn không có cookie access (kể cả cookie access rỗng vẫn phải CSRF). Matcher dùng tên cookie được cấu hình từ AuthCookieService. Miễn CSRF không miễn xác thực JWT hoặc phân quyền. Áp dụng cho request Bearer không access cookie theo điều kiện trên, không chỉ riêng /api/bookings/calculate. Trình duyệt tự gửi cookie, còn Authorization cần được gán rõ ràng. Request chưa đăng nhập và cũng thiếu CSRF có thể bị chặn 403 ở CSRF filter trước khi đến kiểm tra đăng nhập; với CSRF hợp lệ, thiếu đăng nhập trả 401 như hiện có.
+
+### Kiểm chứng backend và bàn giao ngày 15/12/2026
+
+Đã thêm test slice/controller bằng MockRestServiceServer, không DB hay AI thật, cho xác thực, ba role bị chặn, cookie/Bearer và body giả danh, validation, 422/503/504, cạnh tranh cùng email và các trường hợp CSRF. Unit test service kiểm tra email khác, giải phóng sau lỗi và phản hồi AI thiếu trường; config test kiểm tra thiếu token không chặn startup và binding môi trường.
+
+**Chưa chạy được Maven:** không có java trong PATH và JAVA_HOME không hợp lệ trong sandbox. Hai lệnh test mới và package đều dừng tại Maven wrapper với exit code 1, chưa compile hay thực thi test. Không báo PASS. Logs dùng `/tmp/cinezo-log/2026-12-15-backend-assistant-*.log` do Documents chỉ đọc. Trước tích hợp phải chạy trên JDK 25:
+
+```sh
+cd /data/projects/cinezo-cinema-platform/cinezo-cinema-platform-backend
+./mvnw -q -Dtest=AssistantControllerTest,AssistantServiceTest,AssistantConfigurationTest,CookieLessBearerCsrfTest test
+./mvnw -q -DskipTests package
+```
+
+Có thể chạy toàn bộ `./mvnw -q test` khi môi trường test DB đã sẵn sàng; nhiệm vụ này chọn các test mới để không cần DB thật. Để chạy backend cùng cấu hình DB/JWT/payment hiện có, nhập cùng token với tiến trình AI và khởi động:
+
+```sh
+read -rs CINEZO_ASSISTANT_INTERNAL_TOKEN
+export CINEZO_ASSISTANT_INTERNAL_TOKEN
+export CINEZO_ASSISTANT_BASE_URL=http://127.0.0.1:8090
+./mvnw spring-boot:run
+```
+
+Phiên backend bắt đầu trên dev/codeser tại HEAD `81654d7`. Git add bị từ chối vì `.git/index.lock: Read-only file system`; staged diff rỗng, chưa có hai commit backend. Patch chỉ thêm route authenticated tại `/tmp/cinezo-log/2026-12-15-backend-assistant-proxy-security.patch` đã qua `git apply --cached --check` (chỉ kiểm tra, không ghi index).
+
+Để tách hai commit sau khi test/package qua và có quyền Git, từ thư mục backend:
+
+```sh
+git add -- src/main/java/com/cinezo/config/AssistantConfiguration.java \
+  src/main/java/com/cinezo/config/properties/AssistantProperties.java \
+  src/main/java/com/cinezo/controllers/client/AssistantController.java \
+  src/main/java/com/cinezo/dtos/assistant/ src/main/java/com/cinezo/service/assistant/ \
+  src/main/resources/application.yml src/test/java/com/cinezo/config/AssistantConfigurationTest.java \
+  src/test/java/com/cinezo/controllers/client/AssistantControllerTest.java \
+  src/test/java/com/cinezo/service/assistant/ \
+  ../cinezo-cinema-platform-ai/docs/2026-12-15-assistant-service.md
+git -C .. apply --cached /tmp/cinezo-log/2026-12-15-backend-assistant-proxy-security.patch
+git diff --cached --stat
+git commit -m 'feat(backend): add /api/assistant/chat proxy to internal AI service'
+git add -- src/main/java/com/cinezo/security/SecurityConfig.java \
+  src/main/java/com/cinezo/security/CookieLessBearerRequestMatcher.java \
+  src/test/java/com/cinezo/security/CookieLessBearerCsrfTest.java
+git diff --cached --stat
+git commit -m 'fix(security): skip CSRF for cookie-less Bearer requests (internal assistant calls)'
+```
+
+Commit đầu chỉ thêm route vào nhóm authenticated trong SecurityConfig; commit sau chứa matcher và thay đổi CSRF. Không push. Mọi thay đổi module khác ngoài file đặc tả này được giữ nguyên.
+
+Nhóm backend cần review phạm vi miễn CSRF cho Bearer không cookie trên toàn bộ endpoint, kiểm thử hồi quy auth hiện có, và xác nhận reverse proxy/client chờ đủ 120 giây cùng giới hạn concurrency chỉ một JVM.
 
 ## Hoàn thiện lớp hiển thị ngày 15/12/2026
 

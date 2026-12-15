@@ -168,6 +168,7 @@ public class SecurityConfig {
                         ).permitAll()
 
                         .requestMatchers(
+                                "/api/assistant/**",
                                 "/api/auth/password/**",
                                 "/api/users/me",
                                 "/api/users/me/**",
