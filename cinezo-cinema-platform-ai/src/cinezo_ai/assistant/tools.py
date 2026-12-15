@@ -21,6 +21,17 @@ class Executor(Protocol):
     def execute(self, call: ToolCallRequest, context: Context) -> ToolResult: ...
 
 
+def coerce_call(call: ToolCallRequest, parameters: dict[str, Any]) -> ToolCallRequest:
+    props = parameters.get("properties", {})
+    return ToolCallRequest(
+        name=call.name,
+        arguments={
+            k: _parameter_value(v, props.get(k, {})) if isinstance(v, str) else v
+            for k, v in call.arguments.items()
+        },
+    )
+
+
 def validated(
     call: ToolCallRequest, context: Context, catalogue: tuple[ToolDefinition, ...]
 ) -> ToolCallRequest | ToolResult:
@@ -31,11 +42,8 @@ def validated(
     elif context.role != "CLIENT" or context.role not in tool.allowed_roles:
         error = "unauthorized"
     else:
-        props = tool.parameters["properties"]
-        args = {
-            k: _parameter_value(v, props.get(k, {})) if isinstance(v, str) else v
-            for k, v in call.arguments.items()
-        }
+        checked = coerce_call(call, tool.parameters)
+        args = checked.arguments
         if not Draft202012Validator(tool.parameters, format_checker=FormatChecker()).is_valid(args):
             error = "invalid_arguments"
         elif call.name in ("search_policy", "get_trending_movies"):

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     backend_url: str = "http://127.0.0.1:8080"
     internal_token: SecretStr = Field(min_length=1)
     max_steps: int = Field(default=4, ge=1)
+    max_calls_per_step: int = Field(default=3, ge=1)
+    max_calls_total: int = Field(default=6, ge=1)
     max_new_tokens: int = Field(default=256, ge=1)
     http_timeout_s: float = Field(default=8, gt=0)
     trace_dir: Path = Path.home() / "Documents/cinezo-log/assistant-traces"

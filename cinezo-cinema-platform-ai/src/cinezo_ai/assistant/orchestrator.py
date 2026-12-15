@@ -12,9 +12,10 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel
 
 from cinezo_ai.assistant import prompt
+from cinezo_ai.assistant.guards import asks_for_seats, cinema_grounded, title_grounded
 from cinezo_ai.assistant.model import wire
 from cinezo_ai.assistant.settings import ROOT, Settings
-from cinezo_ai.assistant.tools import Context, Executor
+from cinezo_ai.assistant.tools import Context, Executor, coerce_call
 from cinezo_ai.eval_first_turn import parse_prediction
 from cinezo_ai.llm import ChatMessage, LLMClient, ToolCallRequest
 from cinezo_ai.mock_tools import ToolResult
@@ -73,7 +74,9 @@ def filter_showtimes(
     return (matched, False) if matched else (upcoming[:3], True)
 
 
-def describe(result: ToolResult, templates: dict[str, str], question: str, now: datetime) -> str:
+def describe(
+    result: ToolResult, templates: dict[str, str], question: str, now: datetime, *, showtime: str = "#?"
+) -> str:
     if not result.ok or result.payload is None:
         return templates.get(result.error or "", templates["backend_error"])
     name, data = result.name, result.payload
@@ -91,7 +94,7 @@ def describe(result: ToolResult, templates: dict[str, str], question: str, now: 
         return template.format(**data, details=details)
     if name == "get_available_seats":
         examples = ", ".join(s["code"] for s in data["availableSeats"][:5])
-        return template.format(**data, examples=examples).strip()
+        return template.format(**data, examples=examples, showtime=showtime).strip()
     rows = data["data"]
     if name == "get_movie_details":
         return template.format(**rows)
@@ -138,11 +141,36 @@ def describe(result: ToolResult, templates: dict[str, str], question: str, now: 
 
 
 def describe_results(
-    results: list[ToolResult], templates: dict[str, str], question: str, now: datetime
+    results: list[ToolResult],
+    templates: dict[str, str],
+    question: str,
+    now: datetime,
+    calls: list[ToolCallRequest] | None = None,
 ) -> str:
     lines = []
+    showtimes: dict[int, str] = {}
+    seat_count = sum(r.name == "get_available_seats" and r.ok for r in results)
+    seat_lines = 0
     detailed = {"get_movie_details", "search_showtimes", "get_available_seats", "calculate_booking_price"}
     for index, result in enumerate(results):
+        if result.name == "search_showtimes" and result.ok and result.payload:
+            for group in result.payload["data"]:
+                for row in group["showtimes"]:
+                    start = showtime_start(row, now)
+                    time = start.strftime("%H:%M" if start.date() == now.date() else "%H:%M %d/%m")
+                    showtimes[row["id"]] = templates["showtime_item"].format(
+                        startTime=time, roomName=row["roomName"]
+                    )
+        if result.name == "get_available_seats" and result.ok:
+            if seat_count > 1 and not asks_for_seats(question):
+                continue
+            if seat_lines >= 5:
+                continue
+            seat_lines += 1
+            ident = calls[index].arguments.get("showtime_id") if calls else None
+            label = showtimes.get(ident, f"#{ident}") if isinstance(ident, int) else "#?"
+            lines.append(describe(result, templates, question, now, showtime=label))
+            continue
         later = {r.name for r in results[index + 1 :] if r.ok}
         if result.ok and result.name in {"search_movies", "search_cinemas"} and later & detailed:
             if result.name == "search_cinemas" and "search_showtimes" in later and result.payload:
@@ -170,6 +198,9 @@ class Assistant:
             ChatMessage(role="user", content=question),
         ]
         events = []
+        guard_events: list[dict[str, Any]] = []
+        executed: set[str] = set()
+        schemas = {tool["name"]: tool["parameters"] for tool in prompt.tools()}
         calls: list[ToolCallRequest] = []
         results: list[ToolResult] = []
         behavior = "invalid"
@@ -194,22 +225,64 @@ class Assistant:
                     reply = render_reply(content, self.templates)
                 break
             behavior = "tool"
-            messages.append(ChatMessage(role="assistant", content="", tool_calls=pred.calls))
-            for call in pred.calls:
+            step_calls: list[ToolCallRequest] = []
+            step_results: list[ToolResult] = []
+            stop = False
+            for proposed in pred.calls:
+                call = coerce_call(proposed, schemas.get(proposed.name, {}))
+                evidence = dict(step=len(events), call=call.model_dump())
+                key = call.name + ":" + json.dumps(call.arguments, sort_keys=True, ensure_ascii=False)
+                if key in executed:
+                    guard_events.append(dict(guard="repeated_call", **evidence))
+                    stop = True
+                    break
+                if (
+                    len(step_calls) >= self.settings.max_calls_per_step
+                    or len(calls) >= self.settings.max_calls_total
+                ):
+                    guard_events.append(dict(guard="call_limit", **evidence))
+                    continue
+                search = call.arguments.get("search")
+                if (
+                    call.name == "search_cinemas"
+                    and isinstance(search, str)
+                    and not cinema_grounded(search, question)
+                ):
+                    guard_events.append(dict(guard="ungrounded_cinema", **evidence))
+                    behavior = "clarify"
+                    reply = render_reply('{"behavior":"clarify","missing_slots":["branch"]}', self.templates)
+                    stop = True
+                    break
+                title = call.arguments.get("title")
+                if (
+                    call.name == "search_movies"
+                    and isinstance(title, str)
+                    and not title_grounded(title, question)
+                ):
+                    guard_events.append(dict(guard_warning="ungrounded_title", **evidence))
+                executed.add(key)
                 result = self.executor.execute(call, context)
                 calls.append(call)
                 results.append(result)
-                messages.append(ChatMessage(role="tool", name=call.name, content=result.model_dump_json()))
-            if any(not r.ok for r in results):
+                step_calls.append(call)
+                step_results.append(result)
+            if step_calls:
+                messages.append(ChatMessage(role="assistant", content="", tool_calls=tuple(step_calls)))
+                messages.extend(
+                    ChatMessage(role="tool", name=call.name, content=result.model_dump_json())
+                    for call, result in zip(step_calls, step_results, strict=True)
+                )
+            if stop or any(not r.ok for r in results) or len(calls) >= self.settings.max_calls_total:
                 break
         if not reply:
-            reply = describe_results(results, self.templates.tool_results, question, now)
+            reply = describe_results(results, self.templates.tool_results, question, now, calls)
         reply = reply or self.templates.fallbacks["clarify_generic"]
         trace_id = uuid4().hex
         record = dict(
             trace_id=trace_id,
             messages=[wire(m) for m in messages],
             steps=events,
+            guards=guard_events,
             calls=[c.model_dump() for c in calls],
             results=[(r.name, r.ok, r.error) for r in results],
             reply=reply,

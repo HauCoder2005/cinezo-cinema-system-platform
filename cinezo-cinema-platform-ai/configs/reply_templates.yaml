@@ -54,7 +54,7 @@ tool_results:
   showtime_item: "{startTime} ({roomName})"
   no_period_showtimes: "Không có suất chiếu còn lại trong buổi {period} bạn yêu cầu."
   nearest_showtimes: "Các suất gần nhất còn lại:"
-  get_available_seats: "Còn {availableCount} ghế trống. {examples}"
+  get_available_seats: "Suất {showtime}: còn {availableCount} ghế trống, ví dụ {examples}"
   calculate_booking_price: "Tạm tính {totalPrice} đồng. Vé {basePrice} đồng, phụ thu ghế {seatExtraPrice} đồng, combo {comboPrice} đồng.{details}"
   get_my_bookings: "Vé {bookingCode} — {movieTitle}, trạng thái {status}"
   empty: "Mình chưa tìm thấy kết quả phù hợp."

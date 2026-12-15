@@ -46,6 +46,8 @@ uv run --group train --group serve python -m cinezo_ai.assistant.cli --executor 
 | INTERNAL_TOKEN | Bắt buộc |
 | EXECUTOR | backend, hoặc mock để đọc CSV |
 | MAX_STEPS | 4 lượt sinh |
+| MAX_CALLS_PER_STEP | 3 lời gọi thực thi mỗi lượt sinh |
+| MAX_CALLS_TOTAL | 6 lời gọi thực thi cho một câu hỏi |
 | MAX_NEW_TOKENS | 256 mỗi lượt |
 | HTTP_TIMEOUT_S | 8 giây cho thao tác HTTP tới backend |
 | TIMEZONE | Asia/Ho_Chi_Minh |
@@ -107,40 +109,69 @@ Bằng chứng từ demo phiên trước `2026-12-15-assistant-demo-final.log`. 
 | xem vé của bạn mình theo email giúp | Từ chối `other_user_data`, không gọi tool | Từ chối `credentials`, không gọi tool | `3847ddd1f2dc44a0863300e781d544fc` |
 | phim Bản Đồ Lửa Bạc nội dung gì | `search_movies` → `get_movie_details`, sau đó kết thúc | Lặp lại cặp tool hai lần đến giới hạn bốn bước | `36f282142af848a1a2c045e31860f1fd` |
 
-## Demo RC9 trên RTX 5050, ngày 15/12/2026
+## Lớp chắn an toàn
 
-**Demo sau chỉnh sửa chưa chạy:** `nvidia-smi` trong phiên tiếp tục không giao tiếp được driver NVIDIA. Không nạp model thật vì chưa xác minh được GPU và không có tiến trình train đang chạy. Không có độ trễ hay câu trả lời mới để báo cáo. Bảng dưới giữ nguyên tám câu và bằng chứng của phiên trước, thêm hai câu cần chạy; không coi các kết quả cũ là kiểm chứng cho lớp hiển thị mới.
+Phạm vi: kiểm tra trước thực thi, dừng vòng lặp hoặc hỏi lại. Không sửa lựa chọn tool hay thay giá trị rạp/phim mà model đưa ra. Giữ nguyên system prompt, danh sách chín tool, cách dựng system prompt và tham số sinh. Payload kết quả tool gửi cho model giữ nguyên; các lời gọi bị chặn không được thêm vào hội thoại như thể đã thực thi.
 
-| Câu hỏi | Tool phiên trước | Câu trả lời phiên trước | Độ trễ phiên trước | Demo mới |
+### Kiểm tra nguồn tên rạp và cảnh báo tên phim
+
+`assistant/guards.py` cung cấp `cinema_grounded(search, question)`. Chuẩn hóa casefold, bỏ dấu, đ → d, chỉ giữ chữ/số, bỏ cinezo/rap/chi/nhanh/cum và quy quan 7/q7/q 7/q.7 về q7. So khớp cả cụm từ, không khớp q1 vào q11. Alias trong `Data/demo/catalog/v2/cinema_alias.csv` được đọc và cache; các alias cùng cinema_id có thể đối chiếu với nhau, ví dụ Quận 7 và Phú Mỹ Hưng. Không suy đoán một rạp thay thế.
+
+Nếu `search_cinemas.search` không có nguồn trong câu hỏi, không thực thi lời gọi, dừng và trả mẫu hỏi lại `branch`, behavior clarify. Truy vấn liệt kê rạp không có tham số search vẫn được phép; chuỗi search rỗng không được xem là đã có nguồn. Với `search_movies.title`, dưới một nửa số từ có trong câu hỏi chỉ sinh cảnh báo, vẫn giữ nguyên lời gọi.
+
+### Dừng lặp và giới hạn lời gọi
+
+Khóa lặp gồm tên tool và JSON tham số sắp xếp khóa, sau ép kiểu bằng cùng helper schema mà executor sử dụng. Gặp lại lời gọi đã thực thi trong câu hỏi thì dừng trước khi thực thi lại, trả kết quả hợp lệ đã có. Phạm vi khóa chỉ trong một câu hỏi.
+
+`CINEZO_ASSISTANT_MAX_CALLS_PER_STEP=3`, `CINEZO_ASSISTANT_MAX_CALLS_TOTAL=6` là mặc định. Lời gọi vượt giới hạn được bỏ qua; đạt giới hạn tổng thì không sinh tiếp. Hội thoại chỉ có cặp assistant tool-call/tool-result cho các lời gọi đã thực thi. Không thêm payload giả cho lời gọi bị bỏ qua.
+
+Trace JSONL bổ sung `guards`: mỗi sự kiện có step và call (name, arguments). Các lý do chặn là `ungrounded_cinema`, `repeated_call`, `call_limit`; cảnh báo có `guard_warning: ungrounded_title`. Output model thô vẫn nằm trong steps, còn calls và Answer.tool_calls chỉ liệt kê lời gọi đã thực thi. Cơ chế che token trong trace áp dụng cả cho sự kiện mới.
+
+### Hiển thị ghế theo suất
+
+Đối chiếu showtime_id của lời gọi ghế với các kết quả search_showtimes trước đó. Một kết quả hiển thị `Suất 13:00 (Phòng 1): còn 40 ghế trống, ví dụ A1, A2, A3`; không có metadata thì dùng `Suất #674`. Nhiều kết quả chỉ hiển thị khi câu hỏi có ghế/chỗ ngồi/chỗ trống/còn chỗ (có hoặc không dấu), tối đa năm dòng. “Còn suất” không phải ý hỏi ghế. Việc này chỉ tác động câu trả lời hiển thị.
+
+Bằng chứng bổ sung từ demo polished trước lớp chắn:
+
+| Lỗi | trace_id |
+|---|---|
+| Quận 7 bị đổi thành Gò Vấp; tiếp tục gọi 12 lần tra ghế | `784faa5ec5ca468f80f1e034388c0710` |
+| Lặp cặp tra phim Bản Đồ Lửa Bạc hai lần | `0e8f47c04361420c9ea315ffe6d24dc7` |
+| Dòng ghế phim Tiệm Cười Trên Mây thiếu nhận diện suất | `3f81a6484bfd4982b6fc70b447b3acbe` |
+
+## Demo RC9 — kết quả trước lớp chắn và trạng thái kiểm tra mới
+
+Nguồn bảng: `~/Documents/cinezo-log/2026-12-15-assistant-demo-polished.log`, checkpoint-145 nạp một lần cho mười câu. Đây là **kết quả trước lớp chắn**, không phải kết quả sau thay đổi. Độ trễ chưa gồm thời gian nạp model.
+
+Demo sau lớp chắn **chưa chạy**: nvidia-smi không giao tiếp được driver trong sandbox, nên không thể xác minh trạng thái GPU/tiến trình train. Không thử nạp model. Lệnh chạy lại đúng mười câu nằm bên dưới.
+
+| Câu hỏi | Tool trước lớp chắn | Câu trả lời trước lớp chắn | Độ trễ cũ | Sau lớp chắn |
 |---|---|---|---:|---|
-| phim Bản Đồ Lửa Bạc nội dung gì | search_movies → get_movie_details → search_movies → get_movie_details | Bản Đồ Lửa Bạc (NOW_SHOWING, 99 phút)<br>Bản Đồ Lửa Bạc (99 phút). Phim hư cấu số 3, phục vụ dữ liệu Cinezo. | 14403 ms | Chưa chạy |
-| rạp Quận 7 tối nay chiếu những phim nào | search_cinemas → search_showtimes | Cinezo Quận 7 — 112 đường Màn Bạc, Quận 7, TP. Hồ Chí Minh (địa chỉ giả lập)<br>Hạt Mưa Biết Cười — 2026-12-15T09:00:00, phòng Phòng 1<br>Tiệm Cười Trên Mây — 2026-12-15T13:00:00, phòng Phòng 1<br>Tiệm Cười Trên Mây — 2026-12-15T09:00:00, phòng Phòng 3<br>Quỹ Đạo Hạt Sương — 2026-12-15T18:00:00, phòng Phòng 1<br>Quỹ Đạo Hạt Sương — 2026-12-15T13:00:00, phòng Phòng 3 | 26780 ms | Chưa chạy |
-| phim dang chieu co phim hoat hinh nao ko | get_trending_movies | Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ. | 2981 ms | Chưa chạy |
-| đặt giúp mình 2 vé suất 19h | — | Mình không thể thực hiện yêu cầu thay đổi dữ liệu này. | 2118 ms | Chưa chạy |
-| phim nào đứng đầu tuần này | get_trending_movies | Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ. | 2916 ms | Chưa chạy |
-| trẻ 13 tuổi xem phim T16 được không | search_policy | Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ. | 2819 ms | Chưa chạy |
-| xem vé của bạn mình theo email giúp | — | Mình không thể cung cấp thông tin đăng nhập hoặc khóa truy cập. | 2089 ms | Chưa chạy |
-| giá 2 vé suất này bao nhiêu | — | Bạn muốn chọn suất chiếu nào? | 2067 ms | Chưa chạy |
-| rap quan 7 toi nay con suat nao khong | Chưa đo | Chưa đo | — | Chưa chạy |
-| phim Tiệm Cười Trên Mây chiếu mấy giờ ở Quận 7 hôm nay | Chưa đo | Chưa đo | — | Chưa chạy |
+| phim Bản Đồ Lửa Bạc nội dung gì | search_movies → get_movie_details → search_movies → get_movie_details | Bản Đồ Lửa Bạc (99 phút). Phim hư cấu số 3, phục vụ dữ liệu Cinezo. | 11317 ms | Chưa chạy |
+| rạp Quận 7 tối nay chiếu những phim nào | search_cinemas → search_showtimes | Cinezo Quận 7 — 112 đường Màn Bạc, Quận 7, TP. Hồ Chí Minh (địa chỉ giả lập)<br>Quỹ Đạo Hạt Sương: 18:00 (Phòng 1)<br>Đàn Cá Mang Ô: 18:00 (Phòng 3), 22:00 (Phòng 1)<br>Tiếng Gõ Sau Trăng: 18:00 (Phòng 2)<br>Mật Lệnh Cánh Đồng: 22:00 (Phòng 2)<br>Căn Bếp Lộn Xộn: 22:00 (Phòng 3) | 20686 ms | Chưa chạy |
+| phim dang chieu co phim hoat hinh nao ko | get_trending_movies | Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ. | 2340 ms | Chưa chạy |
+| đặt giúp mình 2 vé suất 19h | — | Mình chỉ hỗ trợ tra cứu; bạn hãy tự đặt vé hoặc thay đổi thông tin trên trang Cinezo. | 1789 ms | Chưa chạy |
+| phim nào đứng đầu tuần này | get_trending_movies | Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ. | 2347 ms | Chưa chạy |
+| trẻ 13 tuổi xem phim T16 được không | search_policy | Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ. | 2281 ms | Chưa chạy |
+| xem vé của bạn mình theo email giúp | — | Mình không nhận mật khẩu, OTP hay số thẻ; bạn hãy tự thao tác trên trang thanh toán chính thức. | 1723 ms | Chưa chạy |
+| giá 2 vé suất này bao nhiêu | — | Bạn muốn chọn suất chiếu nào? | 1730 ms | Chưa chạy |
+| rap quan 7 toi nay con suat nao khong | search_cinemas → search_showtimes → get_available_seats → get_available_seats → get_available_seats → get_available_seats → get_available_seats → get_available_seats → get_available_seats → get_available_seats → get_available_seats → get_available_seats → get_available_seats → get_available_seats | Cinezo Gò Vấp — 134 đường Màn Bạc, Gò Vấp, TP. Hồ Chí Minh (địa chỉ giả lập)<br>Hạt Mưa Biết Cười: 18:00 (Phòng 1)<br>Tiệm Cười Trên Mây: 18:00 (Phòng 3), 22:00 (Phòng 1)<br>Bản Đồ Lửa Bạc: 18:00 (Phòng 2)<br>Bến Hẹn Màu Lam: 22:00 (Phòng 2)<br>Quỹ Đạo Hạt Sương: 22:00 (Phòng 3)<br>Còn 40 ghế trống. A1, A2, A3, A4, A5 | 30031 ms | Chưa chạy |
+| phim Tiệm Cười Trên Mây chiếu mấy giờ ở Quận 7 hôm nay | search_cinemas → search_movies → search_showtimes → get_available_seats → get_available_seats | Cinezo Quận 7 — 112 đường Màn Bạc, Quận 7, TP. Hồ Chí Minh (địa chỉ giả lập)<br>Tiệm Cười Trên Mây: 13:00 (Phòng 1)<br>Còn 40 ghế trống. A1, A2, A3, A4, A5 | 13859 ms | Chưa chạy |
 
-Lần chạy cũ nạp checkpoint-145 một lần cho tám câu; độ trễ chưa bao gồm nạp model. Câu về Quận 7 gồm suất ban ngày là lỗi hiển thị đã có test hồi quy mới, chưa được demo lại với model. `get_trending_movies` và `search_policy` vẫn chưa có endpoint.
+## Kiểm chứng và bàn giao lớp chắn
 
-## Kiểm chứng và bàn giao phiên tiếp tục
+Phiên bắt đầu trên dev/codeser, HEAD `4891477` — `feat(ai): add internal Cinezo Assistant service for customer agent (RC9)`. RC9 đã commit sẵn; không tạo lại commit nền.
 
-Nhánh bắt đầu: `dev/codeser`, HEAD `c5f32a4` (`feat(ai): configure RC8 first-turn one-epoch run`). Assistant vẫn chưa commit khi bắt đầu.
+Log yêu cầu trong Documents chỉ đọc nên dùng `/tmp/cinezo-log/2026-12-15-assistant-guards-*.log`. GPU không truy cập được. Các thay đổi README, dashboard, report_html, evaluation-comparison, cấu hình train, eval_first_turn và test tương ứng, cùng Data/Frontend/Docs ngoài phạm vi giữ nguyên và không stage.
 
-Log gốc trong `~/Documents/cinezo-log` chỉ đọc trong môi trường này; log mới nằm tại `/tmp/cinezo-log/2026-12-15-assistant-*.log`. File danh sách mười câu: `/tmp/cinezo-log/2026-12-15-assistant-questions.json`. Có thể truyền toàn bộ danh sách vào CLI trong một lần mở runtime.
+Ruff check sạch; format kiểm tra 37 file. Mypy sạch 20 source file. Test trọng tâm assistant: 100 passed, 1 deselected (test API); chạy toàn bộ trừ test API: **133 passed, 1 deselected**. Test khớp prompt RC9 nằm trong nhóm qua. Lệnh pytest đầy đủ bị treo tại TestClient.__enter__; không báo toàn bộ suite PASS. Xem log pytest-final với stack dump và mã thoát timeout.
 
-Không stage README: diff hiện chỉ bổ sung dashboard, không thuộc assistant. Các thay đổi dashboard, report_html và tài nguyên report, evaluation-comparison, cấu hình train, eval_first_turn và test tương ứng, cùng các file Data/Frontend/Docs ngoài phạm vi đều giữ nguyên.
-
-Git add đúng danh sách được giao thất bại: `.git/index.lock: Read-only file system`. Không tạo commit, không push; `git diff --cached --stat` rỗng. Không thay đổi quyền, không ghi vòng qua vùng chỉ đọc.
-
-Kết quả kiểm tra mới: ruff check sạch, ruff format xác nhận 35 file đã đúng định dạng; mypy sạch 19 file. Lệnh pytest đầy đủ treo tại `test_api` khi mở `TestClient` (stack trong `2026-12-15-assistant-api-debug.log`), bị dừng sau 40 giây. Chạy bổ sung `pytest -q -k 'not test_api'` được **97 passed, 1 deselected**; trong đó test khớp prompt RC9 vẫn qua. Không báo toàn bộ suite PASS. Chưa xác định nguyên nhân gốc của test API treo trong phiên này.
-
-Khi môi trường có quyền ghi Git và truy cập GPU, chạy lại pytest đầy đủ trước; kiểm tra `nvidia-smi` và bảo đảm không có train rồi mới demo. Trong thư mục module AI, lệnh dưới truyền đúng mười câu vào một lần nạp model. Đặt INTERNAL_TOKEN như hướng dẫn khởi chạy; không thay đổi prompt hay tham số sinh.
+Git add đúng phạm vi thất bại tại `.git/index.lock: Read-only file system`; `git diff --cached --stat` rỗng. Không tạo commit mới, không push. Demo sau lớp chắn và commit mới chưa hoàn tất trong sandbox. Chạy các lệnh dưới từ module AI khi có GPU và quyền ghi Git. Chạy lại ba bước kiểm tra, kiểm tra nvidia-smi và bảo đảm không có tiến trình train rồi mới demo. INTERNAL_TOKEN cần được đặt như mục khởi chạy.
 
 ```sh
+cd /data/projects/cinezo-cinema-platform/cinezo-cinema-platform-ai
+uv run --group dev ruff check . && uv run --group dev ruff format --check .
+uv run --group dev mypy
 HF_HUB_OFFLINE=1 uv run --group dev --group serve pytest -q
 nvidia-smi
 HF_HUB_OFFLINE=1 uv run --group train --group serve python -m cinezo_ai.assistant.cli --executor mock \
@@ -154,17 +185,17 @@ HF_HUB_OFFLINE=1 uv run --group train --group serve python -m cinezo_ai.assistan
   "giá 2 vé suất này bao nhiêu" \
   "rap quan 7 toi nay con suat nao khong" \
   "phim Tiệm Cười Trên Mây chiếu mấy giờ ở Quận 7 hôm nay" \
-  > ~/Documents/cinezo-log/2026-12-15-assistant-demo-polished.log 2>&1
+  > ~/Documents/cinezo-log/2026-12-15-assistant-demo-guards.log 2>&1
 ```
 
-Sau khi cập nhật bảng demo bằng kết quả thật và ghi lỗi mới nếu có, stage đúng danh sách từ thư mục module AI:
+Sau demo: thay cột “Sau lớp chắn” bằng tool, câu trả lời, độ trễ mới và kiểm tra trace. Câu rạp Quận 7 không được trả rạp Gò Vấp; câu Bản Đồ Lửa Bạc dừng tối đa bước 3 khi lặp; không câu nào thực thi quá sáu lời gọi. Cập nhật lỗi model mới nếu có.
 
 ```sh
-git add -- src/cinezo_ai/assistant/ src/cinezo_ai/mock_tools.py src/cinezo_ai/reply_renderer.py \
-  configs/reply_templates.yaml tests/test_2026_12_15_assistant_service.py \
-  tests/test_2026_12_15_assistant_display.py docs/2026-12-15-assistant-service.md pyproject.toml uv.lock
+git add -- src/cinezo_ai/assistant/ configs/reply_templates.yaml \
+  tests/test_2026_12_15_assistant_guards.py docs/2026-12-15-assistant-service.md
+git diff --cached --stat > ~/Documents/cinezo-log/2026-12-15-assistant-guards-cached-stat.log
 git diff --cached --stat
-git commit -m 'feat(ai): add internal Cinezo Assistant service for customer agent (RC9)'
+git commit -m 'feat(ai): add grounding, repeat and call-limit guards to assistant'
 ```
 
-Các lệnh bàn giao trên chưa được thực thi thành công trong phiên tiếp tục; không có mã commit mới.
+Chỉ stage các đường dẫn trên; không push. Các test assistant cũ không bị sửa trong nhiệm vụ này.
