@@ -31,6 +31,8 @@ from cinezo_ai.train_sft import (
 
 DATA_ROOT = MODULE_ROOT.parent / "cinezo-cinema-platform-data"
 DEFAULT_REPORT = MODULE_ROOT / "reports/2026-12-14-first-turn-eval.md"
+# Benchmark được tách theo kịch bản và không dùng khi sửa dữ liệu train, nên là phép đo độc lập với test.
+SPLIT_TITLES = {"test": "tập test", "benchmark": "tập benchmark (giữ riêng, không dùng để sửa dữ liệu)"}
 METRICS = ("behavior", "tool_set", "arguments", "partial_progress", "refuse_reason", "slot_f1")
 
 
@@ -409,9 +411,10 @@ def write_report(
     results: dict[str, list[CaseResult]],
     matching: ArgumentMatching,
     agents: Sequence[str] = AGENTS,
+    split: str = "test",
 ) -> None:
     lines = [
-        "# Đánh giá lượt đầu trên tập test",
+        f"# Đánh giá lượt đầu trên {SPLIT_TITLES[split]}",
         "",
         f"Model gốc `{model}`. Adapter `{adapter.name}`. Giải mã greedy.",
         "Tool set đếm theo multiset; partial progress yêu cầu mọi lời gọi dự đoán đều khớp "
@@ -515,6 +518,12 @@ def main() -> None:
     parser.add_argument("--models", choices=("base", "lora", "both"), default="both")
     parser.add_argument("--agents", choices=("customer", "business", "all"), default="all")
     parser.add_argument("--max-new-tokens", type=int, default=512)
+    parser.add_argument(
+        "--split",
+        choices=tuple(SPLIT_TITLES),
+        default="test",
+        help="test: tập dùng để so các release; benchmark: tập giữ riêng để kiểm tra độc lập",
+    )
     args = parser.parse_args()
     config = TrainConfig.load(args.config)
     dataset = (args.dataset_dir or config.dataset_dir).expanduser()
@@ -525,7 +534,9 @@ def main() -> None:
         parser.error("--max-new-tokens must be positive")
     agents = AGENTS if args.agents == "all" else (args.agents,)
     samples = [
-        sample for agent in agents for sample in load_first_turn(dataset, agent, "test", Purpose.EVALUATION)
+        sample
+        for agent in agents
+        for sample in load_first_turn(dataset, agent, args.split, Purpose.EVALUATION)
     ]
     matching = ArgumentMatching.load(
         DATA_ROOT / "contracts/argument_matching.yaml", DATA_ROOT / "demo/catalog/v2"
@@ -535,7 +546,7 @@ def main() -> None:
 
     tokenizer = AutoTokenizer.from_pretrained(config.model)
     model, gpu = load_text_model(config.model, args.precision)
-    print(f"Evaluating {len(samples)} test samples on {gpu['name']} ({gpu['precision']})")
+    print(f"Evaluating {len(samples)} {args.split} samples on {gpu['name']} ({gpu['precision']})")
     model.eval()
     results: dict[str, list[CaseResult]] = {}
     if args.models in ("base", "both"):
@@ -554,7 +565,7 @@ def main() -> None:
         )
     if args.save_predictions:
         write_predictions(args.save_predictions.expanduser(), results, matching)
-    write_report(args.report, config.model, adapter, results, matching, agents)
+    write_report(args.report, config.model, adapter, results, matching, agents, args.split)
     print(f"Report: {args.report}")
 
 

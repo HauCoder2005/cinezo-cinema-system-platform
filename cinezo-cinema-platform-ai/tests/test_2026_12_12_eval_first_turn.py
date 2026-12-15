@@ -98,6 +98,12 @@ def test_clarify_slots_refuse_reason_and_prediction_report(
     assert "business | unproven_dependency | Base | 1" in report
     assert "business | unproven_dependency | LoRA | 1" in report
     assert "business.missing_date" in report
+    assert report.startswith("# Đánh giá lượt đầu trên tập test")
+    benchmark = tmp_path / "benchmark.md"
+    write_report(
+        benchmark, "Qwen/Qwen3.5-4B", tmp_path / "adapter", {"LoRA": lora}, matching, split="benchmark"
+    )
+    assert benchmark.read_text(encoding="utf-8").startswith("# Đánh giá lượt đầu trên tập benchmark")
     predictions = tmp_path / "predictions.jsonl"
     write_predictions(predictions, {"Base": base, "LoRA": lora}, matching)
     import json
