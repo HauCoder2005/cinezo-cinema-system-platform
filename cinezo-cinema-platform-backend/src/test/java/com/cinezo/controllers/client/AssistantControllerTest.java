@@ -89,10 +89,13 @@ class AssistantControllerTest {
         signIn("CLIENT");
     }
 
-    private void signIn(String role) {
+    private void signIn(String role) { signIn(role, null); }
+
+    private void signIn(String role, Integer branchId) {
         User user = new User();
         user.setEmail("client@example.test");
         user.setRoleName(role);
+        user.setCinemaId(branchId == null ? 0 : branchId);
         user.setIsActive(1);
         when(jwt.validateToken("cookie-access")).thenReturn(true);
         when(jwt.validateToken("header-access")).thenReturn(true);
@@ -118,8 +121,8 @@ class AssistantControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "MANAGER", "STAFF"})
-    void nonClientIsForbidden(String role) throws Exception {
+    @ValueSource(strings = {"STAFF"})
+    void staffIsForbidden(String role) throws Exception {
         signIn(role);
         mvc.perform(request(BODY)).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Trợ lý cho quản lý chưa được bật"));
@@ -145,6 +148,35 @@ class AssistantControllerTest {
                 .andExpect(jsonPath("$.data.tool_calls").doesNotExist())
                 .andExpect(jsonPath("$.data.steps").doesNotExist())
                 .andExpect(content().string(not(containsString("access"))));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CLIENT", "ADMIN", "MANAGER"})
+    void trustedRoleAndBranchDetermineAiAgent(String role) throws Exception {
+        Integer assigned = "MANAGER".equals(role) ? 1 : null;
+        signIn(role, assigned);
+        java.util.Map<String, Object> expectedBody = new java.util.LinkedHashMap<>();
+        expectedBody.put("agent", "CLIENT".equals(role) ? "customer" : "business");
+        expectedBody.put("role", role);
+        expectedBody.put("branch_id", assigned);
+        expectedBody.put("user_id_present", true);
+        expectedBody.put("access_token", "cookie-access");
+        expectedBody.put("messages", List.of(java.util.Map.of("role", "user", "content", "Tìm phim")));
+        String expected = json.writeValueAsString(expectedBody);
+        ai.expect(requestTo("http://assistant.test/v1/chat"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.content().json(expected))
+                .andRespond(withSuccess(AI_REPLY, MediaType.APPLICATION_JSON));
+        mvc.perform(request("""
+                {"role":"ADMIN","agent":"business","branch_id":999,"branchId":999,
+                 "access_token":"forged","messages":[{"role":"user","content":"Tìm phim"}]}
+                """)).andExpect(status().isOk());
+    }
+
+    @Test
+    void managerWithoutAssignedBranchIsForbiddenBeforeAi() throws Exception {
+        signIn("MANAGER");
+        mvc.perform(request(BODY)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Quản lý chưa được gán rạp"));
     }
 
     @Test

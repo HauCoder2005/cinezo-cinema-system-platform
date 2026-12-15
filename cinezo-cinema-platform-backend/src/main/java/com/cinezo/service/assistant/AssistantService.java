@@ -36,8 +36,18 @@ public class AssistantService {
     }
 
     public AssistantChatResponse chat(AuthUserPrincipal principal, List<Message> messages, String accessToken) {
-        if (!"CLIENT".equals(principal.role())) {
+        String agent = switch (principal.role()) {
+            case "CLIENT" -> "customer";
+            case "ADMIN", "MANAGER" -> "business";
+            case null -> null;
+            default -> null;
+        };
+        if (agent == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Trợ lý cho quản lý chưa được bật");
+        }
+        Integer branchId = "MANAGER".equals(principal.role()) ? principal.cinemaId() : null;
+        if ("MANAGER".equals(principal.role()) && branchId == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Quản lý chưa được gán rạp");
         }
         if (!properties.isEnabled() || properties.getInternalToken() == null
                 || properties.getInternalToken().isBlank() || accessToken == null || accessToken.isBlank()) {
@@ -56,7 +66,7 @@ public class AssistantService {
             InternalReply response = http.post().uri("/v1/chat")
                     .contentType(MediaType.APPLICATION_JSON)
                     .header("X-Cinezo-Internal-Token", properties.getInternalToken())
-                    .body(new InternalRequest("customer", "CLIENT", true, accessToken, messages))
+                    .body(new InternalRequest(agent, principal.role(), branchId, true, accessToken, messages))
                     .retrieve().body(InternalReply.class);
             if (response == null || response.reply() == null || response.reply().isBlank()
                     || response.behavior() == null || response.traceId() == null) {
@@ -85,6 +95,7 @@ public class AssistantService {
     }
 
     private record InternalRequest(String agent, String role,
+            @JsonProperty("branch_id") Integer branchId,
             @JsonProperty("user_id_present") boolean userIdPresent,
             @JsonProperty("access_token") String accessToken, List<Message> messages) {}
 
