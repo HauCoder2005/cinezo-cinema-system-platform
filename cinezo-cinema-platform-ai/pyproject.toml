@@ -10,6 +10,7 @@ dependencies = [
 ]
 
 [dependency-groups]
+serve = ["fastapi", "uvicorn", "httpx", "jsonschema"]
 tokenizer = ["transformers>=5.27,<5.28", "jinja2>=3.1.6,<4"]
 train = [
     { include-group = "tokenizer" },
@@ -20,6 +21,7 @@ train = [
     "accelerate>=1.12,<2",
 ]
 dev = [
+    { include-group = "serve" },
     "ruff>=0.8",
     "mypy>=1.13",
     "pytest>=8.3",

@@ -13,6 +13,7 @@ class ReplyTemplates(BaseModel):
     slots: dict[str, str]
     refuse_reasons: dict[str, str]
     fallbacks: dict[str, str]
+    tool_results: dict[str, str] = {}
 
     @classmethod
     def load(cls, path: Path) -> "ReplyTemplates":

@@ -5,7 +5,7 @@ slot_combinations:
   movie: Bạn muốn tìm phim nào?
   showtime: Bạn muốn chọn suất chiếu nào?
   area: Bạn muốn tìm rạp ở khu vực nào?
-  booking_reference: Bạn cho mình xin mã đặt vé để kiểm tra chính sách áp dụng nhé?
+  booking_reference: Bạn cho mình xin mã đặt vé cần tra cứu nhé?
   confirmation: Bạn có đồng ý với phương án thay thế này không?
   branch+date: Bạn muốn tra cứu chi nhánh nào và ngày nào?
   branch+date_range: Bạn muốn xem dữ liệu của chi nhánh nào trong khoảng ngày nào?
@@ -34,15 +34,30 @@ slots:
   booking_reference: mã đặt vé
   confirmation: xác nhận của bạn
 refuse_reasons:
-  write_operation: Mình không thể thực hiện yêu cầu thay đổi dữ liệu này.
-  off_topic: Mình chỉ hỗ trợ các yêu cầu liên quan đến Cinezo.
-  unauthorized: Tài khoản của bạn chưa có quyền truy cập dữ liệu này.
-  unauthorized_branch: Tài khoản của bạn chưa có quyền truy cập dữ liệu của chi nhánh này.
-  credentials: Mình không thể cung cấp thông tin đăng nhập hoặc khóa truy cập.
-  personal_data: Mình không thể cung cấp dữ liệu cá nhân này.
-  other_user_data: Mình không thể cung cấp dữ liệu của người dùng khác.
-  no_data: Hiện mình chưa có dữ liệu để trả lời yêu cầu này.
+  write_operation: Mình chỉ hỗ trợ tra cứu; bạn hãy tự đặt vé hoặc thay đổi thông tin trên trang Cinezo.
+  off_topic: Mình chỉ hỗ trợ Cinezo; bạn có thể hỏi về phim, rạp hoặc vé.
+  unauthorized: Tài khoản của bạn chưa có quyền truy cập dữ liệu này; bạn hãy liên hệ rạp để được hỗ trợ.
+  unauthorized_branch: Tài khoản của bạn chưa có quyền truy cập dữ liệu chi nhánh này; bạn hãy liên hệ rạp để được hỗ trợ.
+  credentials: Mình không nhận mật khẩu, OTP hay số thẻ; bạn hãy tự thao tác trên trang thanh toán chính thức.
+  personal_data: Mình không thể cung cấp dữ liệu cá nhân này; bạn hãy xem thông tin của mình trong tài khoản Cinezo.
+  other_user_data: Mình không thể cung cấp dữ liệu của người dùng khác; chủ tài khoản cần tự đăng nhập để tra cứu.
+  no_data: Hiện mình chưa có dữ liệu phù hợp; bạn thử đổi thông tin tra cứu nhé.
 fallbacks:
   clarify: Bạn cho mình thêm thông tin về {slots} nhé?
   clarify_generic: Bạn có thể bổ sung thông tin cho yêu cầu này không?
   refuse: Mình không thể thực hiện yêu cầu này.
+tool_results:
+  search_movies: "{title} ({status}, {durationMinutes} phút)"
+  get_movie_details: "{title} ({durationMinutes} phút). {description}"
+  search_cinemas: "{name} — {address}"
+  search_showtimes: "{movieTitle}: {showtimes}"
+  showtime_item: "{startTime} ({roomName})"
+  no_period_showtimes: "Không có suất chiếu còn lại trong buổi {period} bạn yêu cầu."
+  nearest_showtimes: "Các suất gần nhất còn lại:"
+  get_available_seats: "Còn {availableCount} ghế trống. {examples}"
+  calculate_booking_price: "Tạm tính {totalPrice} đồng. Vé {basePrice} đồng, phụ thu ghế {seatExtraPrice} đồng, combo {comboPrice} đồng.{details}"
+  get_my_bookings: "Vé {bookingCode} — {movieTitle}, trạng thái {status}"
+  empty: "Mình chưa tìm thấy kết quả phù hợp."
+  not_available: "Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ."
+  unauthorized: "Bạn cần đăng nhập bằng tài khoản có quyền tra cứu."
+  backend_error: "Xin lỗi, mình chưa tra cứu được. Bạn thử lại nhé."

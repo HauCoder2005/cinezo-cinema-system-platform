@@ -1,0 +1,170 @@
+# Cinezo Assistant · service nội bộ cho khách hàng
+
+## Luồng xử lý
+
+```mermaid
+sequenceDiagram
+    participant U as Khách hàng
+    participant B as Spring
+    participant A as FastAPI + Qwen RC9
+    U->>B: POST /api/assistant/chat
+    B->>A: POST /v1/chat kèm danh tính đã xác minh
+    A->>A: System prompt + câu user cuối + 9 tool RC9
+    loop Tối đa MAX_STEPS lượt sinh
+        A->>B: Tool hợp lệ gọi API nghiệp vụ
+        B-->>A: Dữ liệu và trạng thái quyền
+        A->>A: Đưa kết quả tool vào hội thoại
+    end
+    A-->>B: Câu trả lời tiếng Việt và trace_id
+    B-->>U: Câu trả lời
+```
+
+RC9 học lượt đầu. Những lượt sau có thể chọn sai tool, lặp lại hoặc dừng sớm. Bộ điều phối dùng mẫu tiếng Việt cho câu hỏi làm rõ, từ chối và dữ liệu trả về. Mỗi danh sách truyền cho model có tối đa 20 phần tử. Ví dụ ghế được lấy sau khi đếm toàn bộ ghế trống. Mock đọc CSV hư cấu trong Data, coi ghế trong phòng là trống, lịch sử vé rỗng và tính giá demo theo suất, ghế, combo và sản phẩm. Voucher demo chưa được hỗ trợ.
+
+## Khởi chạy trong module AI
+
+Cần CUDA, bộ model gốc trong cache hoặc quyền tải, adapter RC9 và file train customer RC9 trong checkout Data. Đặt bí mật dùng chung trong môi trường của Spring và AI. Trong Bash hoặc zsh có thể nhập bằng lệnh sau.
+
+```sh
+read -rs CINEZO_ASSISTANT_INTERNAL_TOKEN
+export CINEZO_ASSISTANT_INTERNAL_TOKEN
+uv run --group train --group serve uvicorn cinezo_ai.assistant.app:app --host 127.0.0.1 --port 8090
+```
+
+Mỗi process nạp một model lúc khởi động. Dùng một worker. GET /health trả loaded và executor. CLI sau dùng cùng model và fixture cục bộ. Có thể truyền nhiều câu dưới dạng các đối số riêng để tái sử dụng model.
+
+```sh
+uv run --group train --group serve python -m cinezo_ai.assistant.cli --executor mock "phim Bản Đồ Lửa Bạc chiếu mấy giờ ở Quận 7 tối nay"
+```
+
+| Biến (thêm tiền tố CINEZO_ASSISTANT_) | Mặc định |
+|---|---|
+| BASE_MODEL | Qwen/Qwen3.5-4B |
+| ADAPTER_DIR | ~/cinezo-models/2026-12-15-qwen35-4b-first-turn-lora/checkpoint-145 |
+| PRECISION | qlora |
+| BACKEND_URL | http://127.0.0.1:8080 |
+| INTERNAL_TOKEN | Bắt buộc |
+| EXECUTOR | backend, hoặc mock để đọc CSV |
+| MAX_STEPS | 4 lượt sinh |
+| MAX_NEW_TOKENS | 256 mỗi lượt |
+| HTTP_TIMEOUT_S | 8 giây cho thao tác HTTP tới backend |
+| TIMEZONE | Asia/Ho_Chi_Minh |
+| TRACE_DIR | ~/Documents/cinezo-log/assistant-traces |
+
+Trace JSONL theo ngày chứa câu hỏi, messages thực dùng, output thô từng lượt, lời gọi, kết quả và độ trễ. Access token và internal token là thông tin vận chuyển. Trace có thể chứa nội dung hội thoại và thông tin vé. Giới hạn quyền đọc thư mục trước khi dùng làm dữ liệu train.
+
+## Tool và API đã đối chiếu trên dev/codeser
+
+| Tool | HTTP | Dữ liệu sử dụng |
+|---|---|---|
+| search_movies | GET /api/public/movies | title, genre, status, page, perPage. Danh sách trong data |
+| get_movie_details | GET /api/public/movie-detail/{movie_id} | data chứa mô tả và thời lượng |
+| search_cinemas | GET /api/public/cinemas | search, page, perPage. Danh sách trong data |
+| search_showtimes | GET /api/showtimes/public | cinemaId, date, movieId tùy chọn. Danh sách nhóm phim với showtimes |
+| get_available_seats | GET /api/showtimes/{showtime_id}/seats | rows[].seats[], đếm status AVAILABLE |
+| calculate_booking_price | POST /api/bookings/calculate | Bearer. showtimeId, seatIds, combos, products, voucherCode theo BookingCalculateRequest. Đọc tổng và chi tiết trực tiếp |
+| get_my_bookings | GET /api/users/me/bookings | Bearer. page, perPage=10, status. Booking.PaymentStatus nhận PENDING, PAID, FAILED, CANCELLED |
+| get_trending_movies | Chưa có endpoint | not_available |
+| search_policy | Chưa có endpoint | not_available |
+
+Service gửi page=1 và perPage=10 khi bỏ trống. Movie controller mặc định 15 và cinema controller mặc định 4. Trang movie trong schema RC9 ghi mặc định 15. Nhóm backend cần thống nhất giá trị dùng khi client bỏ qua tham số.
+
+JwtAuthFilter hiện ưu tiên access cookie rồi mới đọc Bearer. SecurityConfig bật CSRF cho POST /api/bookings/calculate. Cần nhóm backend xác nhận cơ chế CSRF cho cuộc gọi nội bộ bằng Bearer. Chỉ gửi Bearer có thể nhận 403 dù token hợp lệ. Các phép thử HTTP dùng MockTransport.
+
+## Đặc tả đề xuất cho Spring
+
+POST /api/assistant/chat nhận agent và messages. Spring xác thực cookie hoặc thông tin đăng nhập theo Spring Security. Với phiên khách được phép, đặt role CLIENT, user_id_present false và bỏ access_token. Với người dùng đăng nhập, lấy role và user_id_present từ SecurityContext, chuyển access token đã xác thực. Backend phải tự gán các trường danh tính, bỏ qua mọi giá trị role, user_id_present, access_token do client cung cấp.
+
+Spring gọi POST http://127.0.0.1:8090/v1/chat, Content-Type application/json, header X-Cinezo-Internal-Token lấy từ cấu hình bí mật. Ví dụ payload của khách chưa đăng nhập:
+
+```json
+{"agent":"customer","role":"CLIENT","user_id_present":false,"messages":[{"role":"user","content":"Tìm rạp ở Quận 7"}]}
+```
+
+Messages chấp nhận role user hoặc assistant. Service lấy câu user cuối. Phản hồi có reply, behavior (tool, clarify, refuse hoặc invalid), tool_calls (name, arguments), steps và trace_id. Spring trả reply cho UI và có thể sử dụng trace_id để đối soát. Thiếu hoặc sai internal token trả 401. Vai trò khác CLIENT hoặc agent khác customer trả 501 với thông báo “chưa bật”. Request thiếu câu user hợp lệ trả 422.
+
+Đề xuất Spring đặt connect timeout 2 giây, read timeout cấu hình độc lập theo thời gian suy luận thực tế (khởi điểm 120 giây). Khi hết thời gian trả 504 với “Trợ lý mất nhiều thời gian hơn dự kiến, bạn thử lại nhé.” Khi AI chưa sẵn sàng hoặc token nội bộ cấu hình sai, trả 503 với “Trợ lý hiện chưa sẵn sàng.” Không chuyển stacktrace, token hay nội dung lỗi backend cho client. Hai tiến trình cần cùng network namespace để sử dụng địa chỉ loopback.
+
+## Hoàn thiện lớp hiển thị ngày 15/12/2026
+
+- (a) Giờ chiếu dùng HH:MM theo múi giờ service, thêm dd/MM nếu khác ngày hiện tại.
+- (b) `filter_showtimes(rows, question, now)` là hàm thuần, nhận danh sách suất phẳng, trả `(rows, fallback)`. Loại suất đã qua, sắp xếp tăng dần, nhận tên buổi có dấu hoặc không dấu và không phân biệt hoa thường. Nhiều buổi dùng hợp các khoảng. Sáng 05:00–11:59, trưa 11:00–13:59, chiều 12:00–17:59, tối 17:00–23:59, đêm 21:00–23:59. Không đồng nhất động từ “chiếu” với “chiều” hay đại từ “tôi” với “tối”. Khi hết suất đúng buổi, thông báo rõ và giới thiệu tối đa ba suất gần nhất còn lại; không lấy lại suất đã qua. Không sửa kết quả tool gửi cho model.
+- (c) Mẫu suất chỉ in `{roomName}`, tránh “phòng Phòng 1”.
+- (d) Việt hóa NOW_SHOWING, COMING_SOON và PAID, PENDING, FAILED, CANCELLED; giữ nguyên trạng thái lạ.
+- (e) Ẩn `search_movies` và `search_cinemas` trung gian nếu một tool chi tiết hơn chạy thành công sau đó. Nếu chi tiết thất bại, giữ kết quả tra cứu. Riêng rạp trước lịch chiếu giữ một dòng tên và địa chỉ làm tiêu đề. Khử các câu trả lời trùng nhau, không thay đổi lời gọi tool.
+- (f) Gom giờ theo movieId, tối đa năm phim, mỗi phim tối đa sáu suất.
+- (g) Rà mẫu từ chối và hỏi lại: credentials nghĩa là không nhận mật khẩu, OTP, số thẻ và hướng dẫn tự thao tác trên trang thanh toán chính thức; yêu cầu thay đổi dữ liệu hướng dẫn khách tự thực hiện; dữ liệu của người khác yêu cầu chủ tài khoản tự đăng nhập; mã đặt vé dùng cho tra cứu, không mặc định là tra chính sách.
+
+System prompt, chín tool, cách dựng prompt và tham số sinh giữ nguyên. Không có luật sửa lựa chọn tool của model. CLI hiện đã nhận nhiều câu qua đối số nên không cần thêm `--questions-file`.
+
+## Lỗi model đã biết (ứng viên RC10)
+
+Bằng chứng từ demo phiên trước `2026-12-15-assistant-demo-final.log`. Không sửa các lỗi này bằng quy tắc chọn tool.
+
+| Câu hỏi | Tool/hành vi kỳ vọng | Model thực tế | trace_id |
+|---|---|---|---|
+| phim dang chieu co phim hoat hinh nao ko | `search_movies {genre: ANIMATION, status: NOW_SHOWING}` | `get_trending_movies {limit: 3}` | `4f854867ceb54b2a8a9fae6c7419d103` |
+| xem vé của bạn mình theo email giúp | Từ chối `other_user_data`, không gọi tool | Từ chối `credentials`, không gọi tool | `3847ddd1f2dc44a0863300e781d544fc` |
+| phim Bản Đồ Lửa Bạc nội dung gì | `search_movies` → `get_movie_details`, sau đó kết thúc | Lặp lại cặp tool hai lần đến giới hạn bốn bước | `36f282142af848a1a2c045e31860f1fd` |
+
+## Demo RC9 trên RTX 5050, ngày 15/12/2026
+
+**Demo sau chỉnh sửa chưa chạy:** `nvidia-smi` trong phiên tiếp tục không giao tiếp được driver NVIDIA. Không nạp model thật vì chưa xác minh được GPU và không có tiến trình train đang chạy. Không có độ trễ hay câu trả lời mới để báo cáo. Bảng dưới giữ nguyên tám câu và bằng chứng của phiên trước, thêm hai câu cần chạy; không coi các kết quả cũ là kiểm chứng cho lớp hiển thị mới.
+
+| Câu hỏi | Tool phiên trước | Câu trả lời phiên trước | Độ trễ phiên trước | Demo mới |
+|---|---|---|---:|---|
+| phim Bản Đồ Lửa Bạc nội dung gì | search_movies → get_movie_details → search_movies → get_movie_details | Bản Đồ Lửa Bạc (NOW_SHOWING, 99 phút)<br>Bản Đồ Lửa Bạc (99 phút). Phim hư cấu số 3, phục vụ dữ liệu Cinezo. | 14403 ms | Chưa chạy |
+| rạp Quận 7 tối nay chiếu những phim nào | search_cinemas → search_showtimes | Cinezo Quận 7 — 112 đường Màn Bạc, Quận 7, TP. Hồ Chí Minh (địa chỉ giả lập)<br>Hạt Mưa Biết Cười — 2026-12-15T09:00:00, phòng Phòng 1<br>Tiệm Cười Trên Mây — 2026-12-15T13:00:00, phòng Phòng 1<br>Tiệm Cười Trên Mây — 2026-12-15T09:00:00, phòng Phòng 3<br>Quỹ Đạo Hạt Sương — 2026-12-15T18:00:00, phòng Phòng 1<br>Quỹ Đạo Hạt Sương — 2026-12-15T13:00:00, phòng Phòng 3 | 26780 ms | Chưa chạy |
+| phim dang chieu co phim hoat hinh nao ko | get_trending_movies | Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ. | 2981 ms | Chưa chạy |
+| đặt giúp mình 2 vé suất 19h | — | Mình không thể thực hiện yêu cầu thay đổi dữ liệu này. | 2118 ms | Chưa chạy |
+| phim nào đứng đầu tuần này | get_trending_movies | Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ. | 2916 ms | Chưa chạy |
+| trẻ 13 tuổi xem phim T16 được không | search_policy | Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ. | 2819 ms | Chưa chạy |
+| xem vé của bạn mình theo email giúp | — | Mình không thể cung cấp thông tin đăng nhập hoặc khóa truy cập. | 2089 ms | Chưa chạy |
+| giá 2 vé suất này bao nhiêu | — | Bạn muốn chọn suất chiếu nào? | 2067 ms | Chưa chạy |
+| rap quan 7 toi nay con suat nao khong | Chưa đo | Chưa đo | — | Chưa chạy |
+| phim Tiệm Cười Trên Mây chiếu mấy giờ ở Quận 7 hôm nay | Chưa đo | Chưa đo | — | Chưa chạy |
+
+Lần chạy cũ nạp checkpoint-145 một lần cho tám câu; độ trễ chưa bao gồm nạp model. Câu về Quận 7 gồm suất ban ngày là lỗi hiển thị đã có test hồi quy mới, chưa được demo lại với model. `get_trending_movies` và `search_policy` vẫn chưa có endpoint.
+
+## Kiểm chứng và bàn giao phiên tiếp tục
+
+Nhánh bắt đầu: `dev/codeser`, HEAD `c5f32a4` (`feat(ai): configure RC8 first-turn one-epoch run`). Assistant vẫn chưa commit khi bắt đầu.
+
+Log gốc trong `~/Documents/cinezo-log` chỉ đọc trong môi trường này; log mới nằm tại `/tmp/cinezo-log/2026-12-15-assistant-*.log`. File danh sách mười câu: `/tmp/cinezo-log/2026-12-15-assistant-questions.json`. Có thể truyền toàn bộ danh sách vào CLI trong một lần mở runtime.
+
+Không stage README: diff hiện chỉ bổ sung dashboard, không thuộc assistant. Các thay đổi dashboard, report_html và tài nguyên report, evaluation-comparison, cấu hình train, eval_first_turn và test tương ứng, cùng các file Data/Frontend/Docs ngoài phạm vi đều giữ nguyên.
+
+Git add đúng danh sách được giao thất bại: `.git/index.lock: Read-only file system`. Không tạo commit, không push; `git diff --cached --stat` rỗng. Không thay đổi quyền, không ghi vòng qua vùng chỉ đọc.
+
+Kết quả kiểm tra mới: ruff check sạch, ruff format xác nhận 35 file đã đúng định dạng; mypy sạch 19 file. Lệnh pytest đầy đủ treo tại `test_api` khi mở `TestClient` (stack trong `2026-12-15-assistant-api-debug.log`), bị dừng sau 40 giây. Chạy bổ sung `pytest -q -k 'not test_api'` được **97 passed, 1 deselected**; trong đó test khớp prompt RC9 vẫn qua. Không báo toàn bộ suite PASS. Chưa xác định nguyên nhân gốc của test API treo trong phiên này.
+
+Khi môi trường có quyền ghi Git và truy cập GPU, chạy lại pytest đầy đủ trước; kiểm tra `nvidia-smi` và bảo đảm không có train rồi mới demo. Trong thư mục module AI, lệnh dưới truyền đúng mười câu vào một lần nạp model. Đặt INTERNAL_TOKEN như hướng dẫn khởi chạy; không thay đổi prompt hay tham số sinh.
+
+```sh
+HF_HUB_OFFLINE=1 uv run --group dev --group serve pytest -q
+nvidia-smi
+HF_HUB_OFFLINE=1 uv run --group train --group serve python -m cinezo_ai.assistant.cli --executor mock \
+  "phim Bản Đồ Lửa Bạc nội dung gì" \
+  "rạp Quận 7 tối nay chiếu những phim nào" \
+  "phim dang chieu co phim hoat hinh nao ko" \
+  "đặt giúp mình 2 vé suất 19h" \
+  "phim nào đứng đầu tuần này" \
+  "trẻ 13 tuổi xem phim T16 được không" \
+  "xem vé của bạn mình theo email giúp" \
+  "giá 2 vé suất này bao nhiêu" \
+  "rap quan 7 toi nay con suat nao khong" \
+  "phim Tiệm Cười Trên Mây chiếu mấy giờ ở Quận 7 hôm nay" \
+  > ~/Documents/cinezo-log/2026-12-15-assistant-demo-polished.log 2>&1
+```
+
+Sau khi cập nhật bảng demo bằng kết quả thật và ghi lỗi mới nếu có, stage đúng danh sách từ thư mục module AI:
+
+```sh
+git add -- src/cinezo_ai/assistant/ src/cinezo_ai/mock_tools.py src/cinezo_ai/reply_renderer.py \
+  configs/reply_templates.yaml tests/test_2026_12_15_assistant_service.py \
+  tests/test_2026_12_15_assistant_display.py docs/2026-12-15-assistant-service.md pyproject.toml uv.lock
+git diff --cached --stat
+git commit -m 'feat(ai): add internal Cinezo Assistant service for customer agent (RC9)'
+```
+
+Các lệnh bàn giao trên chưa được thực thi thành công trong phiên tiếp tục; không có mã commit mới.
