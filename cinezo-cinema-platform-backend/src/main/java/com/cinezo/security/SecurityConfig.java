@@ -49,7 +49,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(
-            HttpSecurity http
+            HttpSecurity http, AuthCookieService authCookies
     ) throws Exception {
 
         CookieCsrfTokenRepository csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
@@ -70,7 +70,8 @@ public class SecurityConfig {
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                         .ignoringRequestMatchers(
                                 "/api/payment/ipn",
-                                "/api/payment/momo/ipn"))
+                                "/api/payment/momo/ipn")
+                        .ignoringRequestMatchers(new CookieLessBearerRequestMatcher(authCookies)))
 
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
