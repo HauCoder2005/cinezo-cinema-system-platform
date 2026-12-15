@@ -41,6 +41,11 @@ services:
       SERVER_PORT: "8080"
       MANAGEMENT_PORT: "8081"
       APP_UPLOAD_DIR: /application/uploads
+      # AI service chạy trên host (cần GPU), không chạy trong Compose.
+      CINEZO_ASSISTANT_BASE_URL: ${CINEZO_ASSISTANT_BASE_URL:-http://host.docker.internal:8090}
+      CINEZO_ASSISTANT_INTERNAL_TOKEN: ${CINEZO_ASSISTANT_INTERNAL_TOKEN:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
     volumes:
