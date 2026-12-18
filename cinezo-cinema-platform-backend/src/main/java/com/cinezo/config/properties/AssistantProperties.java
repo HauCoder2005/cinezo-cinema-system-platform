@@ -8,7 +8,7 @@ public class AssistantProperties {
     private String baseUrl = "http://127.0.0.1:8090";
     private String internalToken;
     private Duration connectTimeout = Duration.ofSeconds(2);
-    private Duration readTimeout = Duration.ofSeconds(120);
+    private Duration readTimeout = Duration.ofSeconds(170);
     private boolean enabled = true;
 
     public String getBaseUrl() { return baseUrl; }

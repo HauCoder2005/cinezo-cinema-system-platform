@@ -92,5 +92,5 @@ cinezo:
   assistant:
     base-url: ${CINEZO_ASSISTANT_BASE_URL:http://127.0.0.1:8090}
     connect-timeout: ${CINEZO_ASSISTANT_CONNECT_TIMEOUT:2s}
-    read-timeout: ${CINEZO_ASSISTANT_READ_TIMEOUT:120s}
+    read-timeout: ${CINEZO_ASSISTANT_READ_TIMEOUT:170s}
     enabled: ${CINEZO_ASSISTANT_ENABLED:true}

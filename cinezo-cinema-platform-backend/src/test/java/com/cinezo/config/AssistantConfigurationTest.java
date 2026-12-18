@@ -19,7 +19,7 @@ class AssistantConfigurationTest {
             assertThat(properties.getInternalToken()).isNull();
             assertThat(properties.getBaseUrl()).isEqualTo("http://127.0.0.1:8090");
             assertThat(properties.getConnectTimeout()).isEqualTo(Duration.ofSeconds(2));
-            assertThat(properties.getReadTimeout()).isEqualTo(Duration.ofSeconds(120));
+            assertThat(properties.getReadTimeout()).isEqualTo(Duration.ofSeconds(170));
             assertThat(properties.isEnabled()).isTrue();
         });
     }
@@ -34,6 +34,16 @@ class AssistantConfigurationTest {
                     assertThat(properties.getInternalToken()).isEqualTo("test-only");
                     assertThat(properties.getReadTimeout()).isEqualTo(Duration.ofSeconds(30));
                     assertThat(properties.isEnabled()).isFalse();
+                });
+    }
+    @Test
+    void publicEnvironmentNamesConfigureColdStartTimeoutAndEndpoint() {
+        context.withPropertyValues("CINEZO_ASSISTANT_READ_TIMEOUT=170s",
+                "CINEZO_ASSISTANT_BASE_URL=https://example.modal.run")
+                .run(ctx -> {
+                    var properties = ctx.getBean(AssistantProperties.class);
+                    assertThat(properties.getReadTimeout()).isEqualTo(Duration.ofSeconds(170));
+                    assertThat(properties.getBaseUrl()).isEqualTo("https://example.modal.run");
                 });
     }
 }

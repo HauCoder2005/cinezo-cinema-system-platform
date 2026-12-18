@@ -17,6 +17,11 @@ public class AssistantConfiguration {
         AssistantProperties properties = new AssistantProperties();
         // Read the documented environment spelling without a token default or YAML value.
         properties.setInternalToken(environment.getProperty("CINEZO_ASSISTANT_INTERNAL_TOKEN"));
+        properties.setBaseUrl(environment.getProperty("CINEZO_ASSISTANT_BASE_URL", properties.getBaseUrl()));
+        String readTimeout = environment.getProperty("CINEZO_ASSISTANT_READ_TIMEOUT");
+        if (readTimeout != null) {
+            properties.setReadTimeout(org.springframework.boot.convert.DurationStyle.detectAndParse(readTimeout));
+        }
         return properties;
     }
 
