@@ -41,7 +41,7 @@ services:
       SERVER_PORT: "8080"
       MANAGEMENT_PORT: "8081"
       APP_UPLOAD_DIR: /application/uploads
-      # AI service chạy trên host (cần GPU), không chạy trong Compose.
+      CINEZO_ASSISTANT_READ_TIMEOUT: ${CINEZO_ASSISTANT_READ_TIMEOUT:-170s}
       CINEZO_ASSISTANT_BASE_URL: ${CINEZO_ASSISTANT_BASE_URL:-http://host.docker.internal:8090}
       CINEZO_ASSISTANT_INTERNAL_TOKEN: ${CINEZO_ASSISTANT_INTERNAL_TOKEN:-}
     extra_hosts:
@@ -54,6 +54,55 @@ services:
       postgres:
         condition: service_healthy
     networks: [core, monitoring]
+    restart: unless-stopped
+
+  assistant-gpu:
+    profiles: [gpu]
+    image: cinezo-assistant-gpu:rc9-2026-12-18
+    build:
+      context: ../cinezo-cinema-platform-ai
+      dockerfile: deploy/Dockerfile.gpu
+    gpus: all
+    environment:
+      CINEZO_ASSISTANT_INTERNAL_TOKEN: ${CINEZO_ASSISTANT_INTERNAL_TOKEN:-}
+      CINEZO_ASSISTANT_BACKEND_URL: ${CINEZO_ASSISTANT_BACKEND_URL:-http://backend:8080}
+      CINEZO_ASSISTANT_BASE_MODEL: ${CINEZO_ASSISTANT_BASE_MODEL:-Qwen/Qwen3.5-4B}
+      CINEZO_ASSISTANT_ADAPTER_DIR: /models/adapters/checkpoint-145
+      CINEZO_ASSISTANT_PRECISION: ${CINEZO_ASSISTANT_PRECISION:-qlora}
+      CINEZO_ASSISTANT_EXECUTOR: ${CINEZO_ASSISTANT_EXECUTOR:-backend}
+      CINEZO_ASSISTANT_TIMEZONE: ${CINEZO_ASSISTANT_TIMEZONE:-Asia/Ho_Chi_Minh}
+      CINEZO_ASSISTANT_MAX_NEW_TOKENS: ${CINEZO_ASSISTANT_MAX_NEW_TOKENS:-256}
+      CINEZO_ASSISTANT_MAX_STEPS: ${CINEZO_ASSISTANT_MAX_STEPS:-4}
+      CINEZO_ASSISTANT_MAX_CALLS_PER_STEP: ${CINEZO_ASSISTANT_MAX_CALLS_PER_STEP:-3}
+      CINEZO_ASSISTANT_MAX_CALLS_TOTAL: ${CINEZO_ASSISTANT_MAX_CALLS_TOTAL:-6}
+      CINEZO_ASSISTANT_HTTP_TIMEOUT_S: ${CINEZO_ASSISTANT_HTTP_TIMEOUT_S:-8}
+      CINEZO_ASSISTANT_TRACE_CONTENT: ${CINEZO_ASSISTANT_TRACE_CONTENT:-false}
+    volumes:
+      - type: bind
+        source: ${HOME}/.cache/huggingface
+        target: /models/huggingface
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOME}/cinezo-models/2026-12-15-qwen35-4b-first-turn-lora
+        target: /models/adapters
+        read_only: true
+        bind:
+          create_host_path: false
+      - assistant_traces:/var/log/cinezo-assistant
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    ports:
+      - "127.0.0.1:8090:8090"
+    networks: [core]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8090/health',headers={'X-Cinezo-Internal-Token':os.environ['CINEZO_ASSISTANT_INTERNAL_TOKEN']}),timeout=5).close()"]
+      start_period: 300s
+      interval: 30s
+      timeout: 10s
+      retries: 3
     restart: unless-stopped
 
   prometheus:
@@ -95,5 +144,6 @@ networks:
 volumes:
   postgres_data:
   backend_uploads:
+  assistant_traces:
   prometheus_data:
   grafana_data:

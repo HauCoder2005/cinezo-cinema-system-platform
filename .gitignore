@@ -102,6 +102,8 @@ dep-tree.txt
 #################################################
 **/.env.*
 !**/.env.example
+!**/.env.prod.example
+**/.env.prod
 cookies.txt
 **/cookies.txt
 *.pem

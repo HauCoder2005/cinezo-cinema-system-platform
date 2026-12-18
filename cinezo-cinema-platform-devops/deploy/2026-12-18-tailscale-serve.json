@@ -1,0 +1,19 @@
+{
+  "TCP": {
+    "443": {"HTTPS": true}
+  },
+  "Web": {
+    "${TS_CERT_DOMAIN}:443": {
+      "Handlers": {
+        "/api": {"Proxy": "http://backend:8080/api"},
+        "/api/": {"Proxy": "http://backend:8080/api"},
+        "/media": {"Proxy": "http://backend:8080/media"},
+        "/media/": {"Proxy": "http://backend:8080/media"},
+        "/": {"Proxy": "http://frontend:3000"}
+      }
+    }
+  },
+  "AllowFunnel": {
+    "${TS_CERT_DOMAIN}:443": true
+  }
+}

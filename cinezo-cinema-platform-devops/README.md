@@ -44,3 +44,10 @@ AI service gọi ngược backend qua `http://127.0.0.1:8080` (cổng publish c�
 ## Health và metrics
 
 Backend mở `/actuator/health/liveness`, `/actuator/health/readiness` và `/actuator/prometheus` trên cổng quản trị `8081` trong mạng Docker. Liveness không phụ thuộc database; readiness gồm database. Prometheus scrape 15 giây/lần. Grafana hiển thị HTTP request, lỗi 5xx, JVM heap và Hikari connections. Các metric nghiệp vụ booking/payment vẫn cần instrument khi có định nghĩa SLO và business rule được chốt.
+
+## Production Oracle ARM64
+
+Runbook: [docs/2026-12-18-oracle-deploy.md](docs/2026-12-18-oracle-deploy.md).
+CI/CD: [docs/2026-12-18-cicd.md](docs/2026-12-18-cicd.md).
+Compose production dùng `compose.prod.yaml`, tách khỏi cấu hình local; AI chạy trên Modal.
+Lớp public dùng Tailscale Funnel, URL từ `PUBLIC_BASE_URL`; không cần domain riêng hoặc publish port host.
