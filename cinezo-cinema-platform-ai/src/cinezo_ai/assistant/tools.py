@@ -10,6 +10,7 @@ from typing import Any, Protocol
 import httpx
 from jsonschema import Draft202012Validator, FormatChecker  # type: ignore[import-untyped]
 
+from cinezo_ai.assistant.read_api import booking_data, occupancy_data
 from cinezo_ai.eval_first_turn import _parameter_value
 from cinezo_ai.llm import ToolCallRequest
 from cinezo_ai.mock_tools import ToolDefinition, ToolResult
@@ -22,6 +23,8 @@ class Context:
     access_token: str | None = field(default=None, repr=False)
     agent: str = "customer"
     branch_id: int | None = None
+    display_name: str | None = None
+    routed_customer: bool = False
 
 
 class Executor(Protocol):
@@ -46,11 +49,21 @@ def validated(
     error = None
     if tool is None:
         error = "unknown_tool"
-    elif context.role not in tool.allowed_roles or (context.agent, context.role) not in {
-        ("customer", "CLIENT"),
-        ("business", "ADMIN"),
-        ("business", "MANAGER"),
-    }:
+    elif call.name == "get_my_bookings" and context.role != "CLIENT":
+        error = "customer_only"
+    elif not (
+        context.routed_customer
+        and context.agent == "customer"
+        and context.role in {"STAFF", "MANAGER", "ADMIN"}
+    ) and (
+        context.role not in tool.allowed_roles
+        or (context.agent, context.role)
+        not in {
+            ("customer", "CLIENT"),
+            ("business", "ADMIN"),
+            ("business", "MANAGER"),
+        }
+    ):
         error = "unauthorized"
     else:
         checked = coerce_call(call, tool.parameters)
@@ -152,6 +165,7 @@ BUSINESS_REPORTS = {
     "compare_revenue_periods",
     "get_branch_performance",
     "get_movie_performance",
+    "get_occupancy_report",
 }
 
 BUSINESS_TOOLS = BUSINESS_REPORTS | {
@@ -220,7 +234,11 @@ class BackendToolExecutor:
         if context.agent == "business":
             return self.business(checked, context)
         name, args = checked.name, checked.arguments.copy()
-        headers = {}
+        headers = (
+            {"Authorization": "Bearer " + context.access_token}
+            if context.routed_customer and context.access_token
+            else {}
+        )
         if name in ("calculate_booking_price", "get_my_bookings"):
             if not context.user_id_present or not context.access_token:
                 return ToolResult(name=name, ok=False, error="unauthorized")
@@ -317,6 +335,27 @@ class BackendToolExecutor:
         response.raise_for_status()
         return response.json()
 
+    def lookup_booking(self, code: str, context: Context) -> ToolResult:
+        name = "lookup_booking"
+        if context.agent != "business" or context.role not in {"ADMIN", "MANAGER", "STAFF"}:
+            return ToolResult(name=name, ok=False, error="booking_forbidden")
+        if not re.fullmatch(r"BK[0-9]{8}", code) or not context.access_token or not context.user_id_present:
+            return ToolResult(name=name, ok=False, error="booking_forbidden")
+        try:
+            raw = self._business_get(f"/api/admin/bookings/assistant/{code}", {}, context.access_token)
+            return ToolResult(
+                name=name, ok=True, payload=booking_data(raw, code, context.role, context.branch_id)
+            )
+        except httpx.TimeoutException:
+            error = "timeout"
+        except httpx.HTTPStatusError as exc:
+            error = {404: "booking_not_found", 403: "booking_forbidden", 401: "booking_forbidden"}.get(
+                exc.response.status_code, "backend_error"
+            )
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            error = "backend_error"
+        return ToolResult(name=name, ok=False, error=error)
+
     def business(self, call: ToolCallRequest, context: Context) -> ToolResult:
         name, args = call.name, call.arguments
         if name not in BUSINESS_REPORTS or (
@@ -326,6 +365,21 @@ class BackendToolExecutor:
         if not context.user_id_present or not context.access_token:
             return ToolResult(name=name, ok=False, error="unauthorized")
         try:
+            if name == "get_occupancy_report":
+                if "movie_id" in args:
+                    return ToolResult(name=name, ok=False, error="not_available")
+                start, end = args["start_date"], args["end_date"]
+                if date.fromisoformat(start) > date.fromisoformat(end):
+                    return ToolResult(name=name, ok=False, error="invalid_arguments")
+                occupancy_params = {"startDate": start, "endDate": end}
+                if "branch_id" in args:
+                    occupancy_params["cinemaId"] = args["branch_id"]
+                raw = self._business_get(
+                    "/api/admin/dashboard/reports/occupancy", occupancy_params, context.access_token
+                )
+                return ToolResult(
+                    name=name, ok=True, payload=occupancy_data(raw, start, end, args.get("branch_id"))
+                )
             periods = (
                 [
                     (args["first_start_date"], args["first_end_date"]),
@@ -366,7 +420,13 @@ class BackendToolExecutor:
         except httpx.TimeoutException:
             error = "timeout"
         except httpx.HTTPStatusError as exc:
-            error = "unauthorized_branch" if exc.response.status_code == 403 else "backend_error"
+            error = (
+                "occupancy_range"
+                if name == "get_occupancy_report" and exc.response.status_code == 400
+                else "unauthorized_branch"
+                if exc.response.status_code == 403
+                else "backend_error"
+            )
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError):
             error = "backend_error"
         return ToolResult(name=name, ok=False, error=error)

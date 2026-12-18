@@ -282,4 +282,21 @@ class DashboardServiceTest {
         assertThrows(AccessDeniedException.class, () -> service.getReportMovieOptions(stringPrincipal, 1));
         verifyNoInteractions(repository);
     }
+
+    @Test
+    void occupancyTopTenDoesNotLimitTotalsAndUsesWeightedRatio() {
+        var rows = new java.util.ArrayList<DashboardRepository.OccupancyRow>();
+        for (int i = 1; i <= 12; i++) {
+            rows.add(new DashboardRepository.OccupancyRow(i, "Movie " + i, 1, i == 12 ? 1000 : 100, i));
+        }
+        when(repository.findOccupancy(START_DATE, END_DATE, null)).thenReturn(rows);
+        var report = service.getOccupancyReport(auth("admin@test", "ADMIN", null), START_DATE, END_DATE, null);
+        assertEquals(12, report.totalShowtimes());
+        assertEquals(2100, report.totalCapacity());
+        assertEquals(78, report.soldSeats());
+        assertEquals(new BigDecimal("3.71"), report.occupancyPercent());
+        assertEquals(10, report.topMovies().size());
+        assertEquals(11, report.topMovies().get(0).movieId());
+        assertEquals(2, report.topMovies().get(9).movieId());
+    }
 }

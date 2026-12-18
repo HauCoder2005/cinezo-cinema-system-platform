@@ -9,9 +9,10 @@ from pydantic import BaseModel, Field, SecretStr
 
 from cinezo_ai.assistant.model import LocalQwenClient
 from cinezo_ai.assistant.orchestrator import Answer, Assistant
-from cinezo_ai.assistant.settings import DATA, Settings
+from cinezo_ai.assistant.settings import CONFIG, DATA, Settings
 from cinezo_ai.assistant.tools import BackendToolExecutor, Context, Executor
 from cinezo_ai.mock_tools import MockToolExecutor, load_catalogue
+from cinezo_ai.reply_renderer import ReplyTemplates
 
 
 @contextmanager
@@ -39,7 +40,25 @@ class Request(BaseModel):
     user_id_present: bool
     access_token: SecretStr | None = None
     branch_id: int | None = Field(default=None, ge=1)
+    display_name: str | None = Field(default=None, max_length=80)
     messages: list[Turn] = Field(min_length=1)
+
+
+def customer_question(turns: list[Turn], clarifications: set[str]) -> tuple[str, str]:
+    last = next(index for index in range(len(turns) - 1, -1, -1) if turns[index].role == "user")
+    original = turns[last].content
+    parts = [original]
+    for _ in range(2):
+        if (
+            last < 2
+            or turns[last - 1].role != "assistant"
+            or turns[last - 1].content not in clarifications
+            or turns[last - 2].role != "user"
+        ):
+            break
+        last -= 2
+        parts.insert(0, turns[last].content)
+    return original, " ".join(parts)
 
 
 def create_app(service: Assistant | None = None) -> FastAPI:
@@ -77,6 +96,7 @@ def create_app(service: Assistant | None = None) -> FastAPI:
             ("customer", "CLIENT"),
             ("business", "ADMIN"),
             ("business", "MANAGER"),
+            ("business", "STAFF"),
         }:
             raise HTTPException(501, "chưa bật")
         if body.agent == "business" and body.role == "MANAGER" and body.branch_id is None:
@@ -86,6 +106,16 @@ def create_app(service: Assistant | None = None) -> FastAPI:
             raise HTTPException(422, "Thiếu câu hỏi")
         if not active:
             raise HTTPException(503, "Chưa sẵn sàng")
+        original = question
+        if body.agent in {"customer", "business"}:
+            templates = ReplyTemplates.load(CONFIG / "reply_templates.yaml")
+            clarifications = {
+                text
+                for key, text in templates.slot_combinations.items()
+                if "confirmation" not in key.split("+")
+            } | {templates.fallbacks["clarify_generic"]}
+            original, question = customer_question(body.messages, clarifications)
+        extra = {"original_question": original} if original != question else {}
         return active.chat(
             question,
             Context(
@@ -94,7 +124,9 @@ def create_app(service: Assistant | None = None) -> FastAPI:
                 body.access_token.get_secret_value() if body.access_token else None,
                 body.agent,
                 body.branch_id,
+                body.display_name,
             ),
+            **extra,
         )
 
     return api

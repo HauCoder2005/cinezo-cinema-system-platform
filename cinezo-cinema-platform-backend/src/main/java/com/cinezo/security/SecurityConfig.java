@@ -195,7 +195,8 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/api/admin/invoices/*"
+                                "/api/admin/invoices/*",
+                                "/api/admin/bookings/assistant/*"
                         ).hasAnyAuthority(
                                 "ADMIN",
                                 "MANAGER",

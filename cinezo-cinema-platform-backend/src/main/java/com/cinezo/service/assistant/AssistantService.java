@@ -38,14 +38,15 @@ public class AssistantService {
     public AssistantChatResponse chat(AuthUserPrincipal principal, List<Message> messages, String accessToken) {
         String agent = switch (principal.role()) {
             case "CLIENT" -> "customer";
-            case "ADMIN", "MANAGER" -> "business";
+            case "ADMIN", "MANAGER", "STAFF" -> "business";
             case null -> null;
             default -> null;
         };
         if (agent == null) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Trợ lý cho quản lý chưa được bật");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản này chưa được dùng trợ lý.");
         }
-        Integer branchId = "MANAGER".equals(principal.role()) ? principal.cinemaId() : null;
+        Integer branchId = ("MANAGER".equals(principal.role()) || "STAFF".equals(principal.role()))
+                ? principal.cinemaId() : null;
         if ("MANAGER".equals(principal.role()) && branchId == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Quản lý chưa được gán rạp");
         }
@@ -66,7 +67,8 @@ public class AssistantService {
             InternalReply response = http.post().uri("/v1/chat")
                     .contentType(MediaType.APPLICATION_JSON)
                     .header("X-Cinezo-Internal-Token", properties.getInternalToken())
-                    .body(new InternalRequest(agent, principal.role(), branchId, true, accessToken, messages))
+                    .body(new InternalRequest(agent, principal.role(), branchId, displayName(principal),
+                            true, accessToken, messages))
                     .retrieve().body(InternalReply.class);
             if (response == null || response.reply() == null || response.reply().isBlank()
                     || response.behavior() == null || response.traceId() == null) {
@@ -94,8 +96,16 @@ public class AssistantService {
         }
     }
 
+    private static String displayName(AuthUserPrincipal principal) {
+        String name = principal.fullName();
+        if (name == null || name.isBlank()) return null;
+        return name.strip().codePoints().limit(80)
+                .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
+    }
+
     private record InternalRequest(String agent, String role,
             @JsonProperty("branch_id") Integer branchId,
+            @JsonProperty("display_name") String displayName,
             @JsonProperty("user_id_present") boolean userIdPresent,
             @JsonProperty("access_token") String accessToken, List<Message> messages) {}
 

@@ -1,6 +1,7 @@
 package com.cinezo.controllers.admin;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -9,10 +10,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.cinezo.common.dtos.ApiResponse;
+import com.cinezo.dtos.booking.BookingAssistantResponse;
 import com.cinezo.dtos.booking.BookingDetailResponse;
 import com.cinezo.dtos.booking.WalkInBookingRequest;
 import com.cinezo.dtos.booking.WalkInBookingResponse;
 import com.cinezo.models.User;
+import com.cinezo.service.booking.BookingAssistantService;
 import com.cinezo.service.booking.BookingService;
 import com.cinezo.service.staff.StaffScheduleService;
 import com.cinezo.service.users.UserService;
@@ -26,16 +29,24 @@ import jakarta.validation.Valid;
 public class BookingAdminController {
 
     private final BookingService bookingService;
+    private final BookingAssistantService assistantService;
     private final UserService userService;
     private final StaffScheduleService staffScheduleService;
 
     public BookingAdminController(
             BookingService bookingService,
             UserService userService,
-            StaffScheduleService staffScheduleService) {
+            StaffScheduleService staffScheduleService, BookingAssistantService assistantService) {
         this.bookingService = bookingService;
+        this.assistantService = assistantService;
         this.userService = userService;
         this.staffScheduleService = staffScheduleService;
+    }
+
+    @GetMapping("/assistant/{bookingCode}")
+    public ResponseEntity<ApiResponse<BookingAssistantResponse>> getAssistantBooking(
+            Authentication authentication, @PathVariable String bookingCode) {
+        return ResponseEntity.ok(new ApiResponse<>("Success", assistantService.getByCode(authentication, bookingCode)));
     }
 
     @GetMapping("/{code}")

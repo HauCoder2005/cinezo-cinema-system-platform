@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.cinezo.common.dtos.ApiResponse;
+import com.cinezo.dtos.reporting.dashboardnreports.OccupancyReportResponseDTO;
 import com.cinezo.dtos.reporting.dashboardnreports.ReportMovieOptionDTO;
 import com.cinezo.dtos.reporting.dashboardnreports.RevenueReportResponseDTO;
 import com.cinezo.service.reporting.DashboardService;
@@ -24,6 +25,16 @@ public class DashboardController {
 
     public DashboardController(DashboardService dashboardService) {
         this.dashboardService = dashboardService;
+    }
+
+    @GetMapping("/reports/occupancy")
+    public ResponseEntity<ApiResponse<OccupancyReportResponseDTO>> getOccupancyReport(
+            Authentication authentication,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Integer cinemaId) {
+        return ResponseEntity.ok(new ApiResponse<>("Success", dashboardService.getOccupancyReport(
+                authentication, startDate, endDate, cinemaId)));
     }
 
     @GetMapping({"", "/overview", "/reports/revenue"})

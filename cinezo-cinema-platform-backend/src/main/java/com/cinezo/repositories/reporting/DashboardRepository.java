@@ -24,6 +24,49 @@ public class DashboardRepository {
         this.db = db;
     }
 
+    public record OccupancyRow(int movieId, String title, long totalShowtimes,
+            long totalCapacity, long soldSeats) {}
+
+    public String findCinemaName(int cinemaId) {
+        try {
+            return db.queryForObject("SELECT name FROM cinema WHERE id = ?", String.class, cinemaId);
+        } catch (EmptyResultDataAccessException ex) {
+            return null;
+        }
+    }
+
+    public List<OccupancyRow> findOccupancy(LocalDate startDate, LocalDate endDate, Integer cinemaId) {
+        String sql = """
+            WITH room_capacity AS (
+                SELECT room_id, COUNT(*) AS capacity FROM seat GROUP BY room_id
+            ), paid_seats AS (
+                SELECT b.showtime_id, COUNT(bs.id) AS sold_seats
+                FROM booking b JOIN booking_seat bs ON bs.booking_id = b.id
+                WHERE b.payment_status = 'PAID' AND b.paid_at IS NOT NULL
+                GROUP BY b.showtime_id
+            )
+            SELECT m.id AS movie_id, m.title, COUNT(s.id) AS total_showtimes,
+                   COALESCE(SUM(rc.capacity), 0) AS total_capacity,
+                   COALESCE(SUM(ps.sold_seats), 0) AS sold_seats
+            FROM showtime s
+            JOIN room r ON r.id = s.room_id
+            JOIN movie m ON m.id = s.movie_id
+            LEFT JOIN room_capacity rc ON rc.room_id = r.id
+            LEFT JOIN paid_seats ps ON ps.showtime_id = s.id
+            WHERE s.start_time >= ? AND s.start_time < ?
+              AND (s.status IS NULL OR s.status <> 'CANCELLED')
+            """;
+        List<Object> params = new ArrayList<>(List.of(startDate.atStartOfDay(), endDate.plusDays(1).atStartOfDay()));
+        if (cinemaId != null) {
+            sql += " AND r.cinema_id = ?";
+            params.add(cinemaId);
+        }
+        sql += " GROUP BY m.id, m.title";
+        return db.query(sql, (rs, n) -> new OccupancyRow(rs.getInt("movie_id"), rs.getString("title"),
+                rs.getLong("total_showtimes"), rs.getLong("total_capacity"), rs.getLong("sold_seats")),
+                params.toArray());
+    }
+
     public boolean insertAuditLog(AuditLog item) {
         String sql = """
             INSERT INTO audit_log

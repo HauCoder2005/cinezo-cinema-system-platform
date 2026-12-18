@@ -2,6 +2,7 @@ import json
 import os
 import re
 import unicodedata
+from dataclasses import replace
 from datetime import datetime
 from threading import Lock
 from time import perf_counter
@@ -11,21 +12,28 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel
 
-from cinezo_ai.assistant import prompt
+from cinezo_ai.assistant import dialogue, prompt, routing
 from cinezo_ai.assistant.guards import (
+    CUSTOMER_GUIDANCE,
     asks_for_seats,
     business_branch_hints,
     cinema_grounded,
-    normalized_words,
     title_grounded,
+    unsupported_customer_clarify,
 )
 from cinezo_ai.assistant.model import wire
-from cinezo_ai.assistant.settings import ROOT, Settings
+from cinezo_ai.assistant.settings import CONFIG, Settings
 from cinezo_ai.assistant.tools import BUSINESS_REPORTS, BUSINESS_TOOLS, Context, Executor, coerce_call
 from cinezo_ai.eval_first_turn import parse_prediction
 from cinezo_ai.llm import ChatMessage, LLMClient, ToolCallRequest
 from cinezo_ai.mock_tools import ToolResult
-from cinezo_ai.reply_renderer import ReplyTemplates, render_business_result, render_reply
+from cinezo_ai.reply_renderer import (
+    ReplyTemplates,
+    render_booking,
+    render_business_result,
+    render_occupancy,
+    render_reply,
+)
 
 
 class Answer(BaseModel):
@@ -88,6 +96,8 @@ def describe(
             return templates["business_not_available"]
         return templates.get(result.error or "", templates["backend_error"])
     name, data = result.name, result.payload
+    if name == "get_occupancy_report":
+        return render_occupancy(data, templates)
     if name in BUSINESS_REPORTS:
         return render_business_result(result, templates)
     template = templates[name]
@@ -156,13 +166,18 @@ def describe_results(
     question: str,
     now: datetime,
     calls: list[ToolCallRequest] | None = None,
+    *,
+    suppress_unavailable: bool = True,
 ) -> str:
     lines = []
     showtimes: dict[int, str] = {}
     seat_count = sum(r.name == "get_available_seats" and r.ok for r in results)
     seat_lines = 0
     detailed = {"get_movie_details", "search_showtimes", "get_available_seats", "calculate_booking_price"}
+    has_results = any(r.ok and r.payload and r.payload.get("data", r.payload) for r in results)
     for index, result in enumerate(results):
+        if suppress_unavailable and has_results and result.error in {"not_available", "unknown_tool"}:
+            continue
         if result.name == "search_showtimes" and result.ok and result.payload:
             for group in result.payload["data"]:
                 for row in group["showtimes"]:
@@ -197,37 +212,122 @@ class Assistant:
         self.settings = settings
         self.model = model
         self.executor = executor
-        self.templates = ReplyTemplates.load(ROOT / "configs/reply_templates.yaml")
+        self.templates = ReplyTemplates.load(CONFIG / "reply_templates.yaml")
         self.trace_lock = Lock()
 
-    def chat(self, question: str, context: Context) -> Answer:
+    def empty_search_reply(self, call: ToolCallRequest, context: Context) -> str:
+        cinema = call.name == "search_cinemas"
+        keyword = call.arguments.get("search" if cinema else "title", "")
+        reply = f'Cinezo chưa có rạp khớp "{keyword}".' if cinema else f'Chưa tìm thấy phim "{keyword}".'
+        provider = getattr(self.executor, "branch_catalogue", None)
+        if cinema and provider:
+            names = [name for _, name, _ in provider()][:10]
+        else:
+            lookup = ToolCallRequest(name=call.name, arguments={} if cinema else {"status": "NOW_SHOWING"})
+            found = self.executor.execute(lookup, context)
+            names = (
+                [
+                    row["name" if cinema else "title"]
+                    for row in (found.payload or {}).get("data", [])[: 10 if cinema else 5]
+                ]
+                if found.ok
+                else []
+            )
+        if names:
+            reply += (" Các rạp hiện có: " if cinema else " Phim đang chiếu: ") + ", ".join(names) + "."
+        return reply
+
+    def chat(self, question: str, context: Context, *, original_question: str | None = None) -> Answer:
         start = perf_counter()
         now = datetime.now(ZoneInfo(self.settings.timezone))
-        business = context.agent == "business"
+        original_context = context
+        original = original_question if original_question is not None else question
+        intent = dialogue.detect(original)
+        route = "dialogue" if intent else context.agent
+        direct: ToolResult | None = None
+        code = None
+        provider = getattr(self.executor, "branch_catalogue", None)
         catalogue = None
-        if business:
+        if context.agent == "business" and not intent:
+            code = routing.booking_code(question)
+            if code:
+                route = "booking"
+                lookup = getattr(self.executor, "lookup_booking", None)
+                direct = (
+                    lookup(code, context)
+                    if lookup
+                    else ToolResult(name="lookup_booking", ok=False, error="not_available")
+                )
+            elif routing.has_keywords(question, "reports"):
+                route = "business"
+                if context.role == "STAFF":
+                    route = "staff_reports_denied"
+            else:
+                route = "customer"
+                catalogue = provider() if provider else prompt.branch_catalogue()
+                mentioned, _ = business_branch_hints(question, catalogue)
+                if context.branch_id is not None and not mentioned:
+                    own = next((name for ident, name, _ in catalogue if ident == context.branch_id), None)
+                    if own:
+                        question += " ở " + own
+                context = replace(context, agent="customer", routed_customer=True)
+        deterministic = bool(intent) or route in {"booking", "staff_reports_denied"}
+        business = context.agent == "business"
+        reply_templates = (
+            self.templates
+            if business
+            else self.templates.model_copy(
+                update={
+                    "slot_combinations": {
+                        k: v
+                        for k, v in self.templates.slot_combinations.items()
+                        if "confirmation" not in k.split("+")
+                    },
+                    "slots": {k: v for k, v in self.templates.slots.items() if k != "confirmation"},
+                }
+            )
+        )
+        if business and not deterministic:
             provider = getattr(self.executor, "branch_catalogue", None)
             catalogue = provider() if provider else prompt.branch_catalogue()
         system = (
-            prompt.business_system(now, self.settings.timezone, context.role, context.branch_id, catalogue)
-            if business
-            else prompt.system(now, self.settings.timezone, context.user_id_present)
+            None
+            if deterministic
+            else (
+                prompt.business_system(
+                    now, self.settings.timezone, context.role, context.branch_id, catalogue
+                )
+                if business
+                else prompt.system(now, self.settings.timezone, context.user_id_present)
+            )
         )
-        selected_tools = prompt.tools(context.agent)
-        mentioned, branch_search = business_branch_hints(question, catalogue) if business else (set(), None)
-        messages = [
-            system,
-            ChatMessage(role="user", content=question),
-        ]
+        selected_tools = [] if deterministic else prompt.tools(context.agent)
+        mentioned, branch_search = (
+            business_branch_hints(question, catalogue) if business and not deterministic else (set(), None)
+        )
+        messages = (
+            []
+            if system is None
+            else [
+                system,
+                ChatMessage(role="user", content=question),
+            ]
+        )
         events = []
         guard_events: list[dict[str, Any]] = []
         executed: set[str] = set()
         schemas = {tool["name"]: tool["parameters"] for tool in selected_tools}
         calls: list[ToolCallRequest] = []
-        results: list[ToolResult] = []
-        behavior = "invalid"
-        reply = ""
-        for _ in range(self.settings.max_steps):
+        results: list[ToolResult] = [direct] if direct is not None else []
+        behavior = "chat" if intent else "invalid"
+        reply = dialogue.reply(intent, context, self.executor, self.templates.dialogue) if intent else ""
+        if route == "booking" and direct is not None and code is not None:
+            reply = render_booking(direct, code, self.templates.tool_results)
+            behavior = "tool" if direct.ok else "refuse" if direct.error == "booking_forbidden" else "chat"
+        elif route == "staff_reports_denied":
+            reply, behavior = self.templates.tool_results["staff_reports_denied"], "refuse"
+        admin_chain_retried = False
+        for _ in range(0 if deterministic else self.settings.max_steps):
             output = self.model.chat(messages, selected_tools)
             events.append(dict(raw=output.raw, latency_ms=output.latency_ms))
             content = (
@@ -240,11 +340,68 @@ class Assistant:
             try:
                 pred = parse_prediction(content, selected_tools)
             except ValueError:
+                try:
+                    malformed = json.loads(content)
+                except ValueError:
+                    break
+                if (
+                    isinstance(malformed, dict)
+                    and malformed.get("behavior") == "clarify"
+                    and not any(r.ok and r.payload and r.payload.get("data", r.payload) for r in results)
+                    and dialogue.self_info_fallback(
+                        original, "clarify", None, frozenset(), set(self.templates.slots)
+                    )
+                ):
+                    guard_events.append(dict(guard="self_info_fallback", step=len(events)))
+                    reply = dialogue.reply("whoami", original_context, self.executor, self.templates.dialogue)
+                    behavior, intent, route = "chat", "whoami", "dialogue"
                 break
             if pred.behavior != "tool":
-                if pred.behavior in ("clarify", "refuse"):
+                if pred.behavior in {"clarify", "refuse"} and any(
+                    r.ok and r.payload and r.payload.get("data", r.payload) for r in results
+                ):
+                    guard_events.append(
+                        dict(guard="ignored_late_behavior", step=len(events), behavior=pred.behavior)
+                    )
+                    behavior = "tool"
+                    break
+                if dialogue.self_info_fallback(
+                    original, pred.behavior, pred.refuse_reason, pred.slots, set(self.templates.slots)
+                ):
+                    guard_events.append(dict(guard="self_info_fallback", step=len(events)))
+                    reply = dialogue.reply("whoami", original_context, self.executor, self.templates.dialogue)
+                    behavior, intent, route = "chat", "whoami", "dialogue"
+                    break
+                if (
+                    business
+                    and original_context.role == "ADMIN"
+                    and route == "business"
+                    and pred.behavior == "clarify"
+                    and bool(pred.slots)
+                    and pred.slots <= {"branch", "branch_id"}
+                    and not mentioned
+                    and branch_search is None
+                    and not admin_chain_retried
+                    and len(events) < self.settings.max_steps
+                ):
+                    question += " toàn chuỗi"
+                    mentioned, branch_search = business_branch_hints(question, catalogue)
+                    messages[1] = ChatMessage(role="user", content=question)
+                    guard_events.append(
+                        dict(guard="admin_default_chain", step=len(events), question=question)
+                    )
+                    admin_chain_retried = True
+                    continue
+                if (
+                    not business
+                    and pred.behavior == "clarify"
+                    and unsupported_customer_clarify(pred.slots, question)
+                ):
+                    guard_events.append(dict(guard="unsupported_customer_clarify", slots=sorted(pred.slots)))
+                    behavior, reply = "clarify", CUSTOMER_GUIDANCE
+                elif pred.behavior in ("clarify", "refuse"):
                     behavior = pred.behavior
-                    reply = render_reply(content, self.templates)
+                    reply = render_reply(content, reply_templates)
                 break
             behavior = "tool"
             step_calls: list[ToolCallRequest] = []
@@ -253,13 +410,22 @@ class Assistant:
             for proposed in pred.calls:
                 call = coerce_call(proposed, schemas.get(proposed.name, {}))
                 evidence = dict(step=len(events), call=call.model_dump())
+                if not business and context.role != "CLIENT" and call.name == "get_my_bookings":
+                    guard_events.append(dict(guard="customer_only", **evidence))
+                    reply, behavior, stop = self.templates.tool_results["customer_only"], "refuse", True
+                    break
+                if (
+                    business
+                    and call.name == "get_occupancy_report"
+                    and not routing.has_keywords(question, "occupancy")
+                ):
+                    guard_events.append(dict(guard="occupancy_to_branch_performance", **evidence))
+                    call = ToolCallRequest(name="get_branch_performance", arguments=call.arguments)
                 if business:
                     reason = None
                     args = call.arguments.copy()
                     if context.role == "MANAGER":
-                        whole_chain = any(
-                            p in " ".join(normalized_words(question)) for p in ("toan chuoi", "toan he thong")
-                        )
+                        whole_chain = routing.has_keywords(question, "chain_scope")
                         if (
                             context.branch_id is None
                             or whole_chain
@@ -267,14 +433,6 @@ class Assistant:
                             or ("branch_id" in args and args["branch_id"] != context.branch_id)
                         ):
                             reason = "unauthorized_branch"
-                        elif (
-                            catalogue
-                            and branch_search
-                            and not mentioned
-                            and branch_search
-                            not in {"cua", "cua minh", "minh", "duoc gan", "hien tai", "cua em"}
-                        ):
-                            reason = "clarify_branch"
                         else:
                             args["branch_id"] = context.branch_id
                     elif context.role != "ADMIN":
@@ -312,7 +470,7 @@ class Assistant:
                             if behavior == "clarify"
                             else json.dumps(dict(behavior="refuse", refuse_reason=reason))
                         )
-                        reply = render_reply(content, self.templates)
+                        reply = render_reply(content, reply_templates)
                         stop = True
                         break
                     call = ToolCallRequest(name=call.name, arguments=args)
@@ -335,7 +493,7 @@ class Assistant:
                 ):
                     guard_events.append(dict(guard="ungrounded_cinema", **evidence))
                     behavior = "clarify"
-                    reply = render_reply('{"behavior":"clarify","missing_slots":["branch"]}', self.templates)
+                    reply = render_reply('{"behavior":"clarify","missing_slots":["branch"]}', reply_templates)
                     stop = True
                     break
                 title = call.arguments.get("title")
@@ -346,11 +504,28 @@ class Assistant:
                 ):
                     guard_events.append(dict(guard_warning="ungrounded_title", **evidence))
                 executed.add(key)
-                result = self.executor.execute(call, context)
+                result = (
+                    ToolResult(name=call.name, ok=False, error="not_available")
+                    if not business and call.name not in schemas
+                    else self.executor.execute(call, context)
+                )
                 calls.append(call)
                 results.append(result)
                 step_calls.append(call)
                 step_results.append(result)
+                if (
+                    not business
+                    and result.ok
+                    and result.payload == {"data": []}
+                    and (
+                        call.name == "search_cinemas"
+                        or (call.name == "search_movies" and isinstance(call.arguments.get("title"), str))
+                    )
+                ):
+                    reply = self.empty_search_reply(call, context)
+                    guard_events.append(dict(guard="empty_search", **evidence))
+                    stop = True
+                    break
                 if business and result.error in {"unauthorized", "unauthorized_branch"}:
                     behavior = "refuse"
                     reply = render_reply(
@@ -364,17 +539,34 @@ class Assistant:
                     ChatMessage(role="tool", name=call.name, content=result.model_dump_json())
                     for call, result in zip(step_calls, step_results, strict=True)
                 )
-            if stop or any(not r.ok for r in results) or len(calls) >= self.settings.max_calls_total:
+            final_business_report = (
+                business
+                and bool(step_results)
+                and all(r.name in BUSINESS_REPORTS and r.ok for r in step_results)
+            )
+            if (
+                stop
+                or final_business_report
+                or any(not r.ok for r in results)
+                or len(calls) >= self.settings.max_calls_total
+            ):
                 break
         if not reply:
-            reply = describe_results(results, self.templates.tool_results, question, now, calls)
+            reply = describe_results(
+                results, self.templates.tool_results, question, now, calls, suppress_unavailable=not business
+            )
         reply = reply or self.templates.fallbacks["clarify_generic"]
         trace_id = uuid4().hex
         record = dict(
             trace_id=trace_id,
-            agent=context.agent,
+            agent=original_context.agent,
+            pipeline_agent=context.agent,
+            route=route,
+            intent=intent,
             role=context.role,
             branch_id=context.branch_id,
+            original_question=original,
+            question=question,
             messages=[wire(m) for m in messages],
             steps=events,
             guards=guard_events,

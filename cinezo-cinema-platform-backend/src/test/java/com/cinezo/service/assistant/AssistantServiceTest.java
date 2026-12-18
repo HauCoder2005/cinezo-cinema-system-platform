@@ -91,4 +91,14 @@ class AssistantServiceTest {
         assertEquals("trace", service.chat(USER, MESSAGES, "access").traceId());
         server.verify();
     }
+
+    @Test
+    void unsupportedRoleUsesGenericForbiddenMessage() {
+        AssistantProperties properties = new AssistantProperties();
+        AssistantService service = new AssistantService(RestClient.builder().build(), properties);
+        var ex = assertThrows(ResponseStatusException.class, () -> service.chat(
+                new AuthUserPrincipal("other@test", "OTHER", null), MESSAGES, "access"));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        assertEquals("Tài khoản này chưa được dùng trợ lý.", ex.getReason());
+    }
 }

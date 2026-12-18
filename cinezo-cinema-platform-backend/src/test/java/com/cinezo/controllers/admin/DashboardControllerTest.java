@@ -147,4 +147,71 @@ class DashboardControllerTest {
 
         verify(dashboardRepository).findReportMovieOptions(eq(1));
     }
+
+    private void role(String role, Integer cinemaId) {
+        User user = new User();
+        user.setEmail("manager1@cinezo.test");
+        user.setRoleName(role);
+        user.setCinemaId(cinemaId == null ? 0 : cinemaId);
+        user.setIsActive(1);
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(user);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"ADMIN,", "ADMIN,1", "MANAGER,", "MANAGER,1"})
+    void occupancyUsesTrustedScope(String role, Integer requested) throws Exception {
+        role(role, "MANAGER".equals(role) ? 1 : null);
+        Integer effective = "MANAGER".equals(role) ? Integer.valueOf(1) : requested;
+        when(dashboardRepository.findOccupancy(any(), any(), eq(effective))).thenReturn(List.of(
+                new DashboardRepository.OccupancyRow(10, "Phim A", 2, 100, 25)));
+        when(dashboardRepository.findCinemaName(1)).thenReturn("Cinezo Nguyễn Huệ");
+        var request = get("/api/admin/dashboard/reports/occupancy")
+                .param("startDate", "2026-12-01").param("endDate", "2026-12-15")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + MANAGER_TOKEN);
+        if (requested != null) request.param("cinemaId", requested.toString());
+        mvc.perform(request).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.cinemaName").value(effective == null ? "Toàn chuỗi" : "Cinezo Nguyễn Huệ"))
+                .andExpect(jsonPath("$.data.totalShowtimes").value(2))
+                .andExpect(jsonPath("$.data.totalCapacity").value(100))
+                .andExpect(jsonPath("$.data.soldSeats").value(25))
+                .andExpect(jsonPath("$.data.occupancyPercent").value(25))
+                .andExpect(jsonPath("$.data.topMovies[0].movieId").value(10));
+        verify(dashboardRepository).findOccupancy(java.time.LocalDate.of(2026, 12, 1),
+                java.time.LocalDate.of(2026, 12, 15), effective);
+    }
+
+    @Test
+    void occupancyRejectsOtherBranchAndStaff() throws Exception {
+        mvc.perform(get("/api/admin/dashboard/reports/occupancy").param("startDate", "2026-12-01")
+                .param("endDate", "2026-12-15").param("cinemaId", "2")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + MANAGER_TOKEN)).andExpect(status().isForbidden());
+        role("STAFF", 1);
+        mvc.perform(get("/api/admin/dashboard/reports/occupancy").param("startDate", "2026-12-01")
+                .param("endDate", "2026-12-15")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + MANAGER_TOKEN)).andExpect(status().isForbidden());
+        verifyNoInteractions(dashboardRepository);
+    }
+
+    @Test
+    void occupancyRejectsTooLongOrReversedDates() throws Exception {
+        for (String end : List.of("2027-03-03", "2026-11-30")) {
+            mvc.perform(get("/api/admin/dashboard/reports/occupancy").param("startDate", "2026-12-01")
+                    .param("endDate", end).header(HttpHeaders.AUTHORIZATION, "Bearer " + MANAGER_TOKEN))
+                    .andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(dashboardRepository);
+    }
+
+    @Test
+    void occupancyNoShowtimesIsZeroAnd92DaysAllowed() throws Exception {
+        when(dashboardRepository.findOccupancy(any(), any(), eq(1))).thenReturn(List.of());
+        when(dashboardRepository.findCinemaName(1)).thenReturn("Cinezo Nguyễn Huệ");
+        mvc.perform(get("/api/admin/dashboard/reports/occupancy").param("startDate", "2026-12-01")
+                .param("endDate", "2027-03-02").header(HttpHeaders.AUTHORIZATION, "Bearer " + MANAGER_TOKEN))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalShowtimes").value(0))
+                .andExpect(jsonPath("$.data.totalCapacity").value(0))
+                .andExpect(jsonPath("$.data.soldSeats").value(0))
+                .andExpect(jsonPath("$.data.occupancyPercent").value(0))
+                .andExpect(jsonPath("$.data.topMovies").isEmpty());
+    }
 }

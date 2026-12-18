@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -5,7 +6,9 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[3]
-DATA = ROOT.parent / "cinezo-cinema-platform-data"
+SNAPSHOT = os.environ.get("CINEZO_ASSISTANT_SERVING_SNAPSHOT")
+CONFIG = Path(SNAPSHOT) / "configs" if SNAPSHOT else ROOT / "configs"
+DATA = Path(SNAPSHOT) / "data" if SNAPSHOT else ROOT.parent / "cinezo-cinema-platform-data"
 RC9 = DATA / "datasets/training/2026-12-15-rc9-first-turn/customer"
 
 

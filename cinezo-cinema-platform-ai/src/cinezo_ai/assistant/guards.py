@@ -67,6 +67,7 @@ def business_branch_hints(
 ) -> tuple[set[int], str | None]:
     """Directory aliases identify intent; trusted context remains the authority."""
     from cinezo_ai.assistant.prompt import branch_catalogue
+    from cinezo_ai.assistant.routing import has_keywords
 
     catalogue = branch_catalogue() if catalogue is None else catalogue
     plain = " ".join(normalized_words(question))
@@ -84,7 +85,7 @@ def business_branch_hints(
         return mentioned | explicit, search
     if explicit:
         return explicit, None
-    if any(phrase in plain for phrase in ("toan chuoi", "toan he thong", "cac rap", "tat ca")):
+    if has_keywords(question, "chain_scope"):
         return set(), None
     match = re.search(
         r"\b(?:(?:rap|chi nhanh|cinezo)\s+|(?=quan\s+\d))(.+?)"
@@ -92,3 +93,16 @@ def business_branch_hints(
         plain,
     )
     return set(), match[1].strip() if match and match[1].strip() else None
+
+
+CUSTOMER_GUIDANCE = (
+    "Mình tra cứu được phim đang chiếu, rạp, suất chiếu, ghế trống, giá vé và vé bạn đã đặt. "
+    'Bạn thử hỏi kiểu: "Phim nào đang chiếu?", "Rạp Nguyễn Huệ tối nay chiếu gì?".'
+)
+
+
+def unsupported_customer_clarify(slots: frozenset[str], question: str) -> bool:
+    words = set(normalized_words(question))
+    return "confirmation" in slots or (
+        "booking_reference" in slots and not words & {"ve", "ma", "dat", "booking"}
+    )

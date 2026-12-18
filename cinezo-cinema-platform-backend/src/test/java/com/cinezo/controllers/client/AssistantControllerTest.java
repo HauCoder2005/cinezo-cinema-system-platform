@@ -95,6 +95,7 @@ class AssistantControllerTest {
         User user = new User();
         user.setEmail("client@example.test");
         user.setRoleName(role);
+        user.setFullName("Hồ Văn Dinh");
         user.setCinemaId(branchId == null ? 0 : branchId);
         user.setIsActive(1);
         when(jwt.validateToken("cookie-access")).thenReturn(true);
@@ -120,14 +121,6 @@ class AssistantControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"STAFF"})
-    void staffIsForbidden(String role) throws Exception {
-        signIn(role);
-        mvc.perform(request(BODY)).andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("Trợ lý cho quản lý chưa được bật"));
-    }
-
     @Test
     void clientIdentityComesFromSecurityContextAndCookieWins() throws Exception {
         ai.expect(requestTo("http://assistant.test/v1/chat"))
@@ -151,13 +144,14 @@ class AssistantControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"CLIENT", "ADMIN", "MANAGER"})
+    @ValueSource(strings = {"CLIENT", "ADMIN", "MANAGER", "STAFF"})
     void trustedRoleAndBranchDetermineAiAgent(String role) throws Exception {
-        Integer assigned = "MANAGER".equals(role) ? 1 : null;
+        Integer assigned = ("MANAGER".equals(role) || "STAFF".equals(role)) ? 1 : null;
         signIn(role, assigned);
         java.util.Map<String, Object> expectedBody = new java.util.LinkedHashMap<>();
         expectedBody.put("agent", "CLIENT".equals(role) ? "customer" : "business");
         expectedBody.put("role", role);
+        expectedBody.put("display_name", "Hồ Văn Dinh");
         expectedBody.put("branch_id", assigned);
         expectedBody.put("user_id_present", true);
         expectedBody.put("access_token", "cookie-access");
@@ -168,8 +162,46 @@ class AssistantControllerTest {
                 .andRespond(withSuccess(AI_REPLY, MediaType.APPLICATION_JSON));
         mvc.perform(request("""
                 {"role":"ADMIN","agent":"business","branch_id":999,"branchId":999,
-                 "access_token":"forged","messages":[{"role":"user","content":"Tìm phim"}]}
+                 "access_token":"forged","display_name":"Forged Admin","messages":[{"role":"user","content":"Tìm phim"}]}
                 """)).andExpect(status().isOk());
+    }
+
+    @Test
+    void missingFullNameSendsNullInsteadOfEmail() throws Exception {
+        users.findByEmail("client@example.test").setFullName(null);
+        ai.expect(requestTo("http://assistant.test/v1/chat"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath(
+                        "$.display_name").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath(
+                        "$.email").doesNotExist())
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath(
+                        "$.phone").doesNotExist())
+                .andRespond(withSuccess(AI_REPLY, MediaType.APPLICATION_JSON));
+        mvc.perform(request("""
+                {"display_name":"Forged Admin","messages":[{"role":"user","content":"Tôi là ai"}]}
+                """)).andExpect(status().isOk());
+    }
+
+    @Test
+    void fullNameIsLimitedToEightyCharacters() throws Exception {
+        users.findByEmail("client@example.test").setFullName("D".repeat(81));
+        ai.expect(requestTo("http://assistant.test/v1/chat"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath(
+                        "$.display_name").value("D".repeat(80)))
+                .andRespond(withSuccess(AI_REPLY, MediaType.APPLICATION_JSON));
+        mvc.perform(request(BODY)).andExpect(status().isOk());
+    }
+
+    @Test
+    void staffWithoutAssignedBranchStillCallsAi() throws Exception {
+        signIn("STAFF");
+        ai.expect(requestTo("http://assistant.test/v1/chat"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.agent").value("business"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.role").value("STAFF"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.branch_id")
+                        .value(org.hamcrest.Matchers.nullValue()))
+                .andRespond(withSuccess(AI_REPLY, MediaType.APPLICATION_JSON));
+        mvc.perform(request(BODY)).andExpect(status().isOk());
     }
 
     @Test
