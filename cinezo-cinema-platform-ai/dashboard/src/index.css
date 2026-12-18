@@ -2,7 +2,7 @@
 
 /* Màu nền và chữ theo chế độ sáng/tối của hệ thống; màu thực thể (LoRA, model gốc, release trước) giữ cố định. */
 :root {
-  --bg: #f5f7fb;
+  --bg: #f4f6fa;
   --panel: #ffffff;
   --soft: #eef2f7;
   --ink: #111827;
@@ -19,28 +19,6 @@
   --ok-ink: #166534;
   --metric-args: #475569;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f141d;
-    --panel: #161e2b;
-    --soft: #1f2a3b;
-    --ink: #ecf1f8;
-    --muted: #97a6bc;
-    --line: #2a364a;
-    --warn-bg: #2b2111;
-    --warn-border: #78531b;
-    --warn-ink: #fbbf24;
-    --danger-bg: #2c151b;
-    --danger-border: #7f293c;
-    --danger-ink: #fda4af;
-    --ok-bg: #11291e;
-    --ok-border: #256445;
-    --ok-ink: #6ee7b7;
-    --metric-args: #cbd5e1;
-    color-scheme: dark;
-  }
 }
 
 @theme inline {

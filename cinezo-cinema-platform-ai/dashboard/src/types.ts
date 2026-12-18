@@ -1,6 +1,13 @@
 /** Kiểu dữ liệu của dashboard.json (xem dashboard_data() trong cinezo_ai/report_html.py). */
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 3;
+
+export interface GpuLive {
+  utilization_percent: number;
+  memory_used_mib: number;
+  memory_total_mib: number;
+  temperature_c: number;
+}
 
 export interface LossRow {
   epoch: number;
@@ -90,12 +97,14 @@ export interface Run {
   smoke: TrainReport | null;
   progress: TrainProgress | null;
   evaluation: Evaluation | null;
+  benchmark?: Evaluation | null;
 }
 
 export interface DashboardData {
   schema_version: number;
   generated_at: string;
   metric_help: Record<string, string>;
+  gpu_live: GpuLive | null;
   /** Mới nhất trước. */
   runs: Run[];
 }

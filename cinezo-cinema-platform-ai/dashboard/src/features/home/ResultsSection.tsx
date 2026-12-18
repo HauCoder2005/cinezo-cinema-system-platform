@@ -14,6 +14,7 @@ interface ResultsSectionProps {
   /** Lần chạy trước có eval, dùng cho cột "So với release trước". */
   previous: Run | null;
   metricHelp: Record<string, string>;
+  datasetLabel?: "test" | "benchmark";
 }
 
 function PreviousDelta({ current, before }: { current: number | null; before: number | null }) {
@@ -168,14 +169,14 @@ function AgentTable({
   );
 }
 
-export function ResultsSection({ run, previous, metricHelp }: ResultsSectionProps) {
+export function ResultsSection({ run, previous, metricHelp, datasetLabel = "test" }: ResultsSectionProps) {
   if (!run.evaluation) return null;
   const runLabel = run.release ?? shortDate(run.date);
   const previousLabel = previous ? (previous.release ?? shortDate(previous.date)) : "";
 
   return (
     <Section
-      title={`Kết quả trên tập test (${runLabel})`}
+      title={`Kết quả trên tập ${datasetLabel} (${runLabel})`}
       aside={
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs">
           <span className="inline-flex items-center gap-1.5 text-ink">
