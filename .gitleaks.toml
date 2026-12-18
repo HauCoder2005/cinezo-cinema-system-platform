@@ -1,0 +1,11 @@
+title = "Cinezo gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "AI release manifests only list SHA-256 checksums of source files and model artifacts"
+paths = [
+  '''^cinezo-cinema-platform-ai/deploy/\d{4}-\d{2}-\d{2}-release-[a-z0-9-]+\.json$''',
+  '''^cinezo-cinema-platform-ai/docs/\d{4}-\d{2}-\d{2}-release-[a-z0-9-]+\.md$''',
+]
