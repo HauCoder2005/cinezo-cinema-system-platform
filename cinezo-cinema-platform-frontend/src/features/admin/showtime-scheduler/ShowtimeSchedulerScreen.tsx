@@ -1,6 +1,6 @@
 "use client";
 
-import React, { startTransition, useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { DragStartEvent, DragEndEvent } from "@dnd-kit/core";
 import Box from "@mui/material/Box";
@@ -22,7 +22,6 @@ import {
   computeDropMove,
   isPastOrNowISO,
   toStartAtISO,
-  todayYMD,
 } from "./helpers/SchedulerLogic";
 
 import { ShowtimeSchedulerAdmin } from "@/types/data/showtime-scheduler";
@@ -175,11 +174,6 @@ export default function ShowtimeSchedulerScreen() {
     return room?.type ?? null;
   }, [detailData, roomById]);
 
-  useEffect(() => {
-    if (!detailData) return;
-    initEditFromDetail(detailData);
-  }, [detailData]);
-
   const previewTitle = detailEdit
     ? detailMovies.find((m) => Number(m.id) === Number(editForm.movieId))?.title || detailData?.movieTitle || ""
     : detailData?.movieTitle || "";
@@ -248,6 +242,15 @@ export default function ShowtimeSchedulerScreen() {
   };
 
   const openDetailModal = (id: number, autoEdit = false) => {
+    const ev = eventById.get(id);
+    if (ev) {
+      setEditForm({
+        roomId: Number(ev.resource || 0),
+        movieId: Number(ev.movieId || 0),
+        startAt: String(ev.start || ""),
+        basePrice: Number(ev.basePrice || 0),
+      });
+    }
     setDetailId(id);
     setDetailErr(null);
     setDetailMovieKeyword("");
@@ -263,6 +266,7 @@ export default function ShowtimeSchedulerScreen() {
 
   const startEditNow = () => {
     if (!detailData) return;
+    initEditFromDetail(detailData);
     setDetailEdit(true);
   };
 

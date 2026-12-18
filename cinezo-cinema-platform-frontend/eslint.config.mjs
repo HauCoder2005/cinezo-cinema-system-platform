@@ -20,11 +20,21 @@ const eslintConfig = defineConfig([
         "argsIgnorePattern": "^_",
         "varsIgnorePattern": "^_" 
       }],
-      // React specific rules
-      "react/jsx-no-undef": "error", // Báo lỗi khi sử dụng component chưa import
-      "react/react-in-jsx-scope": "off", // Không cần import React trong Next.js
     }
-  }
+  },
+  {
+    files: ["**/*.{js,jsx,ts,tsx}"],
+    rules: {
+      "react/jsx-no-undef": "error",
+      "react/react-in-jsx-scope": "off",
+    },
+  },
+  {
+    files: ["**/*.cjs"],
+    languageOptions: {
+      globals: { __dirname: "readonly", setImmediate: "readonly" },
+    },
+  },
 ]);
 
 export default eslintConfig;

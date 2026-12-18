@@ -47,12 +47,11 @@ export default function AddMovieModal({
 
   const { mutate: createMovie, isPending } = useCreateMovieMutation();
 
-  useEffect(() => {
-    if (!open) {
-      setPreviews({ poster: null, banner: null });
-      methods.reset();
-    }
-  }, [open, methods]);
+  const handleClose = () => {
+    setPreviews({ poster: null, banner: null });
+    methods.reset();
+    onClose();
+  };
 
   useEffect(() => {
     return () => {
@@ -83,9 +82,8 @@ export default function AddMovieModal({
 
     createMovie(formData, {
       onSuccess: () => {
-        onClose();
+        handleClose();
         notify.success("Thêm bộ phim mới thành công");
-        methods.reset();
         refetchMovies();
       },
       onError: (error: any) => {
@@ -145,7 +143,7 @@ export default function AddMovieModal({
 
   const actions = (
     <>
-      <AppButton variantType="ghost" onClick={onClose} disabled={isPending}>
+      <AppButton variantType="ghost" onClick={handleClose} disabled={isPending}>
         Hủy
       </AppButton>
       <AppButton
@@ -162,7 +160,7 @@ export default function AddMovieModal({
   return (
     <AppDialog
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title="THÊM BỘ PHIM MỚI"
       subtitle="Nhập đầy đủ thông tin bộ phim, phân loại, thời gian khởi chiếu và tải lên hình ảnh poster/banner"
       actions={actions}

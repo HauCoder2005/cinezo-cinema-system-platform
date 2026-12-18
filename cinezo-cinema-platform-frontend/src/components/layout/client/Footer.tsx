@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { PageContainer } from "@/components/ui/SectionWindow";
 import CinezoLogo from "@/components/common/CinezoLogo";
-import { IconChevronRight } from "@/components/icons/CinezoIcons";
+import { IconChevronRight, IconChevronUp } from "@/components/icons/CinezoIcons";
 
 export default function Footer() {
   const scrollToTop = () => {
@@ -165,15 +165,7 @@ export default function Footer() {
             title="Lên đầu trang"
             className="inline-flex h-10 w-10 items-center justify-center rounded-[6px] border-2 border-[var(--cz-pink)] bg-white/10 text-white transition-colors hover:bg-[var(--cz-pink)] hover:text-slate-950"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M6.5 14.5L12 9l5.5 5.5"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <IconChevronUp size={18} />
           </button>
         </div>
       </PageContainer>

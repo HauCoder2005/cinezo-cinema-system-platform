@@ -137,7 +137,7 @@ export default function ForgotPasswordPage() {
                     type="button"
                     onClick={handleSendOtp}
                     disabled={sendOtpMutation.isPending || countdown > 0}
-                    className="h-12 shrink-0 rounded-[6px] bg-[var(--cz-brand-blue)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-12 shrink-0 rounded-[6px] bg-[var(--cz-brand-blue-fill)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-fill-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {sendOtpMutation.isPending
                       ? "Đang gửi..."

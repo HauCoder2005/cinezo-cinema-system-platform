@@ -2,15 +2,17 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Dialog,
   Box,
   Typography,
-  Button,
-  TextField,
-  MenuItem,
   Switch,
   FormControlLabel,
 } from "@mui/material";
+import AppDialog from "@/components/common/AppDialog";
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppSelect from "@/components/common/AppSelect";
+import AppLoader from "@/components/common/AppLoader";
+import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import SeatLayoutBuilder from "./SeatLayoutBuilder";
 import { useUpdateSeatLayoutMutation, useUpdateRoomMutation } from "../room";
 import { Room } from "../room";
@@ -264,90 +266,111 @@ export default function RoomDetailModal({
     parsedLayout = [];
   }
 
+  const seatPriceLabels: Record<SeatType, string> = {
+    STANDARD: "Ghế thường",
+    VIP: "Ghế VIP",
+    COUPLE: "Ghế đôi",
+  };
+
+  const actions = (
+    <>
+      <AppButton
+        variantType="ghost"
+        onClick={onClose}
+        disabled={updateRoomMutation.isPending || updateSeatMutation.isPending}
+      >
+        Đóng
+      </AppButton>
+      <AppButton
+        variantType="outline"
+        onClick={handleSaveRoomInfo}
+        loading={updateRoomMutation.isPending}
+        disabled={isInitializing}
+      >
+        Lưu thông tin phòng
+      </AppButton>
+      <AppButton
+        variantType="primary"
+        onClick={handleSaveLayout}
+        loading={updateSeatMutation.isPending}
+        disabled={isInitializing}
+      >
+        Lưu sơ đồ ghế
+      </AppButton>
+    </>
+  );
+
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xl" fullWidth>
-      <Box display="flex" height="80vh">
-        {/* LEFT */}
-        <Box width={260} p={2} borderRight="1px solid #ddd">
-          <Typography variant="h6">Room Settings</Typography>
+    <AppDialog
+      open={open}
+      onClose={
+        updateRoomMutation.isPending || updateSeatMutation.isPending
+          ? undefined
+          : onClose
+      }
+      title={name ? `Chỉnh sửa phòng: ${name}` : "Chỉnh sửa phòng chiếu & sơ đồ ghế"}
+      subtitle="Cấu hình thông tin phòng chiếu, thiết kế hàng ghế và giá cơ bản theo loại ghế."
+      actions={actions}
+      maxWidth={false}
+      PaperProps={{
+        sx: {
+          width: "min(96vw, 1460px)",
+          maxWidth: "none",
+        },
+      }}
+    >
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", lg: "280px minmax(0, 1fr) 260px" },
+          gap: 2.5,
+          alignItems: "start",
+        }}
+      >
+        {/* LEFT: ROOM SETTINGS */}
+        <AdminSection>
+          <AdminSectionBlock sx={{ py: 1.5 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+              Thông tin phòng
+            </Typography>
+          </AdminSectionBlock>
+          <AdminSectionBlock noBorder>
+            <Box display="flex" flexDirection="column" gap={2}>
+              <AppInput
+                size="small"
+                label="Tên phòng"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                InputLabelProps={{ shrink: true }}
+              />
 
-          <Box mt={3} display="flex" flexDirection="column" gap={2}>
-            <TextField
-              label="Tên phòng"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              size="small"
-              fullWidth
-            />
+              <AppSelect
+                size="small"
+                label="Loại phòng"
+                value={type}
+                onChange={(e) => setType(String(e.target.value))}
+                options={roomTypes.map((t) => ({ value: t, label: t }))}
+              />
 
-            <TextField
-              select
-              label="Loại phòng"
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              size="small"
-              fullWidth
-            >
-              {roomTypes.map((t) => (
-                <MenuItem key={t} value={t}>
-                  {t}
-                </MenuItem>
-              ))}
-            </TextField>
-
-            {/* ✅ STATUS TOGGLE */}
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={status === 1}
-                  onChange={(e) => setStatus(e.target.checked ? 1 : 0)}
-                />
-              }
-              label={status === 1 ? "ACTIVE" : "INACTIVE"}
-            />
-
-            <Button
-              variant="outlined"
-              onClick={handleSaveRoomInfo}
-              disabled={isInitializing || updateRoomMutation.isPending}
-            >
-              Save Room Info
-            </Button>
-          </Box>
-
-          <Box mt={5}>
-            <Button
-              variant="contained"
-              fullWidth
-              onClick={handleSaveLayout}
-              disabled={isInitializing || updateSeatMutation.isPending}
-              sx={{
-                backgroundColor: "#ec131e",
-                "&:hover": { backgroundColor: "#c81018" },
-              }}
-            >
-              {isInitializing ? "Loading..." : "Save Layout"}
-            </Button>
-          </Box>
-        </Box>
-
-        {/* CENTER */}
-        <Box flex={1} p={2}>
-          {isInitializing ? (
-            <Box
-              display="flex"
-              height="100%"
-              minHeight={320}
-              alignItems="center"
-              justifyContent="center"
-              flexDirection="column"
-              gap={1}
-            >
-              <Typography variant="h6">Đang tải sơ đồ ghế...</Typography>
-              <Typography color="text.secondary">
-                Hệ thống đang đồng bộ dữ liệu phòng và danh sách ghế.
-              </Typography>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={status === 1}
+                    onChange={(e) => setStatus(e.target.checked ? 1 : 0)}
+                  />
+                }
+                label={status === 1 ? "Đang hoạt động" : "Tạm ngưng"}
+              />
             </Box>
+          </AdminSectionBlock>
+        </AdminSection>
+
+        {/* CENTER: SEAT LAYOUT BUILDER */}
+        <Box sx={{ minWidth: 0, maxHeight: { lg: "66vh" }, overflowY: "auto", pr: { lg: 0.5 } }}>
+          {isInitializing ? (
+            <AdminSection sx={{ p: 4 }}>
+              <AppLoader message="Đang đồng bộ dữ liệu phòng và danh sách ghế..." />
+            </AdminSection>
           ) : (
             <SeatLayoutBuilder
               key={`${roomId}-${initialSeatLayout}`}
@@ -357,38 +380,62 @@ export default function RoomDetailModal({
           )}
         </Box>
 
-        {/* RIGHT */}
-        <Box width={260} p={2} borderLeft="1px solid #ddd">
-          <Typography variant="h6">Seat Prices</Typography>
+        {/* RIGHT: SEAT PRICES & SUMMARY */}
+        <AdminSection>
+          <AdminSectionBlock sx={{ py: 1.5 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+              Giá vé theo loại ghế
+            </Typography>
+          </AdminSectionBlock>
+          <AdminSectionBlock noBorder>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              {(["STANDARD", "VIP", "COUPLE"] as SeatType[]).map((seatType) => (
+                <AppInput
+                  key={seatType}
+                  size="small"
+                  type="number"
+                  label={seatPriceLabels[seatType]}
+                  value={seatPrices[seatType]}
+                  onChange={(e) =>
+                    setSeatPrices({
+                      ...seatPrices,
+                      [seatType]: Number(e.target.value),
+                    })
+                  }
+                  endAdornment={
+                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+                      VNĐ
+                    </Typography>
+                  }
+                  InputLabelProps={{ shrink: true }}
+                />
+              ))}
 
-          {(["STANDARD", "VIP", "COUPLE"] as SeatType[]).map((type) => (
-            <Box
-              key={type}
-              display="flex"
-              justifyContent="space-between"
-              mb={1}
-            >
-              <Typography>{type}</Typography>
-              <input
-                type="number"
-                value={seatPrices[type]}
-                onChange={(e) =>
-                  setSeatPrices({
-                    ...seatPrices,
-                    [type]: Number(e.target.value),
-                  })
-                }
-                className="border px-2 rounded w-20"
-              />
+              <Box
+                sx={{
+                  mt: 0.5,
+                  p: 1.75,
+                  borderRadius: "6px",
+                  border: "1px solid",
+                  borderColor: "divider",
+                  bgcolor: "background.default",
+                }}
+              >
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+                  Tổng số ghế
+                </Typography>
+                <Typography
+                  variant="h4"
+                  className="tabular-nums"
+                  sx={{ fontWeight: 800, color: "primary.main", mt: 0.25 }}
+                >
+                  {totalSeats}
+                </Typography>
+              </Box>
             </Box>
-          ))}
-
-          <Box mt={4}>
-            <Typography>Total Seats</Typography>
-            <Typography variant="h4">{totalSeats}</Typography>
-          </Box>
-        </Box>
+          </AdminSectionBlock>
+        </AdminSection>
       </Box>
-    </Dialog>
+    </AppDialog>
   );
 }

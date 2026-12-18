@@ -98,7 +98,7 @@ export default function PostEditor({ setValue }: { setValue: any }) {
     };
     return (
         <>
-            <div className="max-w-4xl mx-auto bg-white rounded-lg h-[50vh] p-5">
+            <div className="max-w-4xl mx-auto bg-[var(--cz-elevated)] border border-[var(--cz-border)] text-[var(--cz-text)] rounded-lg h-[50vh] p-5">
                 <LexicalComposer initialConfig={initialConfig}>
                     <Toolbars></Toolbars>
                     <RichTextPlugin

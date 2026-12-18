@@ -23,6 +23,7 @@ import {
   CinemaAuditoriumMap,
   isSeatAvailable,
 } from "@/components/common/CinemaSeatButton";
+import { IconError, IconReset } from "@/components/icons/CinezoIcons";
 import StepIndicator from "./StepIndicator";
 
 export default function SeatSelection() {
@@ -39,7 +40,12 @@ export default function SeatSelection() {
   const { showtimeId } = useParams();
   const showtimeIdNum = showtimeId != null ? Number(showtimeId) : NaN;
   const isValidShowtimeId = !isNaN(showtimeIdNum) && showtimeIdNum > 0;
-  const { data: dataSeatMap } = useQuery({
+  const {
+    data: dataSeatMap,
+    isLoading: isLoadingSeatMap,
+    isError: isSeatMapError,
+    refetch: refetchSeatMap,
+  } = useQuery({
     ...Seat.getSeatMap(showtimeIdNum),
     enabled: isValidShowtimeId,
     refetchOnMount: "always",
@@ -58,12 +64,17 @@ export default function SeatSelection() {
     return set;
   }, [dataSeatMap]);
 
+  const effectiveSelectedSeats = useMemo(() => {
+    if (!dataSeatMap?.seatMap) return selectedSeats;
+    return selectedSeats.filter((code) => availableSeatCodes.has(code));
+  }, [availableSeatCodes, dataSeatMap, selectedSeats]);
+
   const toggleSeat = (seatId: string) => {
     if (!dataSeatMap?.seatMap) return;
     if (!availableSeatCodes.has(seatId)) return;
-    const next = selectedSeats.includes(seatId)
-      ? selectedSeats.filter((s) => s !== seatId)
-      : [...selectedSeats, seatId];
+    const next = effectiveSelectedSeats.includes(seatId)
+      ? effectiveSelectedSeats.filter((s) => s !== seatId)
+      : [...effectiveSelectedSeats, seatId];
     const validation = validateSeatRules(dataSeatMap.seatMap, next);
     if (!validation.valid) {
       n.error(validation.message);
@@ -84,21 +95,19 @@ export default function SeatSelection() {
     });
     dispatch(setSeatPriceMap(map));
 
-    // Tự động loại bỏ ghế đã bán/đang giữ khỏi danh sách đang chọn
-    setSelectedSeats((prev) => {
-      const valid = prev.filter((code) => availableSeatCodes.has(code));
-      if (valid.length !== prev.length) {
-        dispatch(setSeats(valid));
-        return valid;
-      }
-      return prev;
-    });
-  }, [availableSeatCodes, dataSeatMap, dispatch]);
+    // Đồng bộ Redux nếu có ghế không còn trống sau khi refresh sơ đồ ghế
+    if (
+      seatsFromStore.length !== effectiveSelectedSeats.length ||
+      seatsFromStore.some((code, idx) => code !== effectiveSelectedSeats[idx])
+    ) {
+      dispatch(setSeats(effectiveSelectedSeats));
+    }
+  }, [dataSeatMap, dispatch, effectiveSelectedSeats, seatsFromStore]);
 
   const handleContinue = () => {
     if (!dataSeatMap?.seatMap) return;
 
-    const validSelectedSeats = selectedSeats.filter((code) =>
+    const validSelectedSeats = effectiveSelectedSeats.filter((code) =>
       availableSeatCodes.has(code),
     );
     if (validSelectedSeats.length !== selectedSeats.length) {
@@ -212,19 +221,51 @@ export default function SeatSelection() {
   return (
     <main className="min-h-screen bg-[var(--cz-canvas)] text-[var(--cz-text)] pb-10">
       <StepIndicator currentStep={1} />
-      <div className="mx-auto w-full max-w-[1220px] px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+      <div className="mx-auto w-full max-w-[1220px] px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
         {/* CỘT TRÁI: SƠ ĐỒ GHẾ */}
-        <div className="lg:col-span-8 bg-[var(--cz-window)] rounded-[var(--cz-radius-window)] shadow-[var(--cz-shadow-window)] border border-[var(--cz-border)] p-5 md:p-8">
-          {dataSeatMap?.seatMap?.length ? (
+        <div className="lg:col-span-8 bg-[var(--cz-window)] rounded-[var(--cz-radius-window)] shadow-[var(--cz-shadow-window)] border border-[var(--cz-border)] p-4 sm:p-6 lg:p-7">
+          {isLoadingSeatMap ? (
+            <div className="flex flex-col items-center gap-4 py-8">
+              <div className="h-6 w-3/4 max-w-[460px] animate-pulse rounded-full bg-[var(--cz-subtle)]" />
+              <div className="mt-4 w-full max-w-[540px] space-y-2.5">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-9 w-full animate-pulse rounded-[6px] bg-[var(--cz-subtle)]"
+                  />
+                ))}
+              </div>
+            </div>
+          ) : isSeatMapError ? (
+            <div className="flex flex-col items-center justify-center py-14 text-center">
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--cz-danger-soft)] text-[var(--cz-danger)]">
+                <IconError size={26} />
+              </span>
+              <p className="mt-3 text-base font-bold text-[var(--cz-text)]">
+                Không thể tải sơ đồ ghế
+              </p>
+              <p className="mt-1 text-sm text-[var(--cz-text-muted)]">
+                Vui lòng kiểm tra kết nối và thử tải lại sơ đồ phòng chiếu.
+              </p>
+              <button
+                type="button"
+                onClick={() => refetchSeatMap()}
+                className="mt-4 inline-flex items-center gap-2 rounded-[var(--cz-radius-control)] bg-[var(--cz-accent)] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-accent-hover)]"
+              >
+                <IconReset size={15} />
+                Thử lại
+              </button>
+            </div>
+          ) : dataSeatMap?.seatMap?.length ? (
             <CinemaAuditoriumMap
               rows={dataSeatMap.seatMap}
-              selectedSeats={selectedSeats}
+              selectedSeats={effectiveSelectedSeats}
               onToggleSeat={toggleSeat}
               seatSize="md"
             />
           ) : (
             <div className="py-16 text-center text-sm text-[var(--cz-text-muted)]">
-              Đang tải sơ đồ ghế...
+              Suất chiếu này chưa có cấu hình sơ đồ ghế.
             </div>
           )}
         </div>
@@ -236,7 +277,7 @@ export default function SeatSelection() {
           actionButton={{
             label: isHolding ? "ĐANG GIỮ GHẾ..." : "TIẾP TỤC THANH TOÁN",
             onClick: handleContinue,
-            disabled: selectedSeats.length === 0 || isHolding,
+            disabled: effectiveSelectedSeats.length === 0 || isHolding,
           }}
         />
       </div>

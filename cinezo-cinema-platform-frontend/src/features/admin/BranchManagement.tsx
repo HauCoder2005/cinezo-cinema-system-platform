@@ -10,11 +10,9 @@ import {
   Button,
   TextField,
   Chip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
 } from "@mui/material";
+import AppDialog from "@/components/common/AppDialog";
+import AppButton from "@/components/common/AppButton";
 
 export default function BranchManagement() {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -66,7 +64,7 @@ export default function BranchManagement() {
   return (
     <Box>
       <div className="flex items-center justify-between mb-6">
-        <Typography variant="h4" className="font-bold text-gray-900">
+        <Typography variant="h4" sx={{ fontWeight: 700, color: "text.primary" }}>
           Quản lý chi nhánh
         </Typography>
         <Button
@@ -92,7 +90,7 @@ export default function BranchManagement() {
                     <Typography variant="h6" className="font-bold mb-2">
                       {branch.name}
                     </Typography>
-                    <div className="space-y-2 text-sm text-gray-600">
+                    <div className="space-y-2 text-sm text-[var(--cz-text-muted)]">
                       <div className="flex items-center gap-2">
                         <MapPin size={15} className="text-gray-400" />
                         <span>{branch.address}</span>
@@ -146,53 +144,62 @@ export default function BranchManagement() {
       </div>
 
       {/* Add/Edit Dialog */}
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>
-          {editingBranch ? "Chỉnh sửa chi nhánh" : "Thêm chi nhánh mới"}
-        </DialogTitle>
-        <DialogContent>
-          <div className="mt-2 grid gap-4">
-            <div>
-              <TextField
-                fullWidth
-                label="Tên chi nhánh"
-                defaultValue={editingBranch?.name || ""}
-                required
-              />
-            </div>
-            <div>
-              <TextField
-                fullWidth
-                label="Địa chỉ"
-                multiline
-                rows={3}
-                defaultValue={editingBranch?.address || ""}
-                required
-              />
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <TextField
-                fullWidth
-                label="Số điện thoại"
-                defaultValue={editingBranch?.phone || ""}
-                required
-              />
-              <TextField
-                fullWidth
-                label="Quản lý"
-                defaultValue={editingBranch?.manager || ""}
-                required
-              />
-            </div>
+      <AppDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={editingBranch ? "Chỉnh sửa chi nhánh" : "Thêm chi nhánh mới"}
+        subtitle="Nhập thông tin chi nhánh và quản lý phụ trách."
+        maxWidth="md"
+        actions={
+          <>
+            <AppButton variantType="ghost" onClick={() => setDialogOpen(false)}>
+              Hủy
+            </AppButton>
+            <AppButton variantType="primary" onClick={() => setDialogOpen(false)}>
+              {editingBranch ? "Lưu thay đổi" : "Thêm mới"}
+            </AppButton>
+          </>
+        }
+      >
+        <div className="grid gap-4 pt-1">
+          <div>
+            <TextField
+              fullWidth
+              size="small"
+              label="Tên chi nhánh"
+              defaultValue={editingBranch?.name || ""}
+              required
+            />
           </div>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>Hủy</Button>
-          <Button variant="contained" className="bg-teal-500 hover:bg-teal-600">
-            {editingBranch ? "Cập nhật" : "Thêm mới"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+          <div>
+            <TextField
+              fullWidth
+              size="small"
+              label="Địa chỉ"
+              multiline
+              rows={3}
+              defaultValue={editingBranch?.address || ""}
+              required
+            />
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <TextField
+              fullWidth
+              size="small"
+              label="Số điện thoại"
+              defaultValue={editingBranch?.phone || ""}
+              required
+            />
+            <TextField
+              fullWidth
+              size="small"
+              label="Quản lý"
+              defaultValue={editingBranch?.manager || ""}
+              required
+            />
+          </div>
+        </div>
+      </AppDialog>
     </Box>
   );
 }

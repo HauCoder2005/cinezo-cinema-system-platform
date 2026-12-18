@@ -39,7 +39,7 @@ export function SectionWindowHeader({
     >
       <div className="flex min-w-0 items-center gap-3">
         {icon && (
-          <span className="flex shrink-0 items-center justify-center">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] text-[var(--cz-accent)]">
             {icon}
           </span>
         )}

@@ -119,7 +119,7 @@ function MovieCatalogSectionInner({
               onClick={() => onGenreChange("")}
               className={`rounded-[6px] border px-3.5 py-2 text-xs font-bold transition-colors sm:text-sm ${
                 selectedGenre === ""
-                  ? "border-[var(--cz-brand-blue)] bg-[var(--cz-brand-blue)] text-white"
+                  ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
                   : "border-[var(--cz-border-strong)] bg-[var(--cz-window)] text-[var(--cz-text-muted)] hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-text)]"
               }`}
             >
@@ -134,7 +134,7 @@ function MovieCatalogSectionInner({
                   onClick={() => onGenreChange(active ? "" : genre.value)}
                   className={`rounded-[6px] border px-3.5 py-2 text-xs font-bold transition-colors sm:text-sm ${
                     active
-                      ? "border-[var(--cz-brand-blue)] bg-[var(--cz-brand-blue)] text-white"
+                      ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
                       : "border-[var(--cz-border-strong)] bg-[var(--cz-window)] text-[var(--cz-text-muted)] hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-text)]"
                   }`}
                 >
@@ -212,7 +212,7 @@ function MovieCatalogSectionInner({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="mt-5 inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--cz-brand-blue)] px-5 py-2 text-sm font-bold text-[var(--cz-brand-blue)] transition-colors hover:bg-[var(--cz-brand-blue)] hover:text-white"
+                className="mt-5 inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--cz-brand-blue)] px-5 py-2 text-sm font-bold text-[var(--cz-brand-blue)] transition-colors hover:bg-[var(--cz-brand-blue-fill)] hover:border-[var(--cz-brand-blue-fill)] hover:text-white"
               >
                 Xóa bộ lọc
               </button>
@@ -240,7 +240,7 @@ function MovieCatalogSectionInner({
             <div className="mt-12 flex justify-center">
               <Link
                 href="/movies"
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-[6px] border-2 border-[var(--cz-brand-blue)] px-8 py-3 text-sm font-bold uppercase tracking-wide text-[var(--cz-brand-blue)] transition-colors hover:bg-[var(--cz-brand-blue)] hover:text-white sm:text-[15px]"
+                className="inline-flex min-h-[46px] items-center gap-2 rounded-[6px] border-2 border-[var(--cz-brand-blue)] px-8 py-3 text-sm font-bold uppercase tracking-wide text-[var(--cz-brand-blue)] transition-colors hover:bg-[var(--cz-brand-blue-fill)] hover:border-[var(--cz-brand-blue-fill)] hover:text-white sm:text-[15px]"
               >
                 Xem toàn bộ danh sách phim
                 <IconChevronRight size={17} />

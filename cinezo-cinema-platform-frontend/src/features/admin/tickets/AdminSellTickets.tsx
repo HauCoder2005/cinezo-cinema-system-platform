@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
@@ -49,7 +49,7 @@ export default function AdminSellTickets() {
   const [selectedCinemaId, setSelectedCinemaId] = useState<number | null>(null);
   const [selectedContext, setSelectedContext] =
     useState<SelectedShowtimeContext | null>(null);
-  const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [rawSelectedSeats, setSelectedSeats] = useState<string[]>([]);
   const [selectedComboQtys, setSelectedComboQtys] = useState<
     Record<number, number>
   >({});
@@ -81,11 +81,12 @@ export default function AdminSellTickets() {
     return selectedCinemaId ?? cinemas[0]?.id ?? null;
   }, [cinemas, isAdmin, selectedCinemaId, user?.cinemaId]);
 
+  const userCinemaName = user?.cinemaName;
   const lockedCinemaName = useMemo(() => {
-    if (user?.cinemaName) return user.cinemaName;
+    if (userCinemaName) return userCinemaName;
     if (effectiveCinemaId == null) return undefined;
     return cinemas.find((c) => c.id === effectiveCinemaId)?.name;
-  }, [cinemas, effectiveCinemaId, user?.cinemaName]);
+  }, [cinemas, effectiveCinemaId, userCinemaName]);
 
   // Load ALL movies & showtimes playing at the cinema on the selected date (defaults to TODAY)
   const { data: movieGroups = [], isLoading: isLoadingShowtimes } = useQuery({
@@ -178,22 +179,21 @@ export default function AdminSellTickets() {
   }, [dataSeatMap]);
 
   // Tự động loại bỏ ghế nếu sơ đồ ghế cập nhật trạng thái đã bán / đang giữ
-  useEffect(() => {
-    if (!dataSeatMap?.seatMap) return;
-    setSelectedSeats((prev) => {
-      const filtered = prev.filter((code) => availableSeatCodes.has(code));
-      return filtered.length === prev.length ? prev : filtered;
-    });
-  }, [availableSeatCodes, dataSeatMap?.seatMap]);
+  const hasSeatMap = Boolean(dataSeatMap?.seatMap);
+  const selectedSeats = useMemo(() => {
+    if (!hasSeatMap) return rawSelectedSeats;
+    return rawSelectedSeats.filter((code) => availableSeatCodes.has(code));
+  }, [availableSeatCodes, hasSeatMap, rawSelectedSeats]);
 
   const toggleSeat = useCallback(
     (seatId: string) => {
       if (!availableSeatCodes.has(seatId)) return;
-      setSelectedSeats((prev) =>
-        prev.includes(seatId)
-          ? prev.filter((s) => s !== seatId)
-          : [...prev, seatId],
-      );
+      setSelectedSeats((prev) => {
+        const validPrev = prev.filter((code) => availableSeatCodes.has(code));
+        return validPrev.includes(seatId)
+          ? validPrev.filter((s) => s !== seatId)
+          : [...validPrev, seatId];
+      });
     },
     [availableSeatCodes],
   );

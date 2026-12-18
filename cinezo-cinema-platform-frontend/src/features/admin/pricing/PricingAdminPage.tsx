@@ -16,13 +16,18 @@ import AutorenewRoundedIcon from "@mui/icons-material/AutorenewRounded";
 import LocalOfferRoundedIcon from "@mui/icons-material/LocalOfferRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
-import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 
-import Dialog from "@mui/material/Dialog";
-import DialogTitle from "@mui/material/DialogTitle";
-import DialogContent from "@mui/material/DialogContent";
-import DialogActions from "@mui/material/DialogActions";
-import Button from "@mui/material/Button";
+import AppDialog from "@/components/common/AppDialog";
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppSelect from "@/components/common/AppSelect";
+import AppConfirmDialog from "@/components/common/AppConfirmDialog";
+import Box from "@mui/material/Box";
+import Grid from "@mui/material/Grid";
+import Switch from "@mui/material/Switch";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Typography from "@mui/material/Typography";
+import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 
 import {
   PricingAdmin,
@@ -75,8 +80,8 @@ function valueLabel(item: IAdminPriceAdjustment) {
 
 function valueClass(item: IAdminPriceAdjustment) {
   const v = Number(item.value ?? 0);
-  if (v > 0) return "text-rose-600";
-  if (v < 0) return "text-emerald-600";
+  if (v > 0) return "text-[var(--cz-danger)]";
+  if (v < 0) return "text-[var(--cz-success)]";
   return "text-[var(--cz-text)]";
 }
 
@@ -258,19 +263,18 @@ export default function PricingAdminPage() {
   const isDeleting = mDelete.isPending;
 
   return (
-    <div className="min-h-screen bg-[var(--cz-elevated)]">
-
-      <div className="mx-auto w-full max-w-[1500px] px-4 py-6 md:px-6 xl:px-8">
+    <div className="w-full">
+      <div className="mx-auto w-full max-w-[1500px] py-2">
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28 }}
-          className="overflow-hidden rounded-[28px] border border-[var(--cz-border)] bg-[var(--cz-window)] shadow-[0_20px_60px_rgba(15,23,42,0.08)]"
+          className="overflow-hidden rounded-[24px] border border-[var(--cz-border)] bg-[var(--cz-window)] shadow-[var(--cz-shadow-window)]"
         >
-          <div className="border-b border-[var(--cz-border)] bg-gradient-to-r from-white via-slate-50 to-white px-6 py-6 md:px-8">
+          <div className="border-b border-[var(--cz-border)] bg-[var(--cz-elevated)] px-6 py-6 md:px-8">
             <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
               <div>
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.28em] text-rose-600">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.28em] text-[var(--cz-accent)]">
                   <LocalOfferRoundedIcon fontSize="inherit" />
                   Pricing Configuration
                 </div>
@@ -315,7 +319,7 @@ export default function PricingAdminPage() {
                 className={`rounded-2xl px-5 py-2.5 text-sm font-black transition ${
                   tab === "rules"
                     ? "bg-[var(--cz-accent)] text-white shadow-md shadow-rose-600/20"
-                    : "bg-[var(--cz-subtle)] text-[var(--cz-text)] hover:bg-slate-200"
+                    : "bg-[var(--cz-subtle)] text-[var(--cz-text)] hover:bg-[var(--cz-border)]"
                 }`}
               >
                 PRICE ADJUSTMENTS
@@ -327,7 +331,7 @@ export default function PricingAdminPage() {
                 className={`rounded-2xl px-5 py-2.5 text-sm font-black transition ${
                   tab === "seat"
                     ? "bg-[var(--cz-accent)] text-white shadow-md shadow-rose-600/20"
-                    : "bg-[var(--cz-subtle)] text-[var(--cz-text)] hover:bg-slate-200"
+                    : "bg-[var(--cz-subtle)] text-[var(--cz-text)] hover:bg-[var(--cz-border)]"
                 }`}
               >
                 SEAT TYPE SURCHARGE
@@ -343,7 +347,7 @@ export default function PricingAdminPage() {
                       value={keyword}
                       onChange={(e) => setKeyword(e.target.value)}
                       placeholder="Tìm theo tên rule..."
-                      className="h-12 w-full rounded-2xl border border-[var(--cz-border)] bg-[var(--cz-window)] pl-12 pr-4 text-sm font-semibold text-[var(--cz-text)] outline-none placeholder:font-medium placeholder:text-slate-400 focus:border-rose-400"
+                      className="h-12 w-full rounded-2xl border border-[var(--cz-border)] bg-[var(--cz-window)] pl-12 pr-4 text-sm font-semibold text-[var(--cz-text)] outline-none placeholder:font-medium placeholder:text-[var(--cz-text-subtle)] focus:border-[var(--cz-accent)]"
                     />
                   </div>
 
@@ -458,8 +462,8 @@ export default function PricingAdminPage() {
                                   onClick={() => mToggle.mutate(item.id)}
                                   className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-black transition ${
                                     item.isActive
-                                      ? "bg-[var(--cz-danger-soft)] text-rose-700 hover:bg-[var(--cz-danger-soft)]"
-                                      : "bg-[var(--cz-subtle)] text-[var(--cz-text-muted)] hover:bg-slate-200"
+                                      ? "bg-[var(--cz-accent-soft)] text-[var(--cz-accent)] hover:opacity-90"
+                                      : "bg-[var(--cz-subtle)] text-[var(--cz-text-muted)] hover:bg-[var(--cz-border)]"
                                   }`}
                                 >
                                   {item.isActive ? (
@@ -476,7 +480,7 @@ export default function PricingAdminPage() {
                                   <button
                                     type="button"
                                     onClick={() => openEdit(item)}
-                                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--cz-danger)]/35 bg-[var(--cz-danger-soft)] text-rose-600 transition hover:bg-[var(--cz-danger-soft)] active:scale-[0.97]"
+                                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--cz-accent)]/35 bg-[var(--cz-accent-soft)] text-[var(--cz-accent)] transition hover:opacity-90 active:scale-[0.97]"
                                   >
                                     <EditOutlinedIcon fontSize="small" />
                                   </button>
@@ -484,7 +488,7 @@ export default function PricingAdminPage() {
                                   <button
                                     type="button"
                                     onClick={() => setDeleteTarget(item)}
-                                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-rose-300 bg-rose-100 text-rose-700 transition hover:bg-rose-200 active:scale-[0.97]"
+                                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--cz-danger)]/35 bg-[var(--cz-danger-soft)] text-[var(--cz-danger)] transition hover:bg-[var(--cz-danger)]/20 active:scale-[0.97]"
                                   >
                                     <DeleteOutlineRoundedIcon fontSize="small" />
                                   </button>
@@ -499,7 +503,7 @@ export default function PricingAdminPage() {
                 </div>
 
                 {qRules.isError ? (
-                  <div className="mt-4 rounded-2xl border border-[var(--cz-danger)]/35 bg-[var(--cz-danger-soft)] px-4 py-3 text-sm font-semibold text-rose-700">
+                  <div className="mt-4 rounded-2xl border border-[var(--cz-danger)]/35 bg-[var(--cz-danger-soft)] px-4 py-3 text-sm font-semibold text-[var(--cz-danger)]">
                     Không tải được danh sách price adjustments.
                   </div>
                 ) : null}
@@ -522,54 +526,51 @@ export default function PricingAdminPage() {
         </motion.div>
       </div>
 
-      <Dialog
+      <AppDialog
         open={openForm}
-        onClose={() => !isSaving && setOpenForm(false)}
-        fullWidth
-        maxWidth="sm"
-        PaperProps={{
-          sx: {
-            background: "#ffffff",
-            color: "#0f172a",
-            borderRadius: "24px",
-            border: "1px solid #e2e8f0",
-            boxShadow: "0 24px 64px rgba(15,23,42,0.16)",
-          },
-        }}
+        onClose={isSaving ? undefined : () => setOpenForm(false)}
+        title={form.id ? "Chỉnh sửa quy tắc giá" : "Thêm quy tắc giá mới"}
+        subtitle="Thiết lập điều chỉnh giá vé theo thứ trong tuần hoặc khoảng ngày áp dụng."
+        maxWidth="md"
+        actions={
+          <>
+            <AppButton
+              variantType="ghost"
+              onClick={() => setOpenForm(false)}
+              disabled={isSaving}
+            >
+              Hủy
+            </AppButton>
+            <AppButton
+              variantType="primary"
+              onClick={submitForm}
+              loading={isSaving}
+            >
+              {form.id ? "Lưu thay đổi" : "Tạo quy tắc"}
+            </AppButton>
+          </>
+        }
       >
-        <DialogTitle
-          sx={{
-            fontWeight: 900,
-            fontSize: 28,
-            color: "#0f172a",
-            paddingBottom: 1,
-          }}
-        >
-          {form.id ? "Edit Price Rule" : "Add New Rule"}
-        </DialogTitle>
+        <AdminSection>
+          <AdminSectionBlock noBorder>
+            <Grid container spacing={2.5}>
+              <Grid size={{ xs: 12 }}>
+                <AppInput
+                  size="small"
+                  label="Tên quy tắc"
+                  value={form.name}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, name: e.target.value }))
+                  }
+                  placeholder="Ví dụ: Phụ thu cuối tuần"
+                  InputLabelProps={{ shrink: true }}
+                />
+              </Grid>
 
-        <DialogContent>
-          <div className="mt-2 grid grid-cols-1 gap-5">
-            <div>
-              <label className="mb-2 block text-sm font-black text-[var(--cz-text)]">
-                Rule Name
-              </label>
-              <input
-                value={form.name}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, name: e.target.value }))
-                }
-                className="h-12 w-full rounded-2xl border border-[var(--cz-border)] bg-[var(--cz-window)] px-4 text-sm font-semibold text-[var(--cz-text)] outline-none placeholder:text-slate-400 focus:border-rose-400"
-                placeholder="Ví dụ: Phụ thu cuối tuần"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-black text-[var(--cz-text)]">
-                  Adjustment Type
-                </label>
-                <select
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <AppSelect
+                  size="small"
+                  label="Loại điều chỉnh"
                   value={form.adjustmentType}
                   onChange={(e) =>
                     setForm((prev) => ({
@@ -577,270 +578,175 @@ export default function PricingAdminPage() {
                       adjustmentType: e.target.value as "AMOUNT" | "PERCENT",
                     }))
                   }
-                  className="h-12 w-full rounded-2xl border border-[var(--cz-border)] bg-[var(--cz-window)] px-4 text-sm font-semibold text-[var(--cz-text)] outline-none focus:border-rose-400"
-                >
-                  <option value="PERCENT">PERCENT</option>
-                  <option value="AMOUNT">AMOUNT</option>
-                </select>
-              </div>
+                  options={[
+                    { value: "PERCENT", label: "Phần trăm (%)" },
+                    { value: "AMOUNT", label: "Số tiền cố định (VNĐ)" },
+                  ]}
+                />
+              </Grid>
 
-              <div>
-                <label className="mb-2 block text-sm font-black text-[var(--cz-text)]">
-                  Value
-                </label>
-                <input
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <AppInput
+                  size="small"
+                  label="Giá trị điều chỉnh"
                   type="number"
                   value={form.value}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, value: e.target.value }))
                   }
-                  className="h-12 w-full rounded-2xl border border-[var(--cz-border)] bg-[var(--cz-window)] px-4 text-sm font-semibold text-[var(--cz-text)] outline-none placeholder:text-slate-400 focus:border-rose-400"
                   placeholder={
                     form.adjustmentType === "PERCENT"
                       ? "10 hoặc -10"
                       : "20000 hoặc -20000"
                   }
+                  endAdornment={
+                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+                      {form.adjustmentType === "PERCENT" ? "%" : "VNĐ"}
+                    </Typography>
+                  }
+                  InputLabelProps={{ shrink: true }}
                 />
-              </div>
-            </div>
+              </Grid>
 
-            <div>
-              <label className="mb-2 block text-sm font-black text-[var(--cz-text)]">
-                Apply Mode
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      mode: "days",
-                      startDate: "",
-                      endDate: "",
-                    }))
-                  }
-                  className={`rounded-2xl px-4 py-2.5 text-sm font-black ${
-                    form.mode === "days"
-                      ? "bg-[var(--cz-accent)] text-white"
-                      : "border border-[var(--cz-border)] bg-[var(--cz-window)] text-[var(--cz-text)]"
-                  }`}
-                >
-                  Theo thứ trong tuần
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      mode: "range",
-                      days: [],
-                    }))
-                  }
-                  className={`rounded-2xl px-4 py-2.5 text-sm font-black ${
-                    form.mode === "range"
-                      ? "bg-[var(--cz-accent)] text-white"
-                      : "border border-[var(--cz-border)] bg-[var(--cz-window)] text-[var(--cz-text)]"
-                  }`}
-                >
-                  Theo khoảng ngày
-                </button>
-              </div>
-            </div>
+              <Grid size={{ xs: 12 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, display: "block", mb: 1 }}>
+                  Kiểu áp dụng
+                </Typography>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                  <AppButton
+                    type="button"
+                    size="small"
+                    variantType={form.mode === "days" ? "primary" : "outline"}
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        mode: "days",
+                        startDate: "",
+                        endDate: "",
+                      }))
+                    }
+                  >
+                    Theo thứ trong tuần
+                  </AppButton>
+                  <AppButton
+                    type="button"
+                    size="small"
+                    variantType={form.mode === "range" ? "primary" : "outline"}
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        mode: "range",
+                        days: [],
+                      }))
+                    }
+                  >
+                    Theo khoảng ngày
+                  </AppButton>
+                </Box>
+              </Grid>
 
-            {form.mode === "days" ? (
-              <div>
-                <label className="mb-2 block text-sm font-black text-[var(--cz-text)]">
-                  Chọn ngày áp dụng
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {DAY_OPTIONS.map((day) => {
-                    const active = form.days.includes(day);
-                    return (
-                      <button
-                        key={day}
-                        type="button"
-                        onClick={() =>
-                          setForm((prev) => ({
-                            ...prev,
-                            days: active
-                              ? prev.days.filter((x) => x !== day)
-                              : [...prev.days, day],
-                          }))
+              {form.mode === "days" ? (
+                <Grid size={{ xs: 12 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, display: "block", mb: 1 }}>
+                    Chọn ngày áp dụng
+                  </Typography>
+                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                    {DAY_OPTIONS.map((day) => {
+                      const active = form.days.includes(day);
+                      return (
+                        <AppButton
+                          key={day}
+                          type="button"
+                          size="small"
+                          variantType={active ? "primary" : "outline"}
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              days: active
+                                ? prev.days.filter((x) => x !== day)
+                                : [...prev.days, day],
+                            }))
+                          }
+                          sx={{ minWidth: 56, px: 1.5 }}
+                        >
+                          {day}
+                        </AppButton>
+                      );
+                    })}
+                  </Box>
+                </Grid>
+              ) : (
+                <>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <AppInput
+                      size="small"
+                      label="Từ ngày"
+                      type="date"
+                      value={form.startDate}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, startDate: e.target.value }))
+                      }
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <AppInput
+                      size="small"
+                      label="Đến ngày"
+                      type="date"
+                      value={form.endDate}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, endDate: e.target.value }))
+                      }
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  </Grid>
+                </>
+              )}
+
+              <Grid size={{ xs: 12 }}>
+                <Box
+                  sx={{
+                    px: 2,
+                    py: 1,
+                    borderRadius: "6px",
+                    border: "1px solid",
+                    borderColor: "divider",
+                    bgcolor: "background.default",
+                  }}
+                >
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={form.isActive}
+                        onChange={(e) =>
+                          setForm((prev) => ({ ...prev, isActive: e.target.checked }))
                         }
-                        className={`rounded-2xl px-3.5 py-2.5 text-sm font-black transition ${
-                          active
-                            ? "bg-[var(--cz-accent)] text-white"
-                            : "border border-[var(--cz-border)] bg-[var(--cz-window)] text-[var(--cz-text)] hover:bg-[var(--cz-subtle)]"
-                        }`}
-                      >
-                        {day}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-black text-[var(--cz-text)]">
-                    Start Date
-                  </label>
-                  <input
-                    type="date"
-                    value={form.startDate}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, startDate: e.target.value }))
+                      />
                     }
-                    className="h-12 w-full rounded-2xl border border-[var(--cz-border)] bg-[var(--cz-window)] px-4 text-sm font-semibold text-[var(--cz-text)] outline-none focus:border-rose-400"
+                    label="Kích hoạt quy tắc ngay"
                   />
-                </div>
+                </Box>
+              </Grid>
+            </Grid>
+          </AdminSectionBlock>
+        </AdminSection>
+      </AppDialog>
 
-                <div>
-                  <label className="mb-2 block text-sm font-black text-[var(--cz-text)]">
-                    End Date
-                  </label>
-                  <input
-                    type="date"
-                    value={form.endDate}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, endDate: e.target.value }))
-                    }
-                    className="h-12 w-full rounded-2xl border border-[var(--cz-border)] bg-[var(--cz-window)] px-4 text-sm font-semibold text-[var(--cz-text)] outline-none focus:border-rose-400"
-                  />
-                </div>
-              </div>
-            )}
-
-            <label className="inline-flex items-center gap-3 rounded-2xl border border-[var(--cz-border)] bg-[var(--cz-elevated)] px-4 py-3">
-              <input
-                type="checkbox"
-                checked={form.isActive}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, isActive: e.target.checked }))
-                }
-                className="h-4 w-4"
-              />
-              <span className="text-sm font-black text-[var(--cz-text)]">
-                Kích hoạt rule ngay
-              </span>
-            </label>
-          </div>
-        </DialogContent>
-
-        <DialogActions sx={{ padding: "0 24px 20px" }}>
-          <Button
-            onClick={() => setOpenForm(false)}
-            disabled={isSaving}
-            sx={{
-              color: "#475569",
-              textTransform: "none",
-              fontWeight: 800,
-            }}
-          >
-            Hủy
-          </Button>
-
-          <Button
-            onClick={submitForm}
-            disabled={isSaving}
-            variant="contained"
-            sx={{
-              background: "#e11d48",
-              color: "white",
-              textTransform: "none",
-              fontWeight: 900,
-              borderRadius: "14px",
-              px: 2.5,
-              boxShadow: "0 10px 24px rgba(225,29,72,0.24)",
-              "&:hover": { background: "#be123c" },
-            }}
-          >
-            {isSaving ? "Đang lưu..." : form.id ? "Cập nhật rule" : "Tạo rule"}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      <Dialog
+      <AppConfirmDialog
         open={!!deleteTarget}
         onClose={() => !isDeleting && setDeleteTarget(null)}
-        fullWidth
-        maxWidth="xs"
-        PaperProps={{
-          sx: {
-            background: "#ffffff",
-            color: "#0f172a",
-            borderRadius: "24px",
-            border: "1px solid #e2e8f0",
-            boxShadow: "0 24px 64px rgba(15,23,42,0.16)",
-          },
+        onConfirm={() => {
+          if (deleteTarget?.id) {
+            mDelete.mutate(deleteTarget.id);
+          }
         }}
-      >
-        <DialogTitle
-          sx={{
-            fontWeight: 900,
-            fontSize: 24,
-            color: "#0f172a",
-          }}
-        >
-          Xác nhận xóa rule
-        </DialogTitle>
-
-        <DialogContent>
-          <div className="flex items-start gap-3">
-            <div className="mt-1 flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
-              <WarningAmberRoundedIcon />
-            </div>
-
-            <div>
-              <div className="text-sm font-semibold text-[var(--cz-text-muted)]">
-                Bạn có chắc muốn xóa rule này không?
-              </div>
-              <div className="mt-2 text-base font-black text-[var(--cz-text)]">
-                {deleteTarget?.name ?? "—"}
-              </div>
-              <div className="mt-1 text-sm font-medium text-[var(--cz-text-muted)]">
-                Hành động này không thể hoàn tác.
-              </div>
-            </div>
-          </div>
-        </DialogContent>
-
-        <DialogActions sx={{ padding: "0 24px 20px" }}>
-          <Button
-            onClick={() => setDeleteTarget(null)}
-            disabled={isDeleting}
-            sx={{
-              color: "#475569",
-              textTransform: "none",
-              fontWeight: 800,
-            }}
-          >
-            Hủy
-          </Button>
-
-          <Button
-            onClick={() => {
-              if (deleteTarget?.id) {
-                mDelete.mutate(deleteTarget.id);
-              }
-            }}
-            disabled={isDeleting}
-            variant="contained"
-            sx={{
-              background: "#e11d48",
-              color: "white",
-              textTransform: "none",
-              fontWeight: 900,
-              borderRadius: "14px",
-              px: 2.5,
-              boxShadow: "0 10px 24px rgba(225,29,72,0.24)",
-              "&:hover": { background: "#be123c" },
-            }}
-          >
-            {isDeleting ? "Đang xóa..." : "Xác nhận xóa"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        title="Xác nhận xóa quy tắc giá"
+        message={`Bạn có chắc chắn muốn xóa quy tắc "${deleteTarget?.name ?? "—"}"? Hành động này không thể hoàn tác.`}
+        confirmText="Xác nhận xóa"
+        severity="danger"
+        loading={isDeleting}
+      />
     </div>
   );
 }

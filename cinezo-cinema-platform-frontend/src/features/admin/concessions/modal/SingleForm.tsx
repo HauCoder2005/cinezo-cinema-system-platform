@@ -1,4 +1,14 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
+
+import type { ChangeEvent, MouseEvent } from "react";
+import React, { useEffect, useState } from "react";
+import Box from "@mui/material/Box";
+import Grid from "@mui/material/Grid";
+import Typography from "@mui/material/Typography";
+import { FileText, Package, Trash2, UploadCloud } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
   ICombo,
@@ -7,41 +17,60 @@ import {
   useEditProductMutation,
 } from "@/types/data/concession";
 import { createVoucherSchema } from "@/types/data/voucher/schema/voucher";
-import { yupResolver } from "@hookform/resolvers/yup";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
 import { notify } from "@/lib/notifications";
-import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import LunchDiningRoundedIcon from "@mui/icons-material/LunchDiningRounded";
+import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
+import AppInput from "@/components/common/AppInput";
+import AppButton from "@/components/common/AppButton";
+import AppIconButton from "@/components/common/AppIconButton";
 
 export default function SingleForm({
   onClose,
   refetchCombo,
   type,
   combo,
+  formId,
+  hideFooter = false,
+  onPendingChange,
 }: {
   onClose: () => void;
   refetchCombo: () => void;
   type: "create" | "edit";
   combo?: ICombo;
+  formId?: string;
+  hideFooter?: boolean;
+  onPendingChange?: (_pending: boolean) => void;
 }) {
+  const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL || "";
   const methods = useForm<any>({
     defaultValues: combo,
     mode: "onChange",
     resolver: yupResolver(createVoucherSchema()),
   });
 
-  const { mutate: createCombo } = useCreateProductMutation();
-  const { mutate: editProduct } = useEditProductMutation();
+  const { mutate: createCombo, isPending: isCreating } = useCreateProductMutation();
+  const { mutate: editProduct, isPending: isEditing } = useEditProductMutation();
+  const isPending = isCreating || isEditing;
 
-  const [previews, setPreviews] = useState<{
-    banner: string | null;
-  }>({
-    banner: null,
-  });
+  useEffect(() => {
+    onPendingChange?.(isPending);
+  }, [isPending, onPendingChange]);
+
+  const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
+  const [imageCleared, setImageCleared] = useState(false);
+
+  useEffect(() => {
+    if (type === "edit" && combo) {
+      methods.reset(combo);
+    }
+  }, [type, combo, methods]);
+
+  const existingPreview =
+    type === "edit" && combo?.imageUrl && !imageCleared
+      ? combo.imageUrl.startsWith("http")
+        ? combo.imageUrl
+        : `${urlImage}${combo.imageUrl}`
+      : null;
+  const bannerPreview = uploadedPreview ?? existingPreview;
 
   const onSubmit = async (data: IProductData) => {
     const formData = new FormData();
@@ -106,216 +135,253 @@ export default function SingleForm({
     }
   };
 
-  const handleFileChange = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    fieldName: "bannerFile"
-  ) => {
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const url = URL.createObjectURL(file);
-      setPreviews((prev) => ({
-        ...prev,
-        banner: url,
-      }));
+      setUploadedPreview(url);
+      setImageCleared(false);
     }
   };
 
-  const removeImage = (
-    e: React.MouseEvent,
-    fieldName: "bannerFile"
-  ) => {
+  const removeImage = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
-
-    setPreviews((prev) => ({
-      ...prev,
-      banner: null,
-    }));
-
-    methods.setValue(fieldName, null as any);
+    setUploadedPreview(null);
+    setImageCleared(true);
+    methods.setValue("bannerFile", null as any);
   };
 
   return (
-    <form onSubmit={methods.handleSubmit(onSubmit)} className="w-full">
-      <div className="space-y-6">
-        <section className="rounded-[24px] border border-[#ececf2] bg-[#fcfcfd] p-5 md:p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#fff1f1] text-[#ff2d2f]">
-              <LunchDiningRoundedIcon fontSize="small" />
-            </div>
-            <div>
-              <h3 className="text-[17px] font-extrabold tracking-[-0.02em] text-[#111827]">
+    <Box
+      component="form"
+      id={formId}
+      onSubmit={methods.handleSubmit(onSubmit)}
+      sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}
+    >
+      <AdminSection>
+        <AdminSectionBlock sx={{ py: 1.75 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+            <Box
+              sx={{
+                width: 34,
+                height: 34,
+                borderRadius: "6px",
+                bgcolor: "var(--cz-accent-soft)",
+                color: "primary.main",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Package size={17} />
+            </Box>
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                 Thông tin cơ bản
-              </h3>
-              <p className="text-sm font-medium text-[#6b7280]">
-                Nhập tên món, giá bán, số lượng kho và ảnh đại diện.
-              </p>
-            </div>
-          </div>
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Nhập tên món, giá bán, số lượng tồn kho và hình ảnh đại diện.
+              </Typography>
+            </Box>
+          </Box>
+        </AdminSectionBlock>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-8">
-              <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[#374151]">
-                  Tên sản phẩm
-                </label>
-                <input
-                  className="h-12 w-full rounded-2xl border border-[#e5e7eb] bg-white px-4 text-[15px] font-medium text-[#111827] outline-none transition placeholder:text-[#9ca3af] focus:border-[#ff2d2f]"
-                  placeholder="Ví dụ: Bắp rang bơ Caramel (L)"
-                  type="text"
-                  {...methods.register("name")}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <label className="text-[13px] font-bold text-[#374151]">
-                    Giá bán (VNĐ)
-                  </label>
-                  <div className="relative">
-                    <input
-                      className="h-12 w-full rounded-2xl border border-[#e5e7eb] bg-white pl-4 pr-16 text-[15px] font-bold text-[#111827] outline-none transition focus:border-[#ff2d2f]"
-                      type="number"
-                      {...methods.register("price")}
-                      required
-                    />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#6b7280]">
-                      VND
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[13px] font-bold text-[#374151]">
-                    Số lượng kho
-                  </label>
-                  <input
-                    className="h-12 w-full rounded-2xl border border-[#e5e7eb] bg-white px-4 text-[15px] font-medium text-[#111827] outline-none transition placeholder:text-[#9ca3af] focus:border-[#ff2d2f]"
-                    placeholder="Số lượng nhập kho"
-                    {...methods.register("stock")}
+        <AdminSectionBlock noBorder>
+          <Grid container spacing={2.5} alignItems="stretch">
+            <Grid size={{ xs: 12, lg: 8 }}>
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 12 }}>
+                  <AppInput
+                    size="small"
+                    label="Tên sản phẩm"
+                    placeholder="Ví dụ: Bắp rang bơ Caramel (L)"
+                    InputLabelProps={{ shrink: true }}
                     required
+                    {...methods.register("name")}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <AppInput
+                    size="small"
+                    label="Giá bán"
                     type="number"
+                    endAdornment={
+                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+                        VNĐ
+                      </Typography>
+                    }
+                    InputLabelProps={{ shrink: true }}
+                    required
+                    {...methods.register("price")}
                   />
-                </div>
-              </div>
+                </Grid>
 
-              <div className="rounded-2xl border border-[#ffe1e1] bg-[#fff8f8] px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <Inventory2OutlinedIcon
-                    fontSize="small"
-                    className="text-[#ff6b6d]"
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <AppInput
+                    size="small"
+                    label="Số lượng kho"
+                    type="number"
+                    placeholder="Số lượng nhập kho"
+                    InputLabelProps={{ shrink: true }}
+                    required
+                    {...methods.register("stock")}
                   />
-                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#ff6b6d]">
-                    Gợi ý quản lý
-                  </p>
-                </div>
-                <p className="mt-2 text-sm font-medium leading-6 text-[#6b7280]">
-                  Nên đặt tên ngắn gọn, dễ hiểu và thống nhất với loại sản phẩm đang
-                  bán tại quầy F&amp;B.
-                </p>
-              </div>
-            </div>
+                </Grid>
 
-            <div className="lg:col-span-4">
-              <label className="mb-2 block text-[13px] font-bold text-[#374151]">
-                Ảnh sản phẩm
-              </label>
-
-              {previews.banner ? (
-                <div className="relative h-[220px] w-full overflow-hidden rounded-[22px] border border-[#ececf2] bg-[#f5f5f5]">
-                  <img
-                    src={previews.banner}
-                    alt="Banner Preview"
-                    className="h-full w-full object-cover"
-                  />
-                  <button
-                    onClick={(e) => removeImage(e, "bannerFile")}
-                    className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#ff2d2f] shadow-sm transition hover:bg-[#fff1f1]"
-                    title="Xóa ảnh"
-                    type="button"
+                <Grid size={{ xs: 12 }}>
+                  <Box
+                    sx={{
+                      p: 1.75,
+                      borderRadius: "6px",
+                      border: "1px solid",
+                      borderColor: "divider",
+                      bgcolor: "background.default",
+                    }}
                   >
-                    <DeleteOutlineIcon fontSize="small" />
-                  </button>
-                </div>
-              ) : (
-                <label className="flex h-[220px] w-full cursor-pointer flex-col items-center justify-center rounded-[22px] border border-dashed border-[#ffc8c9] bg-[#fff9f9] px-4 text-center transition hover:border-[#ff9a9c] hover:bg-[#fff4f4]">
-                  <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#ff2d2f] shadow-sm">
-                    <CloudUploadOutlinedIcon />
-                  </div>
-                  <span className="text-sm font-bold text-[#111827]">
-                    Tải ảnh sản phẩm
-                  </span>
-                  <span className="mt-1 text-xs font-medium text-[#6b7280]">
-                    JPEG, PNG, WEBP
-                  </span>
+                    <Typography variant="caption" sx={{ fontWeight: 700, color: "primary.main", display: "block" }}>
+                      Gợi ý quản lý
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Nên đặt tên ngắn gọn, ghi rõ dung tích/kích cỡ để nhân viên quầy chọn nhanh khi bán vé POS.
+                    </Typography>
+                  </Box>
+                </Grid>
+              </Grid>
+            </Grid>
 
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    {...methods.register("bannerFile", {
-                      onChange: (e) => handleFileChange(e, "bannerFile"),
-                    })}
-                  />
-                </label>
-              )}
-            </div>
-          </div>
-        </section>
+            <Grid size={{ xs: 12, lg: 4 }}>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontWeight: 700, mb: 1, display: "block" }}
+              >
+                Ảnh sản phẩm
+              </Typography>
 
-        <section className="rounded-[24px] border border-[#ececf2] bg-[#fcfcfd] p-5 md:p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#fff1f1] text-[#ff2d2f]">
-              <ReceiptLongOutlinedIcon fontSize="small" />
-            </div>
-            <div>
-              <h3 className="text-[17px] font-extrabold tracking-[-0.02em] text-[#111827]">
+              <Box
+                sx={{
+                  height: 196,
+                  borderRadius: "8px",
+                  border: "1px dashed",
+                  borderColor: "divider",
+                  bgcolor: "background.default",
+                  overflow: "hidden",
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {bannerPreview ? (
+                  <>
+                    <img
+                      src={bannerPreview}
+                      alt="Xem trước sản phẩm"
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                    <Box sx={{ position: "absolute", top: 8, right: 8 }}>
+                      <AppIconButton
+                        title="Xóa ảnh"
+                        color="error"
+                        onClick={removeImage}
+                        sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
+                      >
+                        <Trash2 size={16} />
+                      </AppIconButton>
+                    </Box>
+                  </>
+                ) : (
+                  <Box
+                    component="label"
+                    sx={{
+                      width: "100%",
+                      height: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 0.75,
+                      cursor: "pointer",
+                      p: 2,
+                      textAlign: "center",
+                    }}
+                  >
+                    <UploadCloud size={26} color="var(--cz-accent)" />
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      Tải ảnh sản phẩm
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      JPEG, PNG, WEBP
+                    </Typography>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      {...methods.register("bannerFile", {
+                        onChange: handleFileChange,
+                      })}
+                    />
+                  </Box>
+                )}
+              </Box>
+            </Grid>
+          </Grid>
+        </AdminSectionBlock>
+      </AdminSection>
+
+      <AdminSection>
+        <AdminSectionBlock sx={{ py: 1.75 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+            <Box
+              sx={{
+                width: 34,
+                height: 34,
+                borderRadius: "6px",
+                bgcolor: "var(--cz-accent-soft)",
+                color: "primary.main",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <FileText size={17} />
+            </Box>
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                 Mô tả sản phẩm
-              </h3>
-              <p className="text-sm font-medium text-[#6b7280]">
-                Viết ngắn gọn để nhân viên và khách hàng dễ nhận biết.
-              </p>
-            </div>
-          </div>
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Mô tả ngắn về hương vị, kích cỡ để hiển thị trên màn hình đặt vé và POS.
+              </Typography>
+            </Box>
+          </Box>
+        </AdminSectionBlock>
 
-          <div className="space-y-2">
-            <label className="text-[13px] font-bold text-[#374151]">
-              Nội dung mô tả
-            </label>
-            <textarea
-              className="min-h-[140px] w-full rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] font-medium text-[#111827] outline-none transition placeholder:text-[#9ca3af] focus:border-[#ff2d2f]"
-              placeholder="Nhập mô tả ngắn về sản phẩm, ví dụ hương vị, kích cỡ, ưu điểm nổi bật..."
-              rows={5}
-              {...methods.register("description")}
-              required
-            />
-          </div>
-        </section>
+        <AdminSectionBlock noBorder>
+          <AppInput
+            label="Nội dung mô tả"
+            placeholder="Nhập mô tả ngắn về sản phẩm..."
+            multiline
+            rows={4}
+            InputLabelProps={{ shrink: true }}
+            required
+            {...methods.register("description")}
+          />
+        </AdminSectionBlock>
+      </AdminSection>
 
-        <div className="flex flex-col gap-3 border-t border-[#eef0f4] pt-2 md:flex-row md:items-center md:justify-between">
-          <p className="text-sm font-medium text-[#6b7280]">
-            Kiểm tra lại giá bán, tồn kho và ảnh hiển thị trước khi lưu.
-          </p>
-
-          <div className="flex gap-3">
-            <button
-              onClick={onClose}
-              type="button"
-              className="inline-flex h-11 items-center justify-center rounded-2xl border border-[#e5e7eb] bg-white px-5 text-sm font-bold text-[#374151] transition hover:bg-[#f9fafb]"
-            >
-              Hủy
-            </button>
-
-            <button
-              type="submit"
-              className="inline-flex h-11 items-center justify-center rounded-2xl bg-[#ff2d2f] px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(255,45,47,0.18)] transition hover:bg-[#ef1f21]"
-            >
-              {type === "create" ? "Lưu món mới" : "Cập nhật sản phẩm"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </form>
+      {!hideFooter && (
+        <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1.5, pt: 1 }}>
+          <AppButton variantType="ghost" onClick={onClose} disabled={isPending}>
+            Hủy
+          </AppButton>
+          <AppButton type="submit" variantType="primary" loading={isPending}>
+            {type === "create" ? "Lưu món mới" : "Lưu thay đổi"}
+          </AppButton>
+        </Box>
+      )}
+    </Box>
   );
 }

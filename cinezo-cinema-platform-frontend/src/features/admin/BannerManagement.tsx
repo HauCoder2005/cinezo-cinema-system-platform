@@ -1,7 +1,6 @@
 "use client";
 
 import React, {
-  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -123,33 +122,17 @@ export default function BannerManagement() {
     Math.ceil(totalItems / ITEMS_PER_PAGE),
   );
 
+  const currentPage = Math.min(page, totalPages);
+
   const paginatedBanners = useMemo(() => {
     const startIndex =
-      (page - 1) * ITEMS_PER_PAGE;
+      (currentPage - 1) * ITEMS_PER_PAGE;
 
     return filteredBanners.slice(
       startIndex,
       startIndex + ITEMS_PER_PAGE,
     );
-  }, [filteredBanners, page]);
-
-  /*
-   * Khi người dùng thay đổi từ khóa,
-   * luôn quay về trang đầu tiên.
-   */
-  useEffect(() => {
-    setPage(1);
-  }, [searchTerm]);
-
-  /*
-   * Nếu xóa dữ liệu ở trang cuối làm tổng số trang giảm,
-   * chuyển về trang hợp lệ gần nhất.
-   */
-  useEffect(() => {
-    if (page > totalPages) {
-      setPage(totalPages);
-    }
-  }, [page, totalPages]);
+  }, [filteredBanners, currentPage]);
 
   const handleRefetchBanner = () => {
     void bannerQuery.refetch();
@@ -159,7 +142,7 @@ export default function BannerManagement() {
     if (
       nextPage < 1 ||
       nextPage > totalPages ||
-      nextPage === page
+      nextPage === currentPage
     ) {
       return;
     }
@@ -215,9 +198,10 @@ export default function BannerManagement() {
             size="small"
             placeholder="Tìm theo tiêu đề, hình ảnh hoặc liên kết..."
             value={searchTerm}
-            onChange={(event) =>
-              setSearchTerm(event.target.value)
-            }
+            onChange={(event) => {
+              setSearchTerm(event.target.value);
+              setPage(1);
+            }}
             startAdornment={
               <Search size={18} />
             }
@@ -342,7 +326,7 @@ export default function BannerManagement() {
               }}
             >
               <AppPagination
-                page={page}
+                page={currentPage}
                 totalItems={totalItems}
                 itemsPerPage={ITEMS_PER_PAGE}
                 onChange={handlePageChange}

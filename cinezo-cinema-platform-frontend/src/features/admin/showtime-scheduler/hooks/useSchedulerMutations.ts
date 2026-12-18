@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ShowtimeSchedulerAdmin } from "@/types/data/showtime-scheduler";
 import {
@@ -12,14 +13,14 @@ export function useSchedulerMutations(params: {
   date: string;
   schedulerKey: readonly unknown[];
   detailId: number;
-  initEditFromDetail: (d: any) => void;
-  setDetailEdit: (v: boolean) => void;
-  setDetailErr: (v: string | null) => void;
-  setOpenCreate: (v: boolean) => void;
-  setOpenMoviePicker: (v: boolean) => void;
-  setFormError: (v: string | null) => void;
-  pendingNextDateRef: React.MutableRefObject<string | null>;
-  setDate: (v: any) => void;
+  initEditFromDetail: (_d: any) => void;
+  setDetailEdit: (_v: boolean) => void;
+  setDetailErr: (_v: string | null) => void;
+  setOpenCreate: (_v: boolean) => void;
+  setOpenMoviePicker: (_v: boolean) => void;
+  setFormError: (_v: string | null) => void;
+  pendingNextDateRef: RefObject<string | null>;
+  setDate: (_v: any) => void;
 }) {
   const qc = useQueryClient();
   const {

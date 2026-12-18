@@ -115,7 +115,7 @@ export default function ChangePasswordPage() {
                 type="button"
                 onClick={handleSendOtp}
                 disabled={sendingOtp || resendCountdown > 0}
-                className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-[var(--cz-brand-blue)] px-4 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-hover)] disabled:cursor-not-allowed disabled:opacity-55"
+                className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-[var(--cz-brand-blue-fill)] px-4 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-fill-hover)] disabled:cursor-not-allowed disabled:opacity-55"
               >
                 {sendingOtp ? <IconLoader size={16} /> : <IconMail size={18} />}
                 <span>

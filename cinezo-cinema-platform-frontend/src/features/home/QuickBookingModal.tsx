@@ -162,7 +162,7 @@ export default function QuickBookingModal({
               <Link
                 href={`/movies/${movie.id}`}
                 onClick={onClose}
-                className="mt-5 inline-flex items-center rounded-[6px] bg-[var(--cz-brand-blue)] px-5 py-2.5 text-sm font-bold text-white"
+                className="mt-5 inline-flex items-center rounded-[6px] bg-[var(--cz-brand-blue-fill)] px-5 py-2.5 text-sm font-bold text-white hover:bg-[var(--cz-brand-blue-fill-hover)]"
               >
                 Xem chi tiết phim
               </Link>
@@ -185,7 +185,7 @@ export default function QuickBookingModal({
                         onClick={() => onSelectDate(dateKey)}
                         className={`min-w-[92px] rounded-[6px] border px-3.5 py-2.5 text-center transition-colors ${
                           active
-                            ? "border-[var(--cz-brand-blue)] bg-[var(--cz-brand-blue)] text-white"
+                            ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
                             : "border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)]"
                         }`}
                       >

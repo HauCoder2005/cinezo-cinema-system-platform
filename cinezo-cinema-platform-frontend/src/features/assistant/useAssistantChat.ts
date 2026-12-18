@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sendAssistantChat, type AssistantMessage } from "./assistant.api";
 
+export type AssistantVariant = "customer" | "business";
+
 interface ChatError {
   status?: number;
   statusCode?: number;
@@ -11,7 +13,10 @@ interface ChatError {
   response?: { status?: number; data?: { message?: string } };
 }
 
-export function assistantErrorMessage(error: unknown): string {
+export function assistantErrorMessage(
+  error: unknown,
+  variant: AssistantVariant = "customer",
+): string {
   const detail = (error ?? {}) as ChatError;
   const status = detail.status ?? detail.statusCode ?? detail.response?.status;
   const message = detail.response?.data?.message ?? detail.message;
@@ -27,13 +32,17 @@ export function assistantErrorMessage(error: unknown): string {
   if (status === 429 || status === 400) {
     return message?.trim() || "Không thể gửi câu hỏi, bạn thử lại nhé.";
   }
-  if (status === 403) return "Trợ lý hiện chỉ dành cho tài khoản khách hàng.";
+  if (status === 403) {
+    return variant === "business"
+      ? "Tài khoản này chưa được dùng trợ lý quản lý."
+      : "Trợ lý hiện chỉ dành cho tài khoản khách hàng.";
+  }
   if (status === 401) return "Phiên đăng nhập đã hết, bạn đăng nhập lại nhé.";
   if (status == null) return "Không kết nối được, bạn kiểm tra mạng và thử lại nhé.";
   return "Trợ lý hiện chưa sẵn sàng.";
 }
 
-export function useAssistantChat() {
+export function useAssistantChat(variant: AssistantVariant = "customer") {
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [isSending, setIsSending] = useState(false);
   const [isLongWait, setIsLongWait] = useState(false);
@@ -61,7 +70,7 @@ export function useAssistantChat() {
     setError(null);
     waitTimer.current = setTimeout(() => {
       if (mounted.current) setIsLongWait(true);
-    }, 10000);
+    }, 8000);
     try {
       const answer = await sendAssistantChat(payload);
       if (!mounted.current) return;
@@ -70,7 +79,7 @@ export function useAssistantChat() {
     } catch (cause: unknown) {
       if (!mounted.current) return;
       failedAttempt.current = payload;
-      setError(assistantErrorMessage(cause));
+      setError(assistantErrorMessage(cause, variant));
     } finally {
       if (waitTimer.current) clearTimeout(waitTimer.current);
       waitTimer.current = null;
@@ -80,7 +89,7 @@ export function useAssistantChat() {
         setIsLongWait(false);
       }
     }
-  }, []);
+  }, [variant]);
 
   const send = useCallback((value: string): boolean => {
     const content = value.trim();

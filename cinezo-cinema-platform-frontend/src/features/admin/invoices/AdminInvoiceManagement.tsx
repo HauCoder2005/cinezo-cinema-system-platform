@@ -98,7 +98,7 @@ export default function AdminInvoiceManagement() {
   return (
     <Box>
       <div className="flex items-center justify-between mb-6">
-        <Typography variant="h4" className="font-bold text-gray-900">
+        <Typography variant="h4" sx={{ fontWeight: 700, color: "text.primary" }}>
           Quản lý hóa đơn
         </Typography>
         <div className="flex gap-2">
@@ -131,7 +131,7 @@ export default function AdminInvoiceManagement() {
         <CardContent className="p-0">
           <TableContainer>
             <Table>
-              <TableHead className="bg-gray-50">
+              <TableHead sx={{ bgcolor: "action.hover" }}>
                 <TableRow>
                   <TableCell className="font-semibold">Mã HĐ</TableCell>
                   <TableCell className="font-semibold">Khách hàng</TableCell>

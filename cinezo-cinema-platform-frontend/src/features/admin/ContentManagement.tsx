@@ -17,15 +17,13 @@ import {
   TablePagination,
   IconButton,
   Chip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   TextField,
   MenuItem,
   Tabs,
   Tab,
 } from "@mui/material";
+import AppDialog from "@/components/common/AppDialog";
+import AppButton from "@/components/common/AppButton";
 
 export default function ContentManagement() {
   const [page, setPage] = useState(0);
@@ -115,7 +113,7 @@ export default function ContentManagement() {
   return (
     <Box>
       <div className="flex items-center justify-between mb-6">
-        <Typography variant="h4" className="font-bold text-gray-900">
+        <Typography variant="h4" sx={{ fontWeight: 700, color: "text.primary" }}>
           Quản lý nội dung
         </Typography>
         <Button
@@ -144,7 +142,7 @@ export default function ContentManagement() {
         <CardContent className="p-0">
           <TableContainer>
             <Table>
-              <TableHead className="bg-gray-50">
+              <TableHead sx={{ bgcolor: "action.hover" }}>
                 <TableRow>
                   {tabValue === 0 ? (
                     <>
@@ -235,126 +233,145 @@ export default function ContentManagement() {
       </Card>
 
       {/* Add/Edit Dialog */}
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>
-          {editingItem ? `Chỉnh sửa ${tabValue === 0 ? "bài viết" : "banner"}` : `Thêm ${tabValue === 0 ? "bài viết" : "banner"} mới`}
-        </DialogTitle>
-        <DialogContent>
-          <div className="mt-2 grid gap-4">
-            <div>
-              <TextField
-                fullWidth
-                label="Tiêu đề"
-                defaultValue={editingItem?.title || ""}
-                required
-              />
-            </div>
-            {tabValue === 0 ? (
-              <>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <TextField
-                    fullWidth
-                    label="Danh mục"
-                    select
-                    defaultValue={editingItem?.category || ""}
-                    required
-                  >
-                    <MenuItem value="Khuyến mãi">Khuyến mãi</MenuItem>
-                    <MenuItem value="Tin tức">Tin tức</MenuItem>
-                    <MenuItem value="Review">Review</MenuItem>
-                  </TextField>
-                  <TextField
-                    fullWidth
-                    label="Trạng thái"
-                    select
-                    defaultValue={editingItem?.status || "draft"}
-                    required
-                  >
-                    <MenuItem value="published">Đã đăng</MenuItem>
-                    <MenuItem value="draft">Bản nháp</MenuItem>
-                  </TextField>
-                </div>
-                <div>
-                  <TextField
-                    fullWidth
-                    label="Mô tả ngắn"
-                    multiline
-                    rows={2}
-                    defaultValue={editingItem?.description || ""}
-                  />
-                </div>
-                <div>
-                  <TextField
-                    fullWidth
-                    label="Nội dung"
-                    multiline
-                    rows={10}
-                    defaultValue={editingItem?.content || ""}
-                  />
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <TextField
-                    fullWidth
-                    label="Vị trí"
-                    select
-                    defaultValue={editingItem?.position || ""}
-                    required
-                  >
-                    <MenuItem value="homepage">Trang chủ</MenuItem>
-                    <MenuItem value="movie-detail">Chi tiết phim</MenuItem>
-                    <MenuItem value="promotion">Trang khuyến mãi</MenuItem>
-                  </TextField>
-                  <TextField
-                    fullWidth
-                    label="Trạng thái"
-                    select
-                    defaultValue={editingItem?.status || "active"}
-                    required
-                  >
-                    <MenuItem value="active">Hoạt động</MenuItem>
-                    <MenuItem value="inactive">Tắt</MenuItem>
-                  </TextField>
-                </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <TextField
-                    fullWidth
-                    label="Ngày bắt đầu"
-                    type="date"
-                    defaultValue={editingItem?.startDate || ""}
-                    InputLabelProps={{ shrink: true }}
-                    required
-                  />
-                  <TextField
-                    fullWidth
-                    label="Ngày kết thúc"
-                    type="date"
-                    defaultValue={editingItem?.endDate || ""}
-                    InputLabelProps={{ shrink: true }}
-                    required
-                  />
-                </div>
-                <div>
-                  <TextField
-                    fullWidth
-                    label="Link URL"
-                    defaultValue={editingItem?.url || ""}
-                    placeholder="https://example.com"
-                  />
-                </div>
-              </>
-            )}
+      <AppDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={
+          editingItem
+            ? `Chỉnh sửa ${tabValue === 0 ? "bài viết" : "banner"}`
+            : `Thêm ${tabValue === 0 ? "bài viết" : "banner"} mới`
+        }
+        subtitle="Cập nhật nội dung và trạng thái hiển thị trên hệ thống."
+        maxWidth="md"
+        actions={
+          <>
+            <AppButton variantType="ghost" onClick={() => setDialogOpen(false)}>
+              Hủy
+            </AppButton>
+            <AppButton variantType="primary" onClick={() => setDialogOpen(false)}>
+              {editingItem ? "Lưu thay đổi" : "Thêm mới"}
+            </AppButton>
+          </>
+        }
+      >
+        <div className="grid gap-4 pt-1">
+          <div>
+            <TextField
+              fullWidth
+              size="small"
+              label="Tiêu đề"
+              defaultValue={editingItem?.title || ""}
+              required
+            />
           </div>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>Hủy</Button>
-          <Button variant="contained" className="bg-teal-500 hover:bg-teal-600">
-            {editingItem ? "Cập nhật" : "Thêm mới"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+          {tabValue === 0 ? (
+            <>
+              <div className="grid gap-4 md:grid-cols-2">
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Danh mục"
+                  select
+                  defaultValue={editingItem?.category || ""}
+                  required
+                >
+                  <MenuItem value="Khuyến mãi">Khuyến mãi</MenuItem>
+                  <MenuItem value="Tin tức">Tin tức</MenuItem>
+                  <MenuItem value="Review">Review</MenuItem>
+                </TextField>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Trạng thái"
+                  select
+                  defaultValue={editingItem?.status || "draft"}
+                  required
+                >
+                  <MenuItem value="published">Đã đăng</MenuItem>
+                  <MenuItem value="draft">Bản nháp</MenuItem>
+                </TextField>
+              </div>
+              <div>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Mô tả ngắn"
+                  multiline
+                  rows={2}
+                  defaultValue={editingItem?.description || ""}
+                />
+              </div>
+              <div>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Nội dung"
+                  multiline
+                  rows={8}
+                  defaultValue={editingItem?.content || ""}
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="grid gap-4 md:grid-cols-2">
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Vị trí"
+                  select
+                  defaultValue={editingItem?.position || ""}
+                  required
+                >
+                  <MenuItem value="homepage">Trang chủ</MenuItem>
+                  <MenuItem value="movie-detail">Chi tiết phim</MenuItem>
+                  <MenuItem value="promotion">Trang khuyến mãi</MenuItem>
+                </TextField>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Trạng thái"
+                  select
+                  defaultValue={editingItem?.status || "active"}
+                  required
+                >
+                  <MenuItem value="active">Hoạt động</MenuItem>
+                  <MenuItem value="inactive">Tắt</MenuItem>
+                </TextField>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Ngày bắt đầu"
+                  type="date"
+                  defaultValue={editingItem?.startDate || ""}
+                  InputLabelProps={{ shrink: true }}
+                  required
+                />
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Ngày kết thúc"
+                  type="date"
+                  defaultValue={editingItem?.endDate || ""}
+                  InputLabelProps={{ shrink: true }}
+                  required
+                />
+              </div>
+              <div>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Link URL"
+                  defaultValue={editingItem?.url || ""}
+                  placeholder="https://example.com"
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </AppDialog>
     </Box>
   );
 }

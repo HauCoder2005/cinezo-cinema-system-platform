@@ -31,7 +31,7 @@ const AppSelect = forwardRef<HTMLDivElement, AppSelectProps>(
           id={id}
           label={label}
           sx={{
-            borderRadius: "2px",
+            borderRadius: "6px",
             ...props.sx,
           }}
           {...props}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -44,12 +44,9 @@ export default function StaffManagement() {
 
   const [openAdd, setOpenAdd] = useState(false);
   const [editStaff, setEditStaff] = useState<IStaff | null>(null);
-  const [selectedCinema, setSelectedCinema] = useState<number | null>(null);
 
-  useEffect(() => {
-    const val = searchParams.get("cinemaId");
-    setSelectedCinema(val ? Number(val) : null);
-  }, [searchParams]);
+  const cinemaIdParam = searchParams.get("cinemaId");
+  const selectedCinema = cinemaIdParam ? Number(cinemaIdParam) : null;
 
   const page = Number(searchParams.get("page")) || 1;
   const perPage = Number(searchParams.get("perPage")) || 10;
@@ -75,7 +72,7 @@ export default function StaffManagement() {
     if (!staffData?.data) return [];
     if (Array.isArray(staffData.data)) return staffData.data.flat();
     return [];
-  }, [staffData?.data]);
+  }, [staffData]);
 
   const totalItems = staffData?.meta?.total ?? staffs.length;
 
@@ -152,7 +149,6 @@ export default function StaffManagement() {
                   value={selectedCinema ? String(selectedCinema) : ""}
                   onChange={(e) => {
                     const val = e.target.value ? Number(e.target.value) : null;
-                    setSelectedCinema(val);
                     updateQueryParams({ page: 1, cinemaId: val });
                   }}
                   options={cinemaOptions}

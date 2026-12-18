@@ -1,19 +1,14 @@
 "use client";
 
 import React, { useEffect } from "react";
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  TextField,
-} from "@mui/material";
+import Grid from "@mui/material/Grid";
 import { useForm } from "react-hook-form";
 
+import AppDialog from "@/components/common/AppDialog";
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import type { CreateWorkShiftPayload } from "@/types/data/staff/type";
-
-import { staffScheduleRoboto } from "./staffScheduleTheme";
 
 interface CreateWorkShiftDialogProps {
   open: boolean;
@@ -65,118 +60,94 @@ export default function CreateWorkShiftDialog({
     onSubmit(values);
   };
 
+  const actions = (
+    <>
+      <AppButton variantType="ghost" onClick={onClose} disabled={submitting}>
+        Hủy
+      </AppButton>
+      <AppButton
+        variantType="primary"
+        onClick={methods.handleSubmit(submitForm)}
+        loading={submitting}
+      >
+        {mode === "edit" ? "Lưu thay đổi" : "Thêm ca"}
+      </AppButton>
+    </>
+  );
+
   return (
-    <Dialog
+    <AppDialog
       open={open}
       onClose={submitting ? undefined : onClose}
-      fullWidth
-      maxWidth="sm"
-      PaperProps={{
-        className: `${staffScheduleRoboto.className}`,
-        sx: {
-          borderRadius: "8px",
-          bgcolor: "background.paper",
-          border: "1px solid",
-          borderColor: "divider",
-        },
-      }}
+      title={mode === "edit" ? "Chỉnh sửa ca làm mẫu" : "Thêm ca làm mẫu"}
+      subtitle={
+        mode === "edit"
+          ? "Cập nhật tên ca và khung giờ làm việc chuẩn."
+          : "Tạo khung giờ ca làm mới để sử dụng trong lịch phân ca."
+      }
+      actions={actions}
+      maxWidth="md"
     >
-      <DialogTitle className="border-b border-[var(--cz-border)] text-[20px] font-bold text-[var(--cz-text)]">
-        {mode === "edit" ? "Sửa ca mẫu" : "Thêm ca mẫu"}
-      </DialogTitle>
+      <AdminSection>
+        <AdminSectionBlock noBorder>
+          <Grid container spacing={2.5}>
+            {mode === "edit" ? (
+              <Grid size={{ xs: 12 }}>
+                <div className="rounded-lg border border-[var(--cz-warning)]/40 bg-[var(--cz-warning-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--cz-warning)]">
+                  Thay đổi sẽ áp dụng cho các lịch đang sử dụng ca mẫu này.
+                </div>
+              </Grid>
+            ) : null}
 
-      <DialogContent className="space-y-5 bg-[var(--cz-window)] pt-5">
-        {mode === "edit" ? (
-          <div className="rounded-[6px] border border-[var(--cz-warning)]/40 bg-[var(--cz-warning-soft)] px-3 py-3 text-sm text-[var(--cz-warning)]">
-            Áp dụng cho lịch đang dùng ca này.
-          </div>
-        ) : null}
+            <Grid size={{ xs: 12 }}>
+              <AppInput
+                size="small"
+                label="Tên ca"
+                placeholder="Ví dụ: Ca sáng"
+                InputLabelProps={{ shrink: true }}
+                {...methods.register("name", {
+                  required: "Tên ca không được để trống",
+                })}
+                error={Boolean(methods.formState.errors.name)}
+                helperText={methods.formState.errors.name?.message || " "}
+              />
+            </Grid>
 
-        <div>
-          <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--cz-text-muted)]">
-            Tên ca
-          </div>
-          <TextField
-            fullWidth
-            size="small"
-            placeholder="Ví dụ: Morning"
-            {...methods.register("name", {
-              required: "Tên ca không được để trống",
-            })}
-            error={Boolean(methods.formState.errors.name)}
-            helperText={methods.formState.errors.name?.message || " "}
-          />
-        </div>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <AppInput
+                size="small"
+                label="Giờ bắt đầu"
+                type="time"
+                InputLabelProps={{ shrink: true }}
+                {...methods.register("startTime", {
+                  required: "Giờ bắt đầu không được để trống",
+                })}
+                error={Boolean(methods.formState.errors.startTime)}
+                helperText={methods.formState.errors.startTime?.message || " "}
+                inputProps={{ step: 60 }}
+              />
+            </Grid>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--cz-text-muted)]">
-              Giờ bắt đầu
-            </div>
-            <TextField
-              fullWidth
-              size="small"
-              type="time"
-              {...methods.register("startTime", {
-                required: "Giờ bắt đầu không được để trống",
-              })}
-              error={Boolean(methods.formState.errors.startTime)}
-              helperText={methods.formState.errors.startTime?.message || " "}
-              inputProps={{ step: 60 }}
-            />
-          </div>
-
-          <div>
-            <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--cz-text-muted)]">
-              Giờ kết thúc
-            </div>
-            <TextField
-              fullWidth
-              size="small"
-              type="time"
-              {...methods.register("endTime", {
-                required: "Giờ kết thúc không được để trống",
-                validate: (value) =>
-                  value !== methods.getValues("startTime") ||
-                  "Giờ bắt đầu và kết thúc không được trùng nhau",
-              })}
-              error={Boolean(methods.formState.errors.endTime)}
-              helperText={methods.formState.errors.endTime?.message || " "}
-              inputProps={{ step: 60 }}
-            />
-          </div>
-        </div>
-      </DialogContent>
-
-      <DialogActions className="border-t border-[var(--cz-border)] px-6 py-4">
-        <Button
-          onClick={onClose}
-          disabled={submitting}
-          variant="outlined"
-          sx={{
-            borderRadius: "6px",
-            borderColor: "divider",
-            color: "text.primary",
-            textTransform: "none",
-            fontWeight: 700,
-          }}
-        >
-          Hủy
-        </Button>
-        <Button
-          onClick={methods.handleSubmit(submitForm)}
-          disabled={submitting}
-          variant="contained"
-          color="primary"
-          sx={{
-            borderRadius: "6px",
-            textTransform: "none",
-            fontWeight: 700,
-          }}
-        >
-          {submitting ? "Đang lưu" : mode === "edit" ? "Lưu thay đổi" : "Thêm ca"}
-        </Button>
-      </DialogActions>
-    </Dialog>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <AppInput
+                size="small"
+                label="Giờ kết thúc"
+                type="time"
+                InputLabelProps={{ shrink: true }}
+                {...methods.register("endTime", {
+                  required: "Giờ kết thúc không được để trống",
+                  validate: (value) =>
+                    value !== methods.getValues("startTime") ||
+                    "Giờ bắt đầu và kết thúc không được trùng nhau",
+                })}
+                error={Boolean(methods.formState.errors.endTime)}
+                helperText={methods.formState.errors.endTime?.message || " "}
+                inputProps={{ step: 60 }}
+              />
+            </Grid>
+          </Grid>
+        </AdminSectionBlock>
+      </AdminSection>
+    </AppDialog>
   );
 }

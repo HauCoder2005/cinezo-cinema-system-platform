@@ -18,7 +18,7 @@ export async function sendAssistantChat(
   const response = await getSharedHttpClient().post<IResponse<AssistantReply>>(
     "/assistant/chat",
     { messages },
-    { timeout: 130000 },
+    { timeout: 180000 },
   );
   return response.data.data;
 }

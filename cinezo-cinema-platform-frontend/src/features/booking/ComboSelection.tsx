@@ -28,12 +28,12 @@ import {
 import StepIndicator from "./StepIndicator";
 import BookingSidebar from "./BookingSidebar";
 import {
-  ArrowBack,
-  KeyboardArrowLeft,
-  KeyboardArrowRight,
-  CheckCircle,
-  Cancel,
-} from "@mui/icons-material";
+  IconArrowLeft,
+  IconCheckCircle,
+  IconChevronLeft,
+  IconChevronRight,
+  IconXCircle,
+} from "@/components/icons/CinezoIcons";
 import ConfirmBackStep from "@/components/popup/ConfirmBackStep";
 import { Combo, IComboItem } from "@/types/data/combo";
 import { useCheckVoucherMutation } from "@/types/data/voucher/voucher";
@@ -54,7 +54,7 @@ function mapApiConcessionToBooking(item: IComboItem): ICombo {
     name: item.name,
     description: item.description ?? "",
     price: item.price,
-    image: resolveMediaUrl(item.imageUrl, "/poster/placeholder.jpg"),
+    image: resolveMediaUrl(item.imageUrl, "/poster/poster.jpg"),
     quantity: 0,
     itemType: normalizedType,
   };
@@ -337,7 +337,7 @@ export default function ComboSelectionStep() {
                     onClick={() => setOpenConfirmBackStep(true)}
                     className="text-[var(--cz-text)] cursor-pointer text-sm bg-[var(--cz-window)] hover:bg-[var(--cz-elevated)] border border-[var(--cz-border-strong)] px-4 py-2.5 rounded-[var(--cz-radius-control)] inline-flex items-center gap-1.5 transition-colors font-medium"
                   >
-                    <ArrowBack fontSize="small" />
+                    <IconArrowLeft size={16} />
                     <span>Chọn lại ghế</span>
                   </button>
 
@@ -440,7 +440,7 @@ export default function ComboSelectionStep() {
                         disabled={combo.quantity === 0}
                         className="cursor-pointer w-10 h-10 rounded-full bg-[var(--cz-subtle)] text-[var(--cz-text)] border border-[var(--cz-border)] flex items-center justify-center hover:border-[var(--cz-border-strong)] disabled:opacity-40 disabled:cursor-not-allowed transition"
                       >
-                        <KeyboardArrowLeft />
+                        <IconChevronLeft size={18} />
                       </button>
 
                       <span className="text-[var(--cz-text)] text-xl font-bold w-8 text-center font-mono tabular-nums">
@@ -452,7 +452,7 @@ export default function ComboSelectionStep() {
                         onClick={() => updateQuantity(combo.id, 1)}
                         className="cursor-pointer w-10 h-10 rounded-full bg-[var(--cz-accent)] text-white flex items-center justify-center hover:bg-[var(--cz-accent-hover)] transition"
                       >
-                        <KeyboardArrowRight />
+                        <IconChevronRight size={18} />
                       </button>
                     </div>
                   </div>
@@ -461,7 +461,7 @@ export default function ComboSelectionStep() {
             )}
           </div>
 
-          <div className="lg:col-span-4 space-y-5">
+          <div className="lg:col-span-4 lg:sticky lg:top-[128px] lg:self-start space-y-5">
             {/* KHỐI VOUCHER */}
             <div className="bg-[var(--cz-window)] rounded-[var(--cz-radius-window)] p-5 border border-[var(--cz-border)] shadow-[var(--cz-shadow-window)]">
               <h3 className="text-[var(--cz-text)] font-bold mb-4">Voucher & Ưu đãi</h3>
@@ -487,7 +487,7 @@ export default function ComboSelectionStep() {
               ) : (
                 <div className="flex justify-between items-center bg-[var(--cz-success-soft)] border border-[var(--cz-success)]/25 rounded-[var(--cz-radius-control)] px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <CheckCircle sx={{ color: "var(--cz-success)" }} fontSize="small" />
+                    <IconCheckCircle size={18} className="text-[var(--cz-success)] shrink-0" />
                     <div>
                       <span className="text-[var(--cz-text)] font-bold block leading-none">
                         {appliedVoucher.code}
@@ -503,7 +503,7 @@ export default function ComboSelectionStep() {
                     onClick={handleRemoveVoucher}
                     className="cursor-pointer text-[var(--cz-text-muted)] hover:text-[var(--cz-text)] transition-colors"
                   >
-                    <Cancel fontSize="small" />
+                    <IconXCircle size={18} />
                   </button>
                 </div>
               )}

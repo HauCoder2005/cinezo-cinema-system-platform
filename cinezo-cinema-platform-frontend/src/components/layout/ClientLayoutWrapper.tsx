@@ -44,8 +44,11 @@ export default function ClientLayoutWrapper({
         <Suspense fallback={PageFallback}>{children}</Suspense>
       </div>
       <Footer />
-      {isAuthenticated && isClient && (
-        <AssistantChat key={user?.id || user?.email} />
+      {(!isAuthenticated || isClient) && (
+        <AssistantChat
+          key={user?.id || user?.email || "guest"}
+          isGuest={!isAuthenticated}
+        />
       )}
     </div>
   );

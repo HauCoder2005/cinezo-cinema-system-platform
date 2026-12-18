@@ -119,7 +119,9 @@ export default function NewsList({
         <div className="mb-8 rounded-[8px] border border-[var(--cz-border)] bg-[var(--cz-window)] p-6 shadow-[var(--cz-shadow-window)] sm:p-8">
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div className="flex items-start gap-3.5">
-              <IconNews size={34} className="mt-0.5 shrink-0" />
+              <span className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] text-[var(--cz-accent)]">
+                <IconNews size={22} />
+              </span>
               <div>
                 <h1 className="font-heading text-2xl font-bold text-[var(--cz-text)] sm:text-3xl lg:text-4xl">
                   Tin Mới & Ưu Đãi Cinezo
@@ -157,13 +159,13 @@ export default function NewsList({
                 )}
               </div>
 
-              <div className="inline-flex h-11 overflow-hidden rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] p-1">
+              <div className="inline-flex h-11 shrink-0 items-center overflow-hidden rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] p-1">
                 <button
                   type="button"
                   onClick={() => setSortKey("newest")}
-                  className={`rounded-[4px] px-3.5 text-xs font-bold transition-colors sm:text-sm ${
+                  className={`h-full whitespace-nowrap rounded-[4px] px-3.5 text-xs font-bold transition-colors sm:text-sm ${
                     sortKey === "newest"
-                      ? "bg-[var(--cz-brand-blue)] text-white"
+                      ? "bg-[var(--cz-brand-blue-fill)] text-white"
                       : "text-[var(--cz-text-muted)] hover:text-[var(--cz-text)]"
                   }`}
                 >
@@ -172,9 +174,9 @@ export default function NewsList({
                 <button
                   type="button"
                   onClick={() => setSortKey("oldest")}
-                  className={`rounded-[4px] px-3.5 text-xs font-bold transition-colors sm:text-sm ${
+                  className={`h-full whitespace-nowrap rounded-[4px] px-3.5 text-xs font-bold transition-colors sm:text-sm ${
                     sortKey === "oldest"
-                      ? "bg-[var(--cz-brand-blue)] text-white"
+                      ? "bg-[var(--cz-brand-blue-fill)] text-white"
                       : "text-[var(--cz-text-muted)] hover:text-[var(--cz-text)]"
                   }`}
                 >
@@ -192,7 +194,7 @@ export default function NewsList({
                 onClick={() => setSelectedCategory("")}
                 className={`rounded-[6px] border px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
                   selectedCategory === ""
-                    ? "border-[var(--cz-brand-blue)] bg-[var(--cz-brand-blue)] text-white"
+                    ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
                     : "border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] text-[var(--cz-text-muted)] hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-text)]"
                 }`}
               >
@@ -207,7 +209,7 @@ export default function NewsList({
                     onClick={() => setSelectedCategory(active ? "" : cat)}
                     className={`rounded-[6px] border px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
                       active
-                        ? "border-[var(--cz-brand-blue)] bg-[var(--cz-brand-blue)] text-white"
+                        ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
                         : "border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] text-[var(--cz-text-muted)] hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-text)]"
                     }`}
                   >
@@ -380,7 +382,7 @@ export default function NewsList({
                     onClick={() => updateQuery({ page: String(p) })}
                     className={`inline-flex h-10 w-10 items-center justify-center rounded-[6px] border text-sm font-bold ${
                       p === currentPage
-                        ? "border-[var(--cz-brand-blue)] bg-[var(--cz-brand-blue)] text-white"
+                        ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
                         : "border-[var(--cz-border-strong)] bg-[var(--cz-window)] text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)]"
                     }`}
                   >

@@ -18,7 +18,7 @@ export default function AppIconButton({
     <IconButton
       size="small"
       sx={{
-        borderRadius: "0px",
+        borderRadius: "6px",
         p: 0.75,
         "&:hover": { bgcolor: "action.hover" },
         ...sx,

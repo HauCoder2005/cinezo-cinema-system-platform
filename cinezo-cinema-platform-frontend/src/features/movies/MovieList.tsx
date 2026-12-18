@@ -230,6 +230,7 @@ export default function CinemaList({
                 value={selectedGenre}
                 onChange={(e) => handleGenreChange(e.target.value)}
                 aria-label="Lọc theo thể loại"
+                style={{ appearance: "none", WebkitAppearance: "none", MozAppearance: "none" }}
                 className="h-10 appearance-none rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] pl-3.5 pr-9 text-sm font-semibold text-[var(--cz-text)] transition-colors focus:border-[var(--cz-brand-blue)] focus:outline-none"
               >
                 <option value="">Tất cả thể loại</option>
@@ -308,7 +309,7 @@ export default function CinemaList({
               <button
                 type="button"
                 onClick={() => refetch()}
-                className="mt-4 inline-flex items-center gap-2 rounded-[6px] bg-[var(--cz-brand-blue)] px-5 py-2.5 text-sm font-bold text-white"
+                className="mt-4 inline-flex items-center gap-2 rounded-[6px] bg-[var(--cz-brand-blue-fill)] px-5 py-2.5 text-sm font-bold text-white hover:bg-[var(--cz-brand-blue-fill-hover)]"
               >
                 <IconReset size={16} />
                 Thử lại
@@ -323,7 +324,7 @@ export default function CinemaList({
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="mt-4 rounded-[6px] border border-[var(--cz-brand-blue)] px-5 py-2 text-sm font-bold text-[var(--cz-brand-blue)] hover:bg-[var(--cz-brand-blue)] hover:text-white"
+                  className="mt-4 rounded-[6px] border border-[var(--cz-brand-blue)] px-5 py-2 text-sm font-bold text-[var(--cz-brand-blue)] hover:border-[var(--cz-brand-blue-fill)] hover:bg-[var(--cz-brand-blue-fill)] hover:text-white"
                 >
                   Đặt lại bộ lọc
                 </button>
@@ -370,7 +371,7 @@ export default function CinemaList({
                       onClick={() => handlePageChange(p)}
                       className={`inline-flex h-10 w-10 items-center justify-center rounded-[6px] border text-sm font-bold transition-colors ${
                         p === safePage
-                          ? "border-[var(--cz-brand-blue)] bg-[var(--cz-brand-blue)] text-white"
+                          ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
                           : "border-[var(--cz-border-strong)] bg-[var(--cz-window)] text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)]"
                       }`}
                     >

@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -53,11 +53,15 @@ export default function LoginPage() {
     notify.error(oauthErrorMessage);
   }, [oauthErrorCode, oauthErrorMessage]);
 
+  const storedRedirect = useSyncExternalStore(
+    () => () => {},
+    peekPendingAuthRedirect,
+    () => null,
+  );
+
   const redirectTarget = useMemo(
-    () =>
-      extractRedirectFromSearchParams(searchParams) ||
-      peekPendingAuthRedirect(),
-    [searchParams],
+    () => extractRedirectFromSearchParams(searchParams) || storedRedirect,
+    [searchParams, storedRedirect],
   );
 
   useEffect(() => {
@@ -261,15 +265,21 @@ export default function LoginPage() {
               </h2>
               <ul className="space-y-4 text-sm text-slate-200 sm:text-[15px]">
                 <li className="flex items-center gap-3.5">
-                  <Ticket size={24} className="shrink-0" />
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-white/10 text-[#FF8FA3]">
+                    <Ticket size={19} />
+                  </span>
                   <span>Chọn ghế trực quan theo phòng chiếu, nhận mã QR vào rạp ngay</span>
                 </li>
                 <li className="flex items-center gap-3.5">
-                  <Sparkles size={24} className="shrink-0" />
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-white/10 text-[#FFD166]">
+                    <Sparkles size={19} />
+                  </span>
                   <span>Tích lũy điểm thưởng & ưu đãi bắp nước hấp dẫn mỗi tuần</span>
                 </li>
                 <li className="flex items-center gap-3.5">
-                  <ShieldCheck size={24} className="shrink-0" />
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-white/10 text-[#34D399]">
+                    <ShieldCheck size={19} />
+                  </span>
                   <span>Thanh toán VNPay, MoMo an toàn, nhanh chóng và minh bạch</span>
                 </li>
               </ul>
