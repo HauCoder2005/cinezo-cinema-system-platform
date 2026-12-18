@@ -10,7 +10,9 @@ import yaml
 from pydantic import ValidationError
 
 from cinezo_data import SCHEMA_VERSION
+from cinezo_data.config import Settings
 from cinezo_data.models import Sample, ToolCatalogue, ToolSpec
+from cinezo_data.scenarios import load_scenarios, validate_scenarios
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = ROOT / "contracts"
@@ -23,7 +25,7 @@ def _load_yaml(path: Path) -> Any:
 def test_sample_schema_version_matches_package() -> None:
     schema = json.loads((CONTRACTS / "sample.schema.json").read_text(encoding="utf-8"))
     assert schema["x-schema-version"] == SCHEMA_VERSION
-    assert schema["properties"]["schema_version"]["const"] == SCHEMA_VERSION
+    assert SCHEMA_VERSION in schema["properties"]["schema_version"]["enum"]
 
 
 def test_sample_model_fields_match_schema_properties() -> None:
@@ -36,7 +38,7 @@ def test_tool_catalogue_parses() -> None:
     names = [tool.name for tool in catalogue.tools]
     assert len(names) == 17
     assert names[0] == "search_movies"
-    assert catalogue.version == "0.1.0"
+    assert catalogue.version == "0.2.0"
     assert catalogue.tools[0].agent == "customer"
     assert catalogue.tools[0].parameters["type"] == "object"
 
@@ -97,7 +99,7 @@ def test_tool_requires_allowed_roles_and_read_only() -> None:
     payload["allowed_roles"] = []
     with pytest.raises(ValidationError):
         ToolSpec.model_validate(payload)
-    payload["allowed_roles"] = ["CUSTOMER"]
+    payload["allowed_roles"] = ["CLIENT"]
     payload["read_only"] = False
     with pytest.raises(ValidationError):
         ToolSpec.model_validate(payload)
@@ -130,10 +132,19 @@ def _catalogue() -> ToolCatalogue:
 
 
 def test_assistant_requires_sign_in_for_every_customer_tool() -> None:
-    """ADR 0005: Cinezo Assistant chỉ dành cho người đã đăng nhập; 9 tool customer chỉ có CUSTOMER."""
+    """ADR 0005: Cinezo Assistant chỉ dành cho người đã đăng nhập; 9 tool customer chỉ có CLIENT."""
     customer = {tool.name: tool.allowed_roles for tool in _catalogue().tools if tool.agent == "customer"}
     assert set(customer) == CUSTOMER_TOOLS
-    assert all(roles == ["CUSTOMER"] for roles in customer.values()), customer
+    assert all(roles == ["CLIENT"] for roles in customer.values()), customer
+
+
+def test_catalogue_roles_match_backend() -> None:
+    # Role names seeded by PostgreSQL migration V1__baseline_schema.sql.
+    backend_roles = {"ADMIN", "CLIENT", "STAFF", "MANAGER"}
+    for tool in _catalogue().tools:
+        assert set(tool.allowed_roles) <= backend_roles
+        if tool.agent == "business":
+            assert set(tool.allowed_roles) == {"ADMIN", "MANAGER"}
 
 
 def test_calculate_booking_price_uses_existing_authenticated_route() -> None:
@@ -154,7 +165,7 @@ def test_search_policy_topic_is_closed_enum() -> None:
 
 
 def test_catalogue_rejects_anonymous_duplicate_and_unknown_roles() -> None:
-    for roles in (["ANONYMOUS", "CUSTOMER"], ["CUSTOMER", "CUSTOMER"], ["GUEST"]):
+    for roles in (["ANONYMOUS", "CLIENT"], ["CLIENT", "CLIENT"], ["GUEST"], ["CUSTOMER"]):
         payload = _tool_payload()
         payload["allowed_roles"] = roles
         with pytest.raises(ValidationError):
@@ -167,11 +178,15 @@ def test_catalogue_rejects_anonymous_duplicate_and_unknown_roles() -> None:
         ToolSpec.model_validate(business)
 
 
-def test_example_scenario_references_known_tools() -> None:
-    catalogue = ToolCatalogue.model_validate(_load_yaml(CONTRACTS / "tools.yaml"))
-    scenario = _load_yaml(ROOT / "scenarios" / "customer" / "example.yaml")
-    assert scenario["agent"] == "customer"
-    assert set(scenario["tools"]) <= {tool.name for tool in catalogue.tools}
+def test_scenario_catalogue_coverage() -> None:
+    settings = Settings()
+    scenarios = load_scenarios(settings.scenarios_dir)
+    validate_scenarios(scenarios, _catalogue(), settings)
+    original = [s for s in scenarios if s.target_split is None]
+    assert len(original) == 71
+    assert sum(s.category == "security" for s in original) == 6
+    assert sum(s.agent == "customer" and s.category != "security" for s in original) == 35
+    assert sum(s.agent == "business" and s.category != "security" for s in original) == 30
 
 
 def test_sample_model_accepts_minimal_valid_sample() -> None:
@@ -190,3 +205,23 @@ def test_sample_model_accepts_minimal_valid_sample() -> None:
         }
     )
     assert sample.schema_version == SCHEMA_VERSION
+
+
+def test_performance_ranking_and_role_scope() -> None:
+    from jsonschema import Draft202012Validator
+
+    from cinezo_data.models import ToolCall, validate_call_scope
+
+    tools = {tool.name: tool for tool in _catalogue().tools}
+    dates = {"start_date": "2026-12-01", "end_date": "2026-12-10"}
+    movie = Draft202012Validator(tools["get_movie_performance"].parameters)
+    assert movie.is_valid({**dates, "sort_by": "occupancy", "limit": 20})
+    assert not movie.is_valid({**dates, "sort_by": "invalid"})
+    assert not movie.is_valid({**dates, "limit": 21})
+    branch = ToolCall(name="get_branch_performance", arguments=dates)
+    assert Draft202012Validator(tools[branch.name].parameters).is_valid(dates)
+    validate_call_scope(branch, "ADMIN", None)
+    with pytest.raises(ValueError, match="only ADMIN"):
+        validate_call_scope(branch, "MANAGER", 2)
+    with pytest.raises(ValueError, match="branch scope"):
+        validate_call_scope(branch.model_copy(update={"arguments": {**dates, "branch_id": 3}}), "MANAGER", 2)

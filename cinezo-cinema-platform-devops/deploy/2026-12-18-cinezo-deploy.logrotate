@@ -1,0 +1,10 @@
+/var/log/cinezo-deploy.log {
+    daily
+    maxsize 10M
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 deploy deploy
+}

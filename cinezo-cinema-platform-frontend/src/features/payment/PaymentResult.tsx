@@ -10,6 +10,7 @@ import { resetBooking } from "@/store/bookingSlice";
 import { formatTime } from "@/utils/format";
 import { Booking, useRetryPayment } from "@/types/data/booking";
 import { notify } from "@/lib/notifications";
+import PaymentSandboxNotice from "./PaymentSandboxNotice";
 
 const PAYMENT_METHODS = [
   {
@@ -56,6 +57,7 @@ function TicketSuccess({ bookingCode }: { bookingCode: string }) {
         <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight mb-2">
           Thanh toán thành công!
         </h1>
+        <PaymentSandboxNotice />
         <p className="text-white/65 text-sm leading-relaxed mb-6">
           Chúc mừng bạn đã đặt vé thành công. Xuất trình mã QR dưới đây tại rạp
           hoặc quầy soát vé để vào phòng chiếu.
@@ -128,27 +130,12 @@ function TicketSuccess({ bookingCode }: { bookingCode: string }) {
   );
 }
 
-function TicketFailed({ bookingCode }: { bookingCode: string }) {
-  const { data: holdDetail } = useQuery({
-    ...Booking.getHoldDetailBooking(bookingCode),
-    enabled: Boolean(bookingCode),
-  });
-
-  const [selected, setSelected] = useState<"momo" | "vnpay">("momo");
-  const { mutate: retryPayment, isPending: isRetrying } = useRetryPayment();
-  const remainingSeconds: number | undefined =
-    holdDetail?.data?.remainingSeconds;
-  const [timeLeft, setTimeLeft] = useState<number>(remainingSeconds ?? 0);
+function HoldCountdown({ initialSeconds }: { initialSeconds: number }) {
+  const [timeLeft, setTimeLeft] = useState<number>(initialSeconds);
+  const isExpired = timeLeft <= 0;
 
   useEffect(() => {
-    if (remainingSeconds !== undefined) {
-      setTimeLeft(remainingSeconds);
-    }
-  }, [remainingSeconds]);
-
-  useEffect(() => {
-    if (remainingSeconds === undefined) return;
-    if (timeLeft <= 0) {
+    if (isExpired) {
       notify.error("Thời gian giữ ghế của bạn đã hết");
       window.location.href = "/";
       return;
@@ -158,7 +145,28 @@ function TicketFailed({ bookingCode }: { bookingCode: string }) {
       setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [timeLeft, remainingSeconds]);
+  }, [isExpired]);
+
+  return (
+    <div className="flex items-center justify-between p-3 bg-white/5 rounded-lg mb-6 text-sm">
+      <span className="text-white/70">Thời gian giữ ghế còn lại:</span>
+      <span className="font-mono font-bold text-[#FF4D5E]">
+        {formatTime(timeLeft)}
+      </span>
+    </div>
+  );
+}
+
+function TicketFailed({ bookingCode }: { bookingCode: string }) {
+  const { data: holdDetail, dataUpdatedAt } = useQuery({
+    ...Booking.getHoldDetailBooking(bookingCode),
+    enabled: Boolean(bookingCode),
+  });
+
+  const [selected, setSelected] = useState<"momo" | "vnpay">("momo");
+  const { mutate: retryPayment, isPending: isRetrying } = useRetryPayment();
+  const remainingSeconds: number | undefined =
+    holdDetail?.data?.remainingSeconds;
 
   const handleRetryPaymentSubmit = () => {
     if (!bookingCode) {
@@ -200,18 +208,17 @@ function TicketFailed({ bookingCode }: { bookingCode: string }) {
           <X className="text-red-500" size={32} />
         </div>
         <h2 className="text-2xl font-bold mb-2">Thanh toán không thành công</h2>
+        <PaymentSandboxNotice />
         <p className="text-white/60 text-sm mb-6">
           Giao dịch thanh toán chưa thể hoàn tất. Bạn có thể thử thanh toán lại
           trong thời gian giữ ghế.
         </p>
 
         {bookingCode && remainingSeconds !== undefined && (
-          <div className="flex items-center justify-between p-3 bg-white/5 rounded-lg mb-6 text-sm">
-            <span className="text-white/70">Thời gian giữ ghế còn lại:</span>
-            <span className="font-mono font-bold text-[#FF4D5E]">
-              {formatTime(timeLeft)}
-            </span>
-          </div>
+          <HoldCountdown
+            key={`${bookingCode}-${dataUpdatedAt}-${remainingSeconds}`}
+            initialSeconds={remainingSeconds}
+          />
         )}
 
         {bookingCode ? (

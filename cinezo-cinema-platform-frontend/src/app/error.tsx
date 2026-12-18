@@ -26,7 +26,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           <button
             type="button"
             onClick={reset}
-            className="rounded-[6px] bg-[var(--cz-brand-blue)] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-hover)]"
+            className="rounded-[6px] bg-[var(--cz-brand-blue-fill)] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-fill-hover)]"
           >
             Thử lại
           </button>

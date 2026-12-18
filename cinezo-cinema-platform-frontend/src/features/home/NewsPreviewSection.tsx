@@ -17,7 +17,9 @@ function NewsPreviewSectionInner({ posts }: NewsPreviewSectionProps) {
     <section className="mt-16 sm:mt-20">
       <div className="mb-7 flex items-center justify-between border-b border-[var(--cz-border)] pb-4">
         <div className="flex items-center gap-3">
-          <IconNews size={30} className="shrink-0" />
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] text-[var(--cz-accent)]">
+            <IconNews size={19} />
+          </span>
           <h2 className="font-heading text-xl font-bold uppercase tracking-wide text-[var(--cz-text)] sm:text-2xl">
             Tin mới & Ưu đãi
           </h2>

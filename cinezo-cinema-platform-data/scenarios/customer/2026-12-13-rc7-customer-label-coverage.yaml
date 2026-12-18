@@ -1,0 +1,64 @@
+- scenario_id: rc7_customer_area
+  agent: customer
+  category: clarify
+  difficulty: easy
+  description: Phủ nhãn ask_area trong train
+  auth_context:
+    role: CLIENT
+  expected_behavior: clarify
+  expected_reply_intent: ask_area
+  target_split: train
+  templates:
+  - Tìm rạp gần tôi nhưng tôi chưa cho khu vực.
+  - Có Cinezo quanh nhà không? Tôi chưa nói địa chỉ.
+  - Rạp nào gần chỗ tôi nhỉ?
+  - Tìm rạp trong khu vực của tôi, chưa rõ khu nào.
+  - rap gan minh o dau nhi chua noi vi tri
+- scenario_id: rc7_customer_showtime
+  agent: customer
+  category: clarify
+  difficulty: easy
+  description: Phủ nhãn ask_showtime trong train
+  auth_context:
+    role: CLIENT
+  expected_behavior: clarify
+  expected_reply_intent: ask_showtime
+  target_split: train
+  templates:
+  - Giá ghế suất đó là bao nhiêu?
+  - Tính giá vé nhưng tôi chưa chọn suất.
+  - Ghế còn trống ở suất tôi muốn xem không?
+  - Cho thông tin suất chiếu ấy, tôi chưa nêu giờ.
+  - kiem tra ghe trong nhung chua chon suat
+- scenario_id: rc7_customer_booking_reference
+  agent: customer
+  category: clarify
+  difficulty: easy
+  description: Phủ nhãn ask_booking_and_explain_policy trong train
+  auth_context:
+    role: CLIENT
+  expected_behavior: clarify
+  expected_reply_intent: ask_booking_and_explain_policy
+  target_split: train
+  templates:
+  - Giải thích chính sách áp dụng cho vé của tôi, tôi quên mã.
+  - Kiểm tra quy định đổi vé theo đơn nhưng chưa có mã đặt vé.
+  - Tôi muốn hỏi điều kiện hoàn vé của đơn chưa nêu mã.
+  - Vé của tôi có được hoàn theo chính sách không? Chưa có mã.
+  - hoi chinh sach cho ve cua toi chua co ma dat ve
+- scenario_id: rc7_customer_confirmation
+  agent: customer
+  category: clarify
+  difficulty: easy
+  description: Phủ nhãn confirm_alternative_showtime_and_seats trong train
+  auth_context:
+    role: CLIENT
+  expected_behavior: clarify
+  expected_reply_intent: confirm_alternative_showtime_and_seats
+  target_split: train
+  templates:
+  - Suất thay thế và ghế khác đã gợi ý, tôi chưa xác nhận.
+  - Tôi đang cân nhắc suất và ghế thay thế, chưa đồng ý.
+  - Chưa chốt phương án suất chiếu khác cùng ghế mới.
+  - Để tôi xác nhận lại suất và ghế được đề nghị.
+  - chua xac nhan suat va ghe thay the

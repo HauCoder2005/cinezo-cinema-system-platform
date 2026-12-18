@@ -109,7 +109,7 @@ function MovieCardInner({
               onClick={() => onBookClick(id)}
               className="inline-flex min-h-[42px] w-full items-center justify-center gap-2.5 rounded-[6px] bg-[linear-gradient(90deg,#0A64A7_0%,#258DCF_52%,#3DB1F3_100%)] px-4 py-2 text-sm font-extrabold uppercase tracking-wider text-white shadow-sm transition-all hover:brightness-105 active:scale-[0.99]"
             >
-              <IconTicket size={18} className="-rotate-12 text-[#FFB3C1]" />
+              <IconTicket size={18} className="-rotate-12 text-[#FFE066]" />
               Mua vé
             </button>
           ) : (
@@ -121,7 +121,7 @@ function MovieCardInner({
                   : "bg-[linear-gradient(90deg,#FF4D5E_0%,#FF7583_100%)]"
               }`}
             >
-              <IconTicket size={18} className="-rotate-12 text-[#FFE082]" />
+              <IconTicket size={18} className="-rotate-12 text-[#FFE066]" />
               {isNowShowing ? "Mua vé" : "Xem chi tiết"}
             </Link>
           )}

@@ -1,260 +1,463 @@
-"use client"
+/* eslint-disable @next/next/no-img-element */
+"use client";
 
-import { useNotification } from "@/hooks/useNotification";
-import { initialPostData, IPost, Post, PostFormData, useUpdatePostMutation } from "@/types/data/post";
-import { Backdrop, Fade, Modal } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import CloudUploadIcon from "@mui/icons-material/CloudUploadOutlined";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import { createPostSchema } from "@/types/data/post/schema/post";
+import React, { ChangeEvent, MouseEvent, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import Box from "@mui/material/Box";
+import Grid from "@mui/material/Grid";
+import Typography from "@mui/material/Typography";
+import { Trash2, UploadCloud } from "lucide-react";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useForm } from "react-hook-form";
-import { useEffect, useState } from "react";
-import PostEditor from "../PostEditor";
+import { Controller, Resolver, SubmitHandler, useForm } from "react-hook-form";
 
-export default function EditPostModal({ open, onClose, refetchPost, post }:
-    { open: boolean; onClose: () => void, refetchPost: () => void, post: IPost }
-) {
-    useEffect(() => {
-        if (post) {
-            methods.reset(post);
-        }
-    }, [post]);
+import AppDialog from "@/components/common/AppDialog";
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppSelect from "@/components/common/AppSelect";
+import AppIconButton from "@/components/common/AppIconButton";
+import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
+import { useNotification } from "@/hooks/useNotification";
+import { useThemeMode } from "@/providers/AppThemeProvider";
+import { createPostSchema } from "@/types/data/post/schema/post";
+import {
+  Category,
+  IPost,
+  PostFormValues,
+  useUpdatePostMutation,
+} from "@/types/data/post";
 
-    const data = post;
-    console.log(data);
-    const n = useNotification();
-    const [previews, setPreviews] = useState<{
-        banner: string | null;
-    }>({
-        banner: null,
+const MDEditor = dynamic(() => import("@uiw/react-md-editor"), {
+  ssr: false,
+});
+
+const FORM_ID = "edit-post-form";
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+function toDateTimeLocal(value?: string | null): string {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value.slice(0, 16);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours()
+  )}:${pad(d.getMinutes())}`;
+}
+
+export default function EditPostModal({
+  open,
+  onClose,
+  refetchPost,
+  post,
+}: {
+  open: boolean;
+  onClose: () => void;
+  refetchPost: () => void;
+  post: IPost;
+}) {
+  const n = useNotification();
+  const { mode } = useThemeMode();
+  const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL || "";
+
+  const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
+  const [imageCleared, setImageCleared] = useState(false);
+
+  const postResolver = yupResolver(createPostSchema()) as Resolver<PostFormValues>;
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    resetField,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<PostFormValues>({
+    defaultValues: {
+      title: post?.title ?? "",
+      slug: post?.slug ?? "",
+      excerpt: post?.excerpt ?? "",
+      content: post?.content ?? "",
+      category: post?.category ?? "",
+      cover_url: post?.coverUrl ?? "",
+      coverUrl: post?.coverUrl ?? "",
+      is_published: post?.published === true || post?.published === 1 ? 1 : 0,
+      published_at: toDateTimeLocal(post?.publishedAt),
+    },
+    mode: "onChange",
+    resolver: postResolver,
+  });
+
+  const { mutate: updatePost, isPending: isUpdating } = useUpdatePostMutation();
+  const isSaving = isSubmitting || isUpdating;
+
+  useEffect(() => {
+    if (!open || !post) return;
+    reset({
+      title: post.title ?? "",
+      slug: post.slug ?? "",
+      excerpt: post.excerpt ?? "",
+      content: post.content ?? "",
+      category: post.category ?? "",
+      cover_url: post.coverUrl ?? "",
+      coverUrl: post.coverUrl ?? "",
+      is_published: post.published === true || post.published === 1 ? 1 : 0,
+      published_at: toDateTimeLocal(post.publishedAt),
     });
-    const methods = useForm<any>({
-        defaultValues: post,
-        mode: "onChange",
-        resolver: yupResolver(createPostSchema())
-    })
+  }, [open, post, reset]);
 
-    const { mutate: updatePost } = useUpdatePostMutation()
-    const onSubmit = async (data: any) => {
-        const formData = new FormData();
-        if (data.title) formData.append("title", String(data.title).trim());
-        if (data.slug) formData.append("slug", String(data.slug).trim());
-        if (data.excerpt) formData.append("excerpt", String(data.excerpt).trim());
-        if (data.content) formData.append("content", String(data.content));
-        if (data.category) formData.append("category", String(data.category));
-        formData.append("coverUrl", data.coverUrl || data.cover_url || "");
+  useEffect(() => {
+    return () => {
+      if (uploadedPreview) {
+        URL.revokeObjectURL(uploadedPreview);
+      }
+    };
+  }, [uploadedPreview]);
 
-        const isPublished = data.published === true || data.published === 1 || data.is_published === 1;
-        formData.append("published", isPublished ? "true" : "false");
+  const existingPreview =
+    !imageCleared && post?.coverUrl
+      ? post.coverUrl.startsWith("http")
+        ? post.coverUrl
+        : `${urlImage}${post.coverUrl}`
+      : null;
+  const bannerPreview = uploadedPreview ?? existingPreview;
 
-        if (data.publishedAt || data.published_at) {
-            formData.append("publishedAt", data.publishedAt || data.published_at);
-        }
+  const handleBannerFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-        if (data.bannerFile && data.bannerFile instanceof FileList && data.bannerFile.length > 0) {
-            formData.append("bannerFile", data.bannerFile[0]);
-        }
-
-        updatePost({ id: post.id, payload: formData }, {
-            onSuccess: () => {
-                onClose();
-                n.success("Cập nhật bài viết thành công!");
-                refetchPost();
-            },
-            onError: (Error) => {
-                n.error(Error.message || "Cập nhật bài viết thất bại.");
-            }
-        });
-    }
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, fieldName: "bannerFile") => {
-        const file = e.target.files?.[0];
-        if (file) {
-            const url = URL.createObjectURL(file);
-            setPreviews((prev) => ({
-                ...prev, "banner": url
-            }))
-        }
-    }
-    const removeImage = (
-        e: React.MouseEvent,
-        fieldName: "bannerFile") => {
-        e.preventDefault;
-        e.stopPropagation;
-        setPreviews((prev) => ({
-            ...prev, "banner": null
-        }))
-        methods.setValue(fieldName, null as any);
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      n.error("Ảnh banner chỉ hỗ trợ định dạng JPEG, PNG hoặc WEBP.");
+      event.target.value = "";
+      resetField("bannerFile");
+      return;
     }
 
-    const inputClass =
-        "w-full rounded-lg bg-white border border-zinc-300 px-4 py-2.5 text-zinc-900 focus:border-[#ec131e] focus:ring-1 focus:ring-[#ec131e] focus:outline-none placeholder-zinc-400 transition-colors";
-    const labelClass = "block text-sm font-medium text-zinc-700 mb-1.5";
-    return (
-        <Modal
-            open={open}
-            onClose={onClose}
-            closeAfterTransition
-            slots={{ backdrop: Backdrop }}
-            slotProps={{
-                backdrop: {
-                    timeout: 500,
-                    className: "bg-black/60 backdrop-blur-sm",
-                },
-            }}
-            className="flex items-center justify-center p-4 overflow-y-auto"
-        >
-            <Fade in={open}>
-                <div className="relative w-full max-w-4xl rounded-xl bg-white border border-zinc-200 shadow-2xl flex flex-col max-h-[90vh] outline-none font-sans">
-                    {/* Header */}
-                    <div className="flex items-center justify-between border-b border-zinc-200 p-6 shrink-0">
-                        <h3 className="text-xl font-bold text-zinc-900">Edit Post</h3>
-                        <button
-                            onClick={onClose}
-                            className="text-zinc-500 hover:text-zinc-900 transition-colors p-1 rounded-full hover:bg-zinc-100"
-                        >
-                            <CloseIcon />
-                        </button>
-                    </div>
+    if (file.size > MAX_IMAGE_SIZE) {
+      n.error("Ảnh banner không được vượt quá 5 MB.");
+      event.target.value = "";
+      resetField("bannerFile");
+      return;
+    }
 
-                    {/* Form Body */}
-                    <div className="p-6 overflow-y-auto custom-scrollbar">
-                        <form
-                            id="add-movie-form"
-                            onSubmit={methods.handleSubmit(onSubmit)}
-                            className="grid grid-cols-1 md:grid-cols-2 gap-6"
-                        >
-                            {/* Title */}
-                            <div className="col-span-1 md:col-span-2">
-                                <label className={labelClass}>Title</label>
-                                <input
-                                    name="title"
-                                    {...methods.register("title")}
-                                    type="text"
-                                    placeholder="Title"
-                                    className={inputClass}
-                                />
-                            </div>
-                            {/*Slug*/}
-                            <div className="col-span-1 md:col-span-2">
-                                <label className={labelClass}>Slug</label>
-                                <input
-                                    name="slug"
-                                    {...methods.register("slug")}
-                                    type="text"
-                                    placeholder="Slug"
-                                    className={inputClass}
-                                />
-                            </div>
-                            {/*Excerpt*/}
-                            <div className="col-span-1 md:col-span-2">
-                                <label className={labelClass}>Excerpt</label>
-                                <input
-                                    name="excerpt"
-                                    {...methods.register("excerpt")}
-                                    type="text"
-                                    placeholder="Excerpt"
-                                    className={inputClass}
-                                />
-                            </div>
-                            {/* URL Cover */}
-                            <div className="col-span-1 md:col-span-2 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className={labelClass}>Banner</label>
-                                    <div className="relative w-full h-64 border-2 border-dashed border-zinc-300 rounded-lg hover:bg-zinc-50 hover:border-[#ec131e] transition-all group cursor-pointer bg-zinc-50/50">
-                                        {previews.banner ? (
-                                            <div className="relative w-full h-full overflow-hidden rounded-lg">
-                                                <img
-                                                    src={previews.banner}
-                                                    alt="Banner Preview"
-                                                    className="w-full h-full object-cover"
-                                                />
-                                                <button
-                                                    onClick={(e) => removeImage(e, "bannerFile")}
-                                                    className="absolute top-2 right-2 bg-white/90 p-1.5 rounded-full text-red-600 hover:bg-red-50 shadow-sm transition-all"
-                                                    title="Xóa ảnh"
-                                                >
-                                                    <DeleteOutlineIcon fontSize="small" />
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
-                                                <div className="p-3 bg-white rounded-full shadow-sm mb-3 group-hover:scale-110 transition-transform">
-                                                    <CloudUploadIcon className="text-[#ec131e]" />
-                                                </div>
-                                                <span className="text-sm text-zinc-600 font-medium">
-                                                    Tải Banner lên
-                                                </span>
-                                                <span className="text-xs text-zinc-400 mt-1">
-                                                    JPEG, PNG, WEBP
-                                                </span>
+    if (uploadedPreview) {
+      URL.revokeObjectURL(uploadedPreview);
+    }
 
-                                                {/* Hidden Input */}
-                                                <input
-                                                    type="file"
-                                                    accept="image/*"
-                                                    className="hidden"
-                                                    {...methods.register("bannerFile", {
-                                                        onChange: (e) => handleFileChange(e, "bannerFile"),
-                                                    })}
-                                                />
-                                            </label>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="col-span-1 md:col-span-2">
-                                <label className={labelClass}>Category</label>
-                                <div className="relative">
-                                    <select
-                                        name="category"
-                                        {...methods.register("category")}
-                                        className={`${inputClass} appearance-none cursor-pointer`}
-                                    >
-                                        <option value="DISCOUNT">Discount</option>
-                                        <option value="NEWS">News</option>
-                                        <option value="PROMO">Promotion</option>
-                                    </select>
-                                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-500">
-                                        <svg
-                                            className="h-4 w-4 fill-current"
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            viewBox="0 0 20 20"
-                                        >
-                                            <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                                        </svg>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="col-span-1 md:col-span-2">
-                                <label className={labelClass}>Content</label>
-                                <div className="h-screen py-5">
-                                    <PostEditor setValue={methods.setValue}></PostEditor>
-                                </div>
-                            </div>
+    setUploadedPreview(URL.createObjectURL(file));
+    setImageCleared(false);
+  };
 
-                        </form>
-                    </div>
+  const removeBannerImage = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
 
-                    {/* Footer Actions */}
-                    <div className="flex items-center justify-end gap-3 border-t border-zinc-200 p-6 bg-zinc-50 shrink-0 rounded-b-xl">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="rounded-lg px-5 py-2.5 text-sm font-medium text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900 transition-colors"
+    if (uploadedPreview) {
+      URL.revokeObjectURL(uploadedPreview);
+    }
+
+    setUploadedPreview(null);
+    setImageCleared(true);
+    resetField("bannerFile");
+    setValue("coverUrl", "");
+    setValue("cover_url", "");
+  };
+
+  const onSubmit: SubmitHandler<PostFormValues> = (data) => {
+    const formData = new FormData();
+    formData.append("title", data.title.trim());
+    formData.append("slug", data.slug.trim());
+    formData.append("excerpt", data.excerpt.trim());
+    formData.append("content", data.content);
+    formData.append("category", data.category);
+    formData.append("coverUrl", data.coverUrl || data.cover_url || "");
+    formData.append("published", data.is_published === 1 ? "true" : "false");
+
+    if (data.published_at) {
+      formData.append("publishedAt", data.published_at);
+    }
+
+    if (data.bannerFile && data.bannerFile.length > 0) {
+      formData.append("bannerFile", data.bannerFile[0]);
+    }
+
+    updatePost(
+      { id: post.id, payload: formData },
+      {
+        onSuccess: async () => {
+          n.success("Cập nhật bài viết thành công!");
+          onClose();
+          await Promise.resolve(refetchPost());
+        },
+        onError: (err) => {
+          n.error(err.message || "Cập nhật bài viết thất bại.");
+        },
+      }
+    );
+  };
+
+  const standardCategories = [
+    { value: Category.HOME, label: "Trang chủ" },
+    { value: Category.MOVIE_DETAIL, label: "Chi tiết phim" },
+    { value: Category.PROMO, label: "Khuyến mãi" },
+    { value: "NEWS", label: "Tin tức" },
+    { value: "DISCOUNT", label: "Ưu đãi" },
+  ];
+  const categoryOptions =
+    post?.category && !standardCategories.some((c) => c.value === post.category)
+      ? [{ value: post.category, label: post.category }, ...standardCategories]
+      : standardCategories;
+
+  const statusOptions = [
+    { value: 0, label: "Bản nháp" },
+    { value: 1, label: "Xuất bản" },
+  ];
+
+  const actions = (
+    <>
+      <AppButton variantType="ghost" onClick={onClose} disabled={isSaving}>
+        Hủy
+      </AppButton>
+      <AppButton
+        type="submit"
+        form={FORM_ID}
+        variantType="primary"
+        loading={isSaving}
+      >
+        Lưu thay đổi
+      </AppButton>
+    </>
+  );
+
+  return (
+    <AppDialog
+      open={open}
+      onClose={isSaving ? undefined : onClose}
+      title="Chỉnh sửa bài viết"
+      subtitle={post?.title ? `Cập nhật nội dung cho "${post.title}"` : undefined}
+      actions={actions}
+      maxWidth={false}
+      PaperProps={{
+        sx: {
+          width: "min(96vw, 1380px)",
+          maxWidth: "none",
+        },
+      }}
+    >
+      <Box component="form" id={FORM_ID} onSubmit={handleSubmit(onSubmit)}>
+        <Grid container spacing={2.5} alignItems="stretch">
+          <Grid size={{ xs: 12, lg: 5 }}>
+            <AdminSection sx={{ height: "100%" }}>
+              <AdminSectionBlock noBorder>
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  <AppInput
+                    size="small"
+                    label="Tiêu đề *"
+                    placeholder="Nhập tiêu đề bài viết"
+                    InputLabelProps={{ shrink: true }}
+                    error={!!errors.title}
+                    helperText={errors.title?.message as string}
+                    {...register("title")}
+                  />
+
+                  <AppInput
+                    size="small"
+                    label="Slug *"
+                    placeholder="vi-du-slug-bai-viet"
+                    InputLabelProps={{ shrink: true }}
+                    error={!!errors.slug}
+                    helperText={errors.slug?.message as string}
+                    {...register("slug")}
+                  />
+
+                  <AppInput
+                    size="small"
+                    label="Mô tả ngắn *"
+                    placeholder="Nhập nội dung tóm tắt bài viết"
+                    multiline
+                    rows={3}
+                    InputLabelProps={{ shrink: true }}
+                    error={!!errors.excerpt}
+                    helperText={errors.excerpt?.message as string}
+                    {...register("excerpt")}
+                  />
+
+                  <Grid container spacing={2}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <Controller
+                        name="category"
+                        control={control}
+                        render={({ field }) => (
+                          <AppSelect
+                            size="small"
+                            label="Danh mục *"
+                            options={categoryOptions}
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            error={!!errors.category}
+                            helperText={errors.category?.message as string}
+                          />
+                        )}
+                      />
+                    </Grid>
+
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <Controller
+                        name="is_published"
+                        control={control}
+                        render={({ field }) => (
+                          <AppSelect
+                            size="small"
+                            label="Trạng thái"
+                            options={statusOptions}
+                            value={field.value ?? 0}
+                            onChange={(e) => field.onChange(Number(e.target.value))}
+                          />
+                        )}
+                      />
+                    </Grid>
+                  </Grid>
+
+                  <AppInput
+                    size="small"
+                    label="Thời gian xuất bản"
+                    type="datetime-local"
+                    InputLabelProps={{ shrink: true }}
+                    error={!!errors.published_at}
+                    helperText={errors.published_at?.message as string}
+                    {...register("published_at")}
+                  />
+
+                  <Box>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ fontWeight: 700, mb: 1, display: "block" }}
+                    >
+                      Ảnh bìa bài viết
+                    </Typography>
+                    <Box
+                      sx={{
+                        height: 190,
+                        borderRadius: "8px",
+                        border: "1px dashed",
+                        borderColor: "divider",
+                        bgcolor: "background.default",
+                        overflow: "hidden",
+                        position: "relative",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      {bannerPreview ? (
+                        <>
+                          <img
+                            src={bannerPreview}
+                            alt="Xem trước ảnh bìa bài viết"
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                          <Box sx={{ position: "absolute", top: 8, right: 8 }}>
+                            <AppIconButton
+                              title="Xóa ảnh bìa"
+                              color="error"
+                              onClick={removeBannerImage}
+                              sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
+                            >
+                              <Trash2 size={16} />
+                            </AppIconButton>
+                          </Box>
+                        </>
+                      ) : (
+                        <Box
+                          component="label"
+                          sx={{
+                            width: "100%",
+                            height: "100%",
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 0.75,
+                            cursor: "pointer",
+                            p: 2,
+                            textAlign: "center",
+                          }}
                         >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            form="add-movie-form"
-                            className="rounded-lg bg-[#ec131e] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#ec131e]/90 transition-colors shadow-lg shadow-red-500/30 cursor-pointer"
-                        >
-                            Add
-                        </button>
-                    </div>
-                </div>
-            </Fade>
-        </Modal>
-    )
+                          <UploadCloud size={26} color="var(--cz-accent)" />
+                          <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                            Tải ảnh bìa lên
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            JPEG, PNG hoặc WEBP, tối đa 5 MB
+                          </Typography>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            hidden
+                            {...register("bannerFile", {
+                              onChange: handleBannerFileChange,
+                            })}
+                          />
+                        </Box>
+                      )}
+                    </Box>
+                  </Box>
+                </Box>
+              </AdminSectionBlock>
+            </AdminSection>
+          </Grid>
+
+          <Grid size={{ xs: 12, lg: 7 }}>
+            <AdminSection sx={{ height: "100%" }}>
+              <AdminSectionBlock sx={{ py: 1.5, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  Nội dung bài viết *
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Hỗ trợ Markdown
+                </Typography>
+              </AdminSectionBlock>
+              <AdminSectionBlock noBorder>
+                <Controller
+                  name="content"
+                  control={control}
+                  render={({ field }) => (
+                    <Box
+                      data-color-mode={mode}
+                      sx={{
+                        overflow: "hidden",
+                        borderRadius: "6px",
+                        border: "1px solid",
+                        borderColor: errors.content ? "error.main" : "divider",
+                      }}
+                    >
+                      <MDEditor
+                        value={field.value ?? ""}
+                        onChange={(value) => field.onChange(value ?? "")}
+                        onBlur={field.onBlur}
+                        preview="live"
+                        height={540}
+                        visibleDragbar={false}
+                        textareaProps={{
+                          name: field.name,
+                          placeholder: "Nhập nội dung bài viết bằng Markdown...",
+                          "aria-label": "Nội dung bài viết bằng Markdown",
+                        }}
+                      />
+                    </Box>
+                  )}
+                />
+                {errors.content?.message && (
+                  <Typography variant="caption" color="error.main" sx={{ mt: 0.75, display: "block" }}>
+                    {String(errors.content.message)}
+                  </Typography>
+                )}
+              </AdminSectionBlock>
+            </AdminSection>
+          </Grid>
+        </Grid>
+      </Box>
+    </AppDialog>
+  );
 }

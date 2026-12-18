@@ -1,4 +1,23 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
+
+import type { ChangeEvent, MouseEvent } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import Box from "@mui/material/Box";
+import Grid from "@mui/material/Grid";
+import Typography from "@mui/material/Typography";
+import {
+  Minus,
+  Package,
+  Plus,
+  Search,
+  Tag,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
   CartItem,
@@ -16,21 +35,13 @@ import {
   initialComboData,
 } from "@/utils/combo-logic";
 import { createVoucherSchema } from "@/types/data/voucher/schema/voucher";
-import { yupResolver } from "@hookform/resolvers/yup";
-import { Box } from "@mui/material";
-import { useQuery } from "@tanstack/react-query";
-import type { ChangeEvent, MouseEvent } from "react";
-import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
 import { notify } from "@/lib/notifications";
-import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import DeleteIcon from "@mui/icons-material/Delete";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
-import AddRoundedIcon from "@mui/icons-material/AddRounded";
-import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
-import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
+import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
+import AppInput from "@/components/common/AppInput";
+import AppButton from "@/components/common/AppButton";
+import AppIconButton from "@/components/common/AppIconButton";
+import AppStatusBadge from "@/components/common/AppStatusBadge";
+import AppEmptyState from "@/components/common/AppEmptyState";
 
 export default function ComboForm({
   onClose,
@@ -38,29 +49,28 @@ export default function ComboForm({
   type,
   combo,
   comboItem,
+  formId,
+  hideFooter = false,
+  onPendingChange,
 }: {
   onClose: () => void;
   refetchCombo: () => Promise<unknown> | void;
   type: "create" | "edit";
   combo?: ICombo | null;
   comboItem?: IComboItem[];
+  formId?: string;
+  hideFooter?: boolean;
+  onPendingChange?: (_pending: boolean) => void;
 }) {
   const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL || "";
 
-  const queryParams = useMemo(() => {
-    return {
-      page: 1,
-      size: 1000,
-    };
-  }, []);
+  const queryParams = useMemo(() => ({ page: 1, size: 1000 }), []);
 
-  const [previews, setPreviews] = useState<{
-    banner: string | null;
-  }>({
-    banner: null,
-  });
-
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
+  const [imageCleared, setImageCleared] = useState(false);
+  const [cart, setCart] = useState<CartItem[]>(() =>
+    comboItem ? comboItem.map(convertComboItemToCartItem) : []
+  );
   const [searchTerm, setSearchTerm] = useState("");
 
   const { data } = useQuery({
@@ -68,19 +78,23 @@ export default function ComboForm({
   });
 
   const filteredProducts = useMemo(() => {
-    const product1 = data?.data || [];
-
-    if (!searchTerm.trim()) return product1;
-    return product1.filter((item) =>
-      item.name?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const productList = data?.data || [];
+    if (!searchTerm.trim()) return productList;
+    const kw = searchTerm.trim().toLowerCase();
+    return productList.filter((item) => item.name?.toLowerCase().includes(kw));
   }, [data?.data, searchTerm]);
+
   const selectedQuantityMap = useMemo(() => {
     return new Map(cart.map((item) => [item.productId, Number(item.quantity || 0)]));
   }, [cart]);
 
-  const { mutate: createCombo } = useCreateComboMutation();
-  const { mutate: updateCombo } = useEditComboMutation();
+  const { mutate: createCombo, isPending: isCreating } = useCreateComboMutation();
+  const { mutate: updateCombo, isPending: isUpdating } = useEditComboMutation();
+  const isPending = isCreating || isUpdating;
+
+  useEffect(() => {
+    onPendingChange?.(isPending);
+  }, [isPending, onPendingChange]);
 
   const modCombo = useMemo(
     () => (type === "edit" && combo ? convertIComboToISCombo(combo as ICombo) : null),
@@ -92,6 +106,7 @@ export default function ComboForm({
     mode: "onChange",
     resolver: yupResolver(createVoucherSchema()),
   });
+
   const isPriceDirty = Boolean(methods.formState.dirtyFields?.price);
 
   useEffect(() => {
@@ -102,25 +117,13 @@ export default function ComboForm({
     }
   }, [type, modCombo, methods]);
 
-  useEffect(() => {
-    if (comboItem) {
-      setCart(comboItem.map(convertComboItemToCartItem) ?? []);
-    } else {
-      setCart([]);
-    }
-  }, [comboItem]);
-
-  useEffect(() => {
-    if (type === "edit" && combo?.imageUrl) {
-      setPreviews({
-        banner: `${urlImage}${combo.imageUrl}`,
-      });
-    } else {
-      setPreviews({
-        banner: null,
-      });
-    }
-  }, [type, combo, urlImage]);
+  const existingPreview =
+    type === "edit" && combo?.imageUrl && !imageCleared
+      ? combo.imageUrl.startsWith("http")
+        ? combo.imageUrl
+        : `${urlImage}${combo.imageUrl}`
+      : null;
+  const bannerPreview = uploadedPreview ?? existingPreview;
 
   const showStockWarningToast = (productName: string, stock: number) => {
     notify.warning("Không đủ tồn kho", {
@@ -134,18 +137,12 @@ export default function ComboForm({
 
   const increase = (productId: number) => {
     const targetItem = cart.find((item) => item.productId === productId);
-
-    if (!targetItem) {
-      return;
-    }
-
+    if (!targetItem) return;
     const itemStock = Number(targetItem.stock || 0);
-
     if (Number(targetItem.quantity || 0) >= itemStock) {
       showStockWarningToast(targetItem.name, itemStock);
       return;
     }
-
     setCart((prev) =>
       prev.map((item) =>
         item.productId === productId
@@ -168,16 +165,14 @@ export default function ComboForm({
     );
   };
 
-  const HandleAdd = (product: ICombo) => {
+  const handleAdd = (product: ICombo) => {
     const productStock = Number(product.stock || 0);
-
     if (productStock <= 0) {
       showStockWarningToast(product.name, productStock);
       return;
     }
 
     const selectedItem = cart.find((item) => item.productId === product.id);
-
     if (selectedItem && selectedItem.quantity >= productStock) {
       showStockWarningToast(product.name, productStock);
       return;
@@ -185,7 +180,6 @@ export default function ComboForm({
 
     setCart((prev) => {
       const index = prev.findIndex((p) => p.productId === product.id);
-
       if (index !== -1) {
         return prev.map((item, i) =>
           i === index
@@ -219,10 +213,7 @@ export default function ComboForm({
   );
 
   useEffect(() => {
-    if (type !== "create" || isPriceDirty) {
-      return;
-    }
-
+    if (type !== "create" || isPriceDirty) return;
     methods.setValue("price", total, {
       shouldValidate: true,
       shouldDirty: false,
@@ -234,19 +225,18 @@ export default function ComboForm({
   const onSubmit = async (data: IComboData) => {
     const formData = new FormData();
 
-    if (data.name) {
-      formData.append("name", String(data.name));
-    }
-
+    if (data.name) formData.append("name", String(data.name));
     if (data.price !== undefined && data.price !== null) {
       formData.append("price", String(data.price));
     }
-
-    if (data.bannerFile && data.bannerFile instanceof FileList && data.bannerFile.length > 0) {
+    if (
+      data.bannerFile &&
+      data.bannerFile instanceof FileList &&
+      data.bannerFile.length > 0
+    ) {
       formData.append("bannerFile", data.bannerFile[0]);
     }
 
-    // backend của bạn đang nhận "item", không phải "comboItem"
     formData.append(
       "item",
       JSON.stringify(cart.map(convertCartItemToComboItemData))
@@ -262,7 +252,7 @@ export default function ComboForm({
               });
               methods.reset(initialComboData);
               setCart([]);
-              setPreviews({ banner: null });
+              setUploadedPreview(null);
               await Promise.resolve(refetchCombo());
               onClose();
               resolve();
@@ -305,447 +295,523 @@ export default function ComboForm({
     }
   };
 
-  const handleFileChange = (
-    e: ChangeEvent<HTMLInputElement>,
-    _fieldName: "bannerFile"
-  ) => {
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const url = URL.createObjectURL(file);
-      setPreviews((prev) => ({
-        ...prev,
-        banner: url,
-      }));
+      setUploadedPreview(URL.createObjectURL(file));
+      setImageCleared(false);
     }
   };
 
-  const removeImage = (
-    e: MouseEvent,
-    fieldName: "bannerFile"
-  ) => {
+  const removeImage = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
-
-    setPreviews((prev) => ({
-      ...prev,
-      banner: null,
-    }));
-
-    methods.setValue(fieldName, null as any);
+    setUploadedPreview(null);
+    setImageCleared(true);
+    methods.setValue("bannerFile", null as any);
   };
 
   return (
-    <form
+    <Box
+      component="form"
+      id={formId}
       method="post"
       onSubmit={methods.handleSubmit(onSubmit)}
-      className="w-full"
+      sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}
     >
-      <div className="space-y-6">
-        <section className="rounded-[24px] border border-[#ececf2] bg-[#fcfcfd] p-5 md:p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#fff1f1] text-[#ff2d2f]">
-              <LocalOfferOutlinedIcon fontSize="small" />
-            </div>
-            <div>
-              <h3 className="text-[17px] font-extrabold tracking-[-0.02em] text-[#111827]">
+      {/* Section 1: Thông tin cơ bản */}
+      <AdminSection>
+        <AdminSectionBlock sx={{ py: 1.75 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+            <Box
+              sx={{
+                width: 34,
+                height: 34,
+                borderRadius: "6px",
+                bgcolor: "var(--cz-accent-soft)",
+                color: "primary.main",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Tag size={17} />
+            </Box>
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                 Thông tin cơ bản
-              </h3>
-              <p className="text-sm font-medium text-[#6b7280]">
-                Nhập tên combo, giá bán và ảnh đại diện.
-              </p>
-            </div>
-          </div>
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Nhập tên combo, giá bán ưu đãi và ảnh đại diện.
+              </Typography>
+            </Box>
+          </Box>
+        </AdminSectionBlock>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-8">
-              <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[#374151]">
-                  Tên combo
-                </label>
-                <input
-                  className="h-12 w-full rounded-2xl border border-[#e5e7eb] bg-white px-4 text-[15px] font-medium text-[#111827] outline-none transition placeholder:text-[#9ca3af] focus:border-[#ff2d2f]"
-                  placeholder="Ví dụ: Combo Solo Tiết Kiệm"
-                  type="text"
-                  id="combo_name"
-                  {...methods.register("name")}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <label className="text-[13px] font-bold text-[#374151]">
-                    Giá bán ưu đãi (VNĐ)
-                  </label>
-                  <div className="relative">
-                    <input
-                      min={0}
-                      max={total}
-                      className="h-12 w-full rounded-2xl border border-[#e5e7eb] bg-white pl-4 pr-16 text-[15px] font-bold text-[#111827] outline-none transition focus:border-[#ff2d2f]"
-                      type="number"
-                      id="combo_price"
-                      {...methods.register("price")}
-                    />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#6b7280]">
-                      VND
-                    </span>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-[#ffe1e1] bg-[#fff8f8] px-4 py-3">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#ff6b6d]">
-                    Tổng giá lẻ
-                  </p>
-                  <p className="mt-1 text-xl font-extrabold text-[#111827]">
-                    {total.toLocaleString("vi-VN")} đ
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-4">
-              <label className="mb-2 block text-[13px] font-bold text-[#374151]">
-                Ảnh combo
-              </label>
-
-              {previews.banner ? (
-                <div className="relative h-[220px] w-full overflow-hidden rounded-[22px] border border-[#ececf2] bg-[#f5f5f5]">
-                  <img
-                    src={previews.banner}
-                    alt="Banner Preview"
-                    className="h-full w-full object-cover"
+        <AdminSectionBlock noBorder>
+          <Grid container spacing={2.5} alignItems="stretch">
+            <Grid size={{ xs: 12, lg: 8 }}>
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 12 }}>
+                  <AppInput
+                    id="combo_name"
+                    size="small"
+                    label="Tên combo"
+                    placeholder="Ví dụ: Combo Solo Tiết Kiệm"
+                    InputLabelProps={{ shrink: true }}
+                    required
+                    {...methods.register("name")}
                   />
-                  <button
-                    onClick={(e) => removeImage(e, "bannerFile")}
-                    className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#ff2d2f] shadow-sm transition hover:bg-[#fff1f1]"
-                    title="Xóa ảnh"
-                    type="button"
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <AppInput
+                    id="combo_price"
+                    size="small"
+                    label="Giá bán ưu đãi"
+                    type="number"
+                    inputProps={{ min: 0, max: total }}
+                    endAdornment={
+                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+                        VNĐ
+                      </Typography>
+                    }
+                    InputLabelProps={{ shrink: true }}
+                    {...methods.register("price")}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <Box
+                    sx={{
+                      height: "100%",
+                      minHeight: 44,
+                      px: 2,
+                      py: 1,
+                      borderRadius: "6px",
+                      border: "1px solid",
+                      borderColor: "var(--cz-accent)",
+                      bgcolor: "var(--cz-accent-soft)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 1.5,
+                    }}
                   >
-                    <DeleteOutlineIcon fontSize="small" />
-                  </button>
-                </div>
-              ) : (
-                <label className="flex h-[220px] w-full cursor-pointer flex-col items-center justify-center rounded-[22px] border border-dashed border-[#ffc8c9] bg-[#fff9f9] px-4 text-center transition hover:border-[#ff9a9c] hover:bg-[#fff4f4]">
-                  <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#ff2d2f] shadow-sm">
-                    <CloudUploadOutlinedIcon />
-                  </div>
-                  <span className="text-sm font-bold text-[#111827]">
-                    Tải ảnh combo
-                  </span>
-                  <span className="mt-1 text-xs font-medium text-[#6b7280]">
-                    JPEG, PNG, WEBP
-                  </span>
+                    <Typography variant="caption" sx={{ fontWeight: 700, color: "primary.main" }}>
+                      Tổng giá lẻ
+                    </Typography>
+                    <Typography
+                      variant="subtitle1"
+                      className="tabular-nums"
+                      sx={{ fontWeight: 800, color: "text.primary" }}
+                    >
+                      {total.toLocaleString("vi-VN")} đ
+                    </Typography>
+                  </Box>
+                </Grid>
+              </Grid>
+            </Grid>
 
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    {...methods.register("bannerFile", {
-                      onChange: (e) => handleFileChange(e, "bannerFile"),
-                    })}
-                  />
-                </label>
-              )}
-            </div>
-          </div>
-        </section>
+            <Grid size={{ xs: 12, lg: 4 }}>
+              <Box
+                sx={{
+                  height: 152,
+                  borderRadius: "8px",
+                  border: "1px dashed",
+                  borderColor: "divider",
+                  bgcolor: "background.default",
+                  overflow: "hidden",
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {bannerPreview ? (
+                  <>
+                    <img
+                      src={bannerPreview}
+                      alt="Xem trước ảnh combo"
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                    <Box sx={{ position: "absolute", top: 8, right: 8 }}>
+                      <AppIconButton
+                        title="Xóa ảnh"
+                        color="error"
+                        onClick={removeImage}
+                        sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
+                      >
+                        <Trash2 size={16} />
+                      </AppIconButton>
+                    </Box>
+                  </>
+                ) : (
+                  <Box
+                    component="label"
+                    sx={{
+                      width: "100%",
+                      height: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 0.5,
+                      cursor: "pointer",
+                      p: 2,
+                      textAlign: "center",
+                    }}
+                  >
+                    <UploadCloud size={24} color="var(--cz-accent)" />
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      Tải ảnh combo
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      JPEG, PNG, WEBP
+                    </Typography>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      {...methods.register("bannerFile", {
+                        onChange: handleFileChange,
+                      })}
+                    />
+                  </Box>
+                )}
+              </Box>
+            </Grid>
+          </Grid>
+        </AdminSectionBlock>
+      </AdminSection>
 
-        <section className="rounded-[24px] border border-[#ececf2] bg-[#fcfcfd] p-5 md:p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#fff1f1] text-[#ff2d2f]">
-              <Inventory2OutlinedIcon fontSize="small" />
-            </div>
-            <div>
-              <h3 className="text-[17px] font-extrabold tracking-[-0.02em] text-[#111827]">
-                Thành phần combo
-              </h3>
-              <p className="text-sm font-medium text-[#6b7280]">
-                Chọn sản phẩm lẻ và cấu hình số lượng cho combo.
-              </p>
-            </div>
-          </div>
+      {/* Section 2: Thành phần combo */}
+      <AdminSection>
+        <AdminSectionBlock sx={{ py: 1.75 }}>
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+              <Box
+                sx={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: "6px",
+                  bgcolor: "var(--cz-accent-soft)",
+                  color: "primary.main",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Package size={17} />
+              </Box>
+              <Box>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  Thành phần combo
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Chọn sản phẩm lẻ bên trái và điều chỉnh số lượng từng món bên phải.
+                </Typography>
+              </Box>
+            </Box>
 
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            <div className="overflow-hidden rounded-[22px] border border-[#ececf2] bg-white">
-              <div className="border-b border-[#eef0f4] px-4 py-4">
-                <div className="mb-3">
-                  <h4 className="text-[15px] font-extrabold text-[#111827]">
+            <AppStatusBadge status="primary" label={`${cart.length} món đã chọn`} />
+          </Box>
+        </AdminSectionBlock>
+
+        <AdminSectionBlock noBorder>
+          <Grid container spacing={2.5} alignItems="stretch">
+            {/* Left column: Available products */}
+            <Grid size={{ xs: 12, lg: 6 }}>
+              <AdminSection sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+                <AdminSectionBlock sx={{ p: 2 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
                     Danh sách sản phẩm lẻ
-                  </h4>
-                  <p className="text-sm font-medium text-[#6b7280]">
-                    Chọn món để thêm vào combo
-                  </p>
-                </div>
-
-                <div className="relative">
-                  <SearchRoundedIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9ca3af]" />
-                  <input
-                    className="h-11 w-full rounded-2xl border border-[#e5e7eb] bg-white pl-10 pr-4 text-sm font-medium text-[#111827] outline-none transition placeholder:text-[#9ca3af] focus:border-[#ff2d2f]"
-                    placeholder="Tìm sản phẩm..."
-                    type="text"
+                  </Typography>
+                  <AppInput
+                    size="small"
+                    placeholder="Tìm sản phẩm lẻ..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
+                    startAdornment={<Search size={16} />}
                   />
-                </div>
-              </div>
+                </AdminSectionBlock>
 
-              <div className="max-h-[420px] overflow-y-auto p-3">
-                <div className="space-y-2">
+                <Box sx={{ flex: 1, maxHeight: 390, overflowY: "auto", p: 2 }}>
                   {filteredProducts.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-[#ececf2] bg-[#fafafa] px-4 py-10 text-center">
-                      <p className="text-sm font-bold text-[#111827]">
-                        Không tìm thấy sản phẩm phù hợp
-                      </p>
-                      <p className="mt-1 text-sm font-medium text-[#6b7280]">
-                        Hãy thử từ khóa khác.
-                      </p>
-                    </div>
+                    <AppEmptyState
+                      title="Không tìm thấy sản phẩm"
+                      description="Hãy thử tìm bằng từ khóa khác."
+                      minHeight={220}
+                    />
                   ) : (
-                    filteredProducts.map((item) => {
-                      const itemStock = Number(item.stock || 0);
-                      const selectedQuantity = Number(selectedQuantityMap.get(item.id) || 0);
-                      const isOutOfStock = itemStock <= 0;
-                      const hasReachedStock = selectedQuantity >= itemStock && itemStock > 0;
-                      const isAddDisabled = isOutOfStock || hasReachedStock;
+                    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
+                      {filteredProducts.map((item) => {
+                        const itemStock = Number(item.stock || 0);
+                        const selectedQuantity = Number(
+                          selectedQuantityMap.get(item.id) || 0
+                        );
+                        const isOutOfStock = itemStock <= 0;
+                        const hasReachedStock =
+                          selectedQuantity >= itemStock && itemStock > 0;
+                        const isAddDisabled = isOutOfStock || hasReachedStock;
 
-                      return (
-                      <div
-                        key={`pro1-${item.id}`}
-                        className={`flex items-center justify-between rounded-2xl border p-3 transition ${
-                          isAddDisabled
-                            ? "border-[#ececf2] bg-[#fafafa]"
-                            : "border-[#ececf2] bg-[#fcfcfd] hover:border-[#ffd2d3] hover:bg-[#fffafa]"
-                        }`}
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
+                        return (
                           <Box
-                            component="div"
+                            key={`pro1-${item.id}`}
                             sx={{
-                              width: 52,
-                              height: 52,
-                              backgroundImage: `url(${urlImage}${item.imageUrl})`,
-                              backgroundSize: "cover",
-                              backgroundPosition: "center",
-                              borderRadius: "16px",
-                              border: "1px solid #ececf2",
-                              backgroundColor: "#f5f5f5",
-                              flexShrink: 0,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              gap: 1.5,
+                              p: 1.5,
+                              borderRadius: "8px",
+                              border: "1px solid",
+                              borderColor: "divider",
+                              bgcolor: "background.default",
+                              opacity: isAddDisabled ? 0.65 : 1,
+                              transition: "border-color 150ms ease",
+                              "&:hover": isAddDisabled
+                                ? undefined
+                                : { borderColor: "primary.main" },
                             }}
-                          />
+                          >
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0, flex: 1 }}>
+                              <Box
+                                sx={{
+                                  width: 48,
+                                  height: 48,
+                                  borderRadius: "6px",
+                                  border: "1px solid",
+                                  borderColor: "divider",
+                                  bgcolor: "background.paper",
+                                  backgroundImage: item.imageUrl
+                                    ? `url(${urlImage}${item.imageUrl})`
+                                    : "none",
+                                  backgroundSize: "cover",
+                                  backgroundPosition: "center",
+                                  flexShrink: 0,
+                                }}
+                              />
+                              <Box sx={{ minWidth: 0, flex: 1 }}>
+                                <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>
+                                  {item.name}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
+                                  {item.price.toLocaleString("vi-VN")} đ
+                                  {item.description ? ` • ${item.description}` : ""}
+                                </Typography>
+                                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: 0.75 }}>
+                                  <AppStatusBadge
+                                    status={isOutOfStock ? "error" : "neutral"}
+                                    label={`Tồn kho: ${itemStock}`}
+                                  />
+                                  <AppStatusBadge
+                                    status={selectedQuantity > 0 ? "warning" : "default"}
+                                    label={`Đã chọn: ${selectedQuantity}`}
+                                  />
+                                </Box>
+                              </Box>
+                            </Box>
 
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-[#111827]">
-                              {item.name}
-                            </p>
-                            <p className="mt-1 truncate text-xs font-medium text-[#6b7280]">
-                              {item.price.toLocaleString("vi-VN", {
-                                style: "currency",
-                                currency: "VND",
-                              })}{" "}
-                              • {item.description}
-                            </p>
-                            <div className="mt-2 flex flex-wrap items-center gap-2">
-                              <span
-                                className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                                  isOutOfStock
-                                    ? "bg-[#fff1f1] text-[#ff2d2f]"
-                                    : "bg-[#f4f5f7] text-[#374151]"
-                                }`}
-                              >
-                                Tồn kho: {itemStock}
-                              </span>
-                              <span className="inline-flex rounded-full bg-[#fff8e7] px-2.5 py-1 text-[11px] font-bold text-[#b45309]">
-                                Đã chọn: {selectedQuantity}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <button
-                          onClick={() => HandleAdd(item)}
-                          type="button"
-                          disabled={isAddDisabled}
-                          title={
-                            isOutOfStock
-                              ? "Sản phẩm đã hết hàng"
-                              : hasReachedStock
-                                ? "Đã đạt tối đa theo tồn kho"
-                                : "Thêm vào combo"
-                          }
-                          className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
-                            isAddDisabled
-                              ? "cursor-not-allowed bg-[#e5e7eb] text-[#9ca3af]"
-                              : "bg-[#ff2d2f] text-white shadow-[0_8px_18px_rgba(255,45,47,0.18)] hover:bg-[#ef1f21]"
-                          }`}
-                        >
-                          <AddRoundedIcon fontSize="small" />
-                        </button>
-                      </div>
-                    )})
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="overflow-hidden rounded-[22px] border border-[#ececf2] bg-white">
-              <div className="flex items-center justify-between border-b border-[#eef0f4] px-4 py-4">
-                <div>
-                  <h4 className="text-[15px] font-extrabold text-[#111827]">
-                    Sản phẩm đã chọn
-                  </h4>
-                  <p className="text-sm font-medium text-[#6b7280]">
-                    Điều chỉnh số lượng từng món
-                  </p>
-                </div>
-
-                <span className="inline-flex rounded-full bg-[#fff1f1] px-3 py-1 text-xs font-bold text-[#ff2d2f]">
-                  {cart.length || 0} món
-                </span>
-              </div>
-
-              <div className="max-h-[420px] overflow-y-auto p-3">
-                <div className="space-y-2">
-                  {cart.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-[#ececf2] bg-[#fafafa] px-4 py-10 text-center">
-                      <p className="text-sm font-bold text-[#111827]">
-                        Chưa có sản phẩm nào trong combo
-                      </p>
-                      <p className="mt-1 text-sm font-medium text-[#6b7280]">
-                        Chọn món từ danh sách bên trái để thêm vào.
-                      </p>
-                    </div>
-                  ) : (
-                    cart.map((item) => (
-                      <div
-                        key={`cart-${type}-${item.productId}`}
-                        className="flex items-center justify-between rounded-2xl border border-[#ececf2] bg-[#fcfcfd] p-3"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <Box
-                            component="div"
-                            sx={{
-                              width: 52,
-                              height: 52,
-                              backgroundImage: `url(${urlImage}${item.imageUrl})`,
-                              backgroundSize: "cover",
-                              backgroundPosition: "center",
-                              borderRadius: "16px",
-                              border: "1px solid #ececf2",
-                              backgroundColor: "#f5f5f5",
-                              flexShrink: 0,
-                            }}
-                          />
-
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-[#111827]">
-                              {item.name}
-                            </p>
-                            <p className="mt-1 truncate text-xs font-medium text-[#6b7280]">
-                              {item.description}
-                            </p>
-                            <p className="mt-2 text-[11px] font-bold text-[#6b7280]">
-                              Số lượng đã chọn: {item.quantity}/{Number(item.stock || 0)}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="ml-4 flex items-center gap-3">
-                          <div className="flex items-center overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">
-                            <button
-                              onClick={() => {
-                                decrease(item.productId);
-                              }}
+                            <AppButton
                               type="button"
-                              className="inline-flex h-9 w-9 items-center justify-center text-[#6b7280] transition hover:bg-[#fff1f1] hover:text-[#ff2d2f]"
+                              size="small"
+                              variantType={isAddDisabled ? "outline" : "primary"}
+                              disabled={isAddDisabled}
+                              onClick={() => handleAdd(item)}
+                              sx={{ minWidth: 38, px: 1.25, py: 0.75, flexShrink: 0 }}
                             >
-                              <RemoveRoundedIcon fontSize="small" />
-                            </button>
+                              <Plus size={16} />
+                            </AppButton>
+                          </Box>
+                        );
+                      })}
+                    </Box>
+                  )}
+                </Box>
+              </AdminSection>
+            </Grid>
 
-                            <input
-                              className="h-9 w-10 border-x border-[#e5e7eb] bg-transparent text-center text-sm font-bold text-[#111827] outline-none"
-                              type="text"
-                              value={item.quantity}
-                              readOnly
+            {/* Right column: Selected items in combo */}
+            <Grid size={{ xs: 12, lg: 6 }}>
+              <AdminSection sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+                <AdminSectionBlock sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <Box>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                      Sản phẩm đã chọn
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Điều chỉnh số lượng từng món trong combo
+                    </Typography>
+                  </Box>
+                  <AppStatusBadge status="info" label={`${cart.length} món`} />
+                </AdminSectionBlock>
+
+                <Box sx={{ flex: 1, maxHeight: 330, overflowY: "auto", p: 2 }}>
+                  {cart.length === 0 ? (
+                    <AppEmptyState
+                      title="Chưa có sản phẩm nào"
+                      description="Bấm dấu + ở danh sách bên trái để thêm món vào combo."
+                      minHeight={220}
+                    />
+                  ) : (
+                    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
+                      {cart.map((item) => (
+                        <Box
+                          key={`cart-${type}-${item.productId}`}
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 1.5,
+                            p: 1.5,
+                            borderRadius: "8px",
+                            border: "1px solid",
+                            borderColor: "divider",
+                            bgcolor: "background.default",
+                          }}
+                        >
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0, flex: 1 }}>
+                            <Box
+                              sx={{
+                                width: 46,
+                                height: 46,
+                                borderRadius: "6px",
+                                border: "1px solid",
+                                borderColor: "divider",
+                                bgcolor: "background.paper",
+                                backgroundImage: item.imageUrl
+                                  ? `url(${urlImage}${item.imageUrl})`
+                                  : "none",
+                                backgroundSize: "cover",
+                                backgroundPosition: "center",
+                                flexShrink: 0,
+                              }}
                             />
 
-                            <button
-                              onClick={() => {
-                                increase(item.productId);
+                            <Box sx={{ minWidth: 0, flex: 1 }}>
+                              <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>
+                                {item.name}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
+                                {item.description || `${Number(item.price || 0).toLocaleString("vi-VN")} đ`}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                                Kho: {item.quantity}/{Number(item.stock || 0)}
+                              </Typography>
+                            </Box>
+                          </Box>
+
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
+                            <Box
+                              sx={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                border: "1px solid",
+                                borderColor: "divider",
+                                borderRadius: "6px",
+                                bgcolor: "background.paper",
+                                overflow: "hidden",
                               }}
-                              type="button"
-                              disabled={Number(item.quantity || 0) >= Number(item.stock || 0)}
-                              className={`inline-flex h-9 w-9 items-center justify-center transition ${
-                                Number(item.quantity || 0) >= Number(item.stock || 0)
-                                  ? "cursor-not-allowed text-[#c4c7cf]"
-                                  : "text-[#6b7280] hover:bg-[#fff1f1] hover:text-[#ff2d2f]"
-                              }`}
                             >
-                              <AddRoundedIcon fontSize="small" />
-                            </button>
-                          </div>
+                              <AppIconButton
+                                title="Giảm"
+                                onClick={() => decrease(item.productId)}
+                                sx={{ borderRadius: 0, p: 0.75 }}
+                              >
+                                <Minus size={14} />
+                              </AppIconButton>
+                              <Typography
+                                variant="body2"
+                                className="tabular-nums"
+                                sx={{
+                                  minWidth: 32,
+                                  textAlign: "center",
+                                  fontWeight: 700,
+                                  borderLeft: "1px solid",
+                                  borderRight: "1px solid",
+                                  borderColor: "divider",
+                                  px: 0.75,
+                                  py: 0.4,
+                                }}
+                              >
+                                {item.quantity}
+                              </Typography>
+                              <AppIconButton
+                                title="Tăng"
+                                disabled={Number(item.quantity || 0) >= Number(item.stock || 0)}
+                                onClick={() => increase(item.productId)}
+                                sx={{ borderRadius: 0, p: 0.75 }}
+                              >
+                                <Plus size={14} />
+                              </AppIconButton>
+                            </Box>
 
-                          <button
-                            onClick={() => {
-                              removeItem(item.productId);
-                            }}
-                            type="button"
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#ff2d2f] text-white shadow-[0_8px_18px_rgba(255,45,47,0.18)] transition hover:bg-[#ef1f21]"
-                          >
-                            <DeleteIcon fontSize="small" />
-                          </button>
-                        </div>
-                      </div>
-                    ))
+                            <AppIconButton
+                              title="Xóa khỏi combo"
+                              color="error"
+                              onClick={() => removeItem(item.productId)}
+                              sx={{
+                                border: "1px solid",
+                                borderColor: "divider",
+                                bgcolor: "background.paper",
+                              }}
+                            >
+                              <Trash2 size={16} />
+                            </AppIconButton>
+                          </Box>
+                        </Box>
+                      ))}
+                    </Box>
                   )}
-                </div>
-              </div>
+                </Box>
 
-              <div className="border-t border-[#eef0f4] bg-[#fcfcfd] px-4 py-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] font-bold text-[#6b7280]">
-                    Tổng giá lẻ cộng dồn
-                  </span>
-                  <span className="text-[15px] font-extrabold text-[#111827]">
-                    {total.toLocaleString("vi-VN")} đ
-                  </span>
-                </div>
+                <AdminSectionBlock
+                  noBorder
+                  sx={{
+                    p: 2,
+                    borderTop: "1px solid",
+                    borderColor: "divider",
+                    bgcolor: "background.default",
+                  }}
+                >
+                  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.75 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+                      Tổng giá lẻ cộng dồn
+                    </Typography>
+                    <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 700 }}>
+                      {total.toLocaleString("vi-VN")} đ
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+                      Giá bán combo
+                    </Typography>
+                    <Typography
+                      variant="subtitle1"
+                      className="tabular-nums"
+                      sx={{ fontWeight: 800, color: "primary.main" }}
+                    >
+                      {Number(price || 0).toLocaleString("vi-VN")} đ
+                    </Typography>
+                  </Box>
+                </AdminSectionBlock>
+              </AdminSection>
+            </Grid>
+          </Grid>
+        </AdminSectionBlock>
+      </AdminSection>
 
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[13px] font-bold text-[#6b7280]">
-                    Giá bán combo
-                  </span>
-                  <span className="text-[15px] font-extrabold text-[#ff2d2f]">
-                    {Number(price || 0).toLocaleString("vi-VN")} đ
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <div className="flex flex-col gap-3 border-t border-[#eef0f4] pt-2 md:flex-row md:items-center md:justify-between">
-          <p className="text-sm font-medium text-[#6b7280]">
-            Các sản phẩm lẻ trong combo sẽ được trừ tồn kho khi bán.
-          </p>
-
-          <div className="flex gap-3">
-            <button
-              onClick={onClose}
-              type="button"
-              className="inline-flex h-11 items-center justify-center rounded-2xl border border-[#e5e7eb] bg-white px-5 text-sm font-bold text-[#374151] transition hover:bg-[#f9fafb]"
-            >
-              Hủy
-            </button>
-
-            <button
-              type="submit"
-              className="inline-flex h-11 items-center justify-center rounded-2xl bg-[#ff2d2f] px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(255,45,47,0.18)] transition hover:bg-[#ef1f21]"
-            >
-              {type === "create" ? "Lưu combo mới" : "Cập nhật combo"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </form>
+      {!hideFooter && (
+        <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1.5, pt: 1 }}>
+          <AppButton variantType="ghost" onClick={onClose} disabled={isPending}>
+            Hủy
+          </AppButton>
+          <AppButton type="submit" variantType="primary" loading={isPending}>
+            {type === "create" ? "Lưu combo mới" : "Cập nhật combo"}
+          </AppButton>
+        </Box>
+      )}
+    </Box>
   );
 }

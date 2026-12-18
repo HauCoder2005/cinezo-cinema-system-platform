@@ -1,293 +1,334 @@
-"use client"
-import DashboardIcon from "@mui/icons-material/Dashboard";
-import NavigateNextIcon from "@mui/icons-material/NavigateNext";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import DescriptionIcon from "@mui/icons-material/Description";
-import ImageIcon from "@mui/icons-material/Image";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
-import { redirect, useParams } from "next/navigation";
+/* eslint-disable @next/next/no-img-element */
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import Box from "@mui/material/Box";
+import Grid from "@mui/material/Grid";
+import Typography from "@mui/material/Typography";
+import {
+  ArrowLeft,
+  FileText,
+  Image as ImageIcon,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { Controller, useForm } from "react-hook-form";
+
 import { useNotification } from "@/hooks/useNotification";
-import { useEffect, useState } from "react";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import { Banner, BannerFormData, useUpdateBannerMutation } from "@/types/data/home";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import { useForm } from "react-hook-form";
-import { useRouter } from "next/navigation";
+import {
+  Banner,
+  BannerFormData,
+  useUpdateBannerMutation,
+} from "@/types/data/home";
+import AppPageHeader from "@/components/common/AppPageHeader";
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppSelect from "@/components/common/AppSelect";
+import AppIconButton from "@/components/common/AppIconButton";
+import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
+
+const POSITION_OPTIONS = [
+  { value: "HOME", label: "Trang chủ (HOME)" },
+  { value: "MOVIE_DETAIL", label: "Chi tiết phim (MOVIE_DETAIL)" },
+  { value: "PROMO", label: "Khuyến mãi (PROMO)" },
+];
 
 export default function EditBanner() {
-    const { id } = useParams();
-    const { data: bannerData } = useQuery({
-        ...Banner.getBannerDetail(Number(id)),
+  const { id } = useParams();
+  const router = useRouter();
+  const n = useNotification();
+
+  const { data: bannerData } = useQuery({
+    ...Banner.getBannerDetail(Number(id)),
+  });
+
+  const { mutate: updateBanner, isPending: isUpdating } =
+    useUpdateBannerMutation();
+
+  const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
+  const [imageCleared, setImageCleared] = useState(false);
+
+  const method = useForm<BannerFormData>({
+    defaultValues: {
+      title: "",
+      imageUrl: "",
+      linkUrl: "",
+      is_active: false,
+      position: "HOME",
+      bannerFile: null,
+    },
+    mode: "onChange",
+  });
+
+  useEffect(() => {
+    if (bannerData?.data) {
+      method.reset({
+        title: bannerData.data.title,
+        imageUrl: bannerData.data.imageUrl,
+        linkUrl: bannerData.data.linkUrl,
+        is_active: bannerData.data.isActive,
+        position: bannerData.data.position,
+      });
+    }
+  }, [id, method, bannerData]);
+
+  const onSubmit = (data: BannerFormData) => {
+    const formData = new FormData();
+    Object.entries(data).forEach(([key, value]) => {
+      if (key === "bannerFile" && value instanceof FileList && value.length > 0) {
+        formData.append("bannerFile", value[0]);
+      } else if (value !== undefined && value !== null) {
+        if (typeof value === "object") {
+          formData.append(key, JSON.stringify(value));
+        } else {
+          formData.append(key, String(value));
+        }
+      }
     });
-    const router = useRouter();
-    const n = useNotification();
-    const { mutate: updateBanner } = useUpdateBannerMutation();
-    const [previews, setPreviews] = useState<{
-        banner: string | null;
-    }>({
-        banner: null,
-    });
-    const method = useForm<BannerFormData>({
-        defaultValues: {
-            title: "",
-            imageUrl: "",
-            linkUrl: "",
-            is_active: false,
-            position: "HOME",
-            bannerFile: null
+    formData.delete("bannerUrl");
+
+    updateBanner(
+      { id: Number(id), payload: formData },
+      {
+        onSuccess: () => {
+          n.success("Cập nhật Banner thành công");
+          router.push("/admin/banners");
         },
-        mode: "onChange",
-    });
-    useEffect(() => {
-        if (bannerData?.data?.imageUrl) {
-            setPreviews({
-                banner: bannerData.data.imageUrl
-            });
-        }
-        method.reset({
-            title: bannerData?.data.title,
-            imageUrl: bannerData?.data.imageUrl,
-            linkUrl: bannerData?.data.linkUrl,
-            is_active: bannerData?.data.isActive,
-            position: bannerData?.data.position,
-        });
-    }, [id, method, bannerData]);
-    const onSubmit = (data: BannerFormData) => {
-        const formData = new FormData();
-        Object.entries(data).forEach(([key, value]) => {
-            if (key === "bannerFile" && value instanceof FileList && value.length > 0) {
-                formData.append("bannerFile", value[0]);
-            } else if (value !== undefined && value !== null) {
-                if (typeof value === "object") {
-                    formData.append(key, JSON.stringify(value));
-                } else {
-                    formData.append(key, String(value));
-                }
-            }
-        });
-        formData.delete("bannerUrl");
-        updateBanner(
-            { id: Number(id), payload: formData },
-            {
-                onSuccess: () => {
-                    n.success("Cập nhật Banner thành công");
-                    router.push("/admin/banners");
-                },
-                onError: (error) => {
-                    n.error(error.message);
-                },
-            }
-        );
-    };
-    const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL + "/media";
-    const inputClass =
-        "w-full mb-8 bg-[var(--cz-window)] border border-[var(--cz-border-strong)] rounded-xl px-4 py-3 text-[var(--cz-text)] focus:ring-2 focus:ring-red-500/20 focus:border-red-600 transition-all duration-200 outline-none placeholder:text-gray-400";
-
-    const labelClass =
-        "block text-xs font-bold text-[var(--cz-text-muted)] uppercase tracking-widest mb-2 px-1";
-    const handleFileChange = (
-        e: React.ChangeEvent<HTMLInputElement>,
-        fieldName: "bannerFile"
-    ) => {
-        const file = e.target.files;
-        if (file) {
-            const url = URL.createObjectURL(file[0]);
-            setPreviews((prev) => ({
-                ...prev,
-                [fieldName === "bannerFile" ? "banner" : "banner"]: url,
-            }));
-            // Lưu file vào form
-            method.setValue(fieldName, file);
-        }
-    };
-    const removeImage = (
-        e: React.MouseEvent,
-        fieldName: "posterFile" | "bannerFile"
-    ) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setPreviews((prev) => ({
-            ...prev,
-            [fieldName === "posterFile" ? "poster" : "banner"]: null,
-        }));
-        (method.setValue as any)(fieldName, null);
-    };
-    const getImageSrc = () => {
-        if (!previews.banner) return "";
-
-        // If it's already a full URL (blob or http)
-        if (previews.banner.startsWith("blob:") || previews.banner.startsWith("http")) {
-            return previews.banner;
-        }
-
-        return `${urlImage}/${previews.banner}`;
-    };
-
-
-    // Cleanup preview URLs
-    useEffect(() => {
-        return () => {
-            if (previews.banner) URL.revokeObjectURL(previews.banner);
-        };
-    }, [previews]);
-    return (
-        <div className="min-h-screen  font-sans text-[var(--cz-text)]">
-            {/* HEADER BREADCRUMB (Thay thế Header cũ) */}
-            <div className="bg-[var(--cz-window)] border-b border-[var(--cz-border)]  py-4 mb-8">
-                <div className=" flex items-center gap-2 text-sm text-[var(--cz-text-muted)]">
-                    <span className="hover:text-red-600 cursor-pointer flex items-center gap-1">
-                        <DashboardIcon fontSize="small" /> Dashboard
-                    </span>
-                    <NavigateNextIcon fontSize="small" />
-                    <a href="/admin/banners" className="hover:text-red-600 cursor-pointer">Banner</a>
-                    <NavigateNextIcon fontSize="small" />
-                    <span className="text-[var(--cz-text)] font-semibold">
-                        Detail & Edit
-                    </span>
-                </div>
-            </div>
-
-            {/* MAIN CONTENT */}
-            <div className=" pb-10">
-                <form className=" w-full" onSubmit={method.handleSubmit(onSubmit)}>
-                    {/* TITLE & ACTIONS */}
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
-                        <div className="flex items-center gap-5">
-                            <a
-                                href="/admin/banners"
-                                className="size-12 rounded-xl bg-[var(--cz-window)] border border-[var(--cz-border)] flex items-center justify-center hover:bg-[var(--cz-subtle)] transition-colors text-[var(--cz-text-muted)]"
-                            >
-                                <ArrowBackIcon />
-                            </a>
-                            <div>
-                                <h2 className="text-3xl font-black text-[var(--cz-text)] tracking-tight">
-                                    Title:{" "}
-                                    <span className="text-red-600">
-                                        {bannerData?.data.title}
-                                    </span>
-                                </h2>
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <a
-                                type="button"
-                                href="/admin/banners"
-                                className="cursor-pointer px-8 py-3 rounded-xl border border-[var(--cz-border-strong)] text-[var(--cz-text)] font-bold hover:bg-[var(--cz-subtle)] transition-all bg-[var(--cz-window)]"
-                            >
-                                Cancel
-                            </a>
-                            <button type="submit" className="cursor-pointer px-8 py-3 rounded-xl bg-[var(--cz-accent)] text-white font-bold shadow-lg shadow-red-500/30 hover:bg-[var(--cz-accent-hover)] hover:scale-[1.02] transition-all">
-                                Save Change
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-10">
-                        {/* LEFT COLUMN: FORM */}
-                        <div className="xl:col-span-8 space-y-8">
-                            <div className="bg-[var(--cz-window)] border border-[var(--cz-border)] rounded-2xl p-8 shadow-sm">
-                                <h3 className="text-xl font-bold mb-8 flex items-center gap-2.5 text-[var(--cz-text)]">
-                                    <DescriptionIcon fontSize="small" className="shrink-0 text-[var(--cz-accent)]" />
-                                    Detail
-                                </h3>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="md:col-span-2">
-                                        <label className={labelClass}>Title</label>
-                                        <input
-                                            {...method.register("title")}
-                                            className={inputClass}
-                                            type="text"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="md:col-span-2">
-                                        <label className={labelClass}>Link Url</label>
-                                        <input
-                                            name="linkUrl"
-                                            {...method.register("linkUrl")}
-                                            className={inputClass}
-                                            type="text"
-                                        />
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className={labelClass}>Thể loại</label>
-                                    <div className="relative">
-                                        <select
-                                            className={`${inputClass} appearance-none cursor-pointer`}
-                                            {...method.register("position")}
-                                        >
-                                            <option value={"HOME"}>HOME</option>
-                                            <option value={"MOVIE_DETAIL"}>MOVIE_DETAIL</option>
-                                            <option value={"PROMO"}>PROMO</option>
-                                        </select>
-                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--cz-text-muted)]">
-                                            <ExpandMoreIcon />
-                                        </span>
-                                    </div>
-                                    <input type="hidden" {...method.register("imageUrl")}></input>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="xl:col-span-4 space-y-8">
-                            <div className="bg-[var(--cz-window)] border border-[var(--cz-border)] rounded-2xl p-6 shadow-sm">
-                                <div className="flex items-center justify-between mb-6">
-                                    <h3 className="text-lg font-bold flex items-center gap-2 text-[var(--cz-text)]">
-                                        <span className="text-[var(--cz-text-muted)]">
-                                            <ImageIcon fontSize="small" />
-                                        </span>
-                                        Banner
-                                    </h3>
-                                </div>
-                                <div className="relative group aspect-2/3 w-full max-w-[580px] mx-auto rounded-2xl overflow-hidden border-2 border-dashed border-[var(--cz-border-strong)] hover:border-red-500 transition-all cursor-pointer bg-[var(--cz-elevated)]">
-                                    {previews.banner ? (
-                                        <div className="relative w-full h-full">
-                                            <img
-                                                alt="Poster Preview"
-                                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                                                src={getImageSrc()}
-                                            />
-                                            <button
-                                                onClick={(e) => removeImage(e, "bannerFile")}
-                                                className="absolute top-2 right-2 bg-white/90 p-1.5 rounded-full text-red-600 hover:bg-[var(--cz-accent-soft)] shadow-sm transition-all"
-                                                title="Xóa ảnh"
-                                            >
-                                                <DeleteOutlineIcon fontSize="small" />
-                                            </button>
-                                        </div>
-                                    ) : (
-                                        <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
-                                            <span className="text-[var(--cz-text-subtle)]">No image</span>
-                                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-all duration-300">
-                                                <span className="text-white mb-2">
-                                                    <CloudUploadIcon fontSize="large" />
-                                                </span>
-                                                <span className="text-sm font-bold text-white uppercase tracking-tighter">
-                                                    Upload new Image
-                                                </span>
-                                            </div>
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                className="hidden"
-                                                onChange={(e) => handleFileChange(e, "bannerFile")}
-                                            />
-                                        </label>
-                                    )}
-                                </div>
-                                <p className="text-[11px] text-[var(--cz-text-subtle)] text-center mt-4 italic">
-                                    Định dạng 2:3 (1000x1500px), JPG/PNG
-                                </p>
-                            </div>
-                        </div>
-
-                    </div>
-                </form>
-            </div>
-        </div>
+        onError: (error) => {
+          n.error(error.message);
+        },
+      }
     );
+  };
 
+  const urlImage = (process.env.NEXT_PUBLIC_IMAGE_URL || "") + "/media";
+
+  const handleFileChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    fieldName: "bannerFile"
+  ) => {
+    const file = e.target.files;
+    if (file && file[0]) {
+      const url = URL.createObjectURL(file[0]);
+      setUploadedPreview(url);
+      setImageCleared(false);
+      method.setValue(fieldName, file);
+    }
+  };
+
+  const removeImage = (
+    e: React.MouseEvent<HTMLButtonElement>,
+    fieldName: "bannerFile"
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setUploadedPreview(null);
+    setImageCleared(true);
+    (method.setValue as any)(fieldName, null);
+  };
+
+  const rawBanner =
+    uploadedPreview ?? (imageCleared ? null : bannerData?.data?.imageUrl ?? null);
+
+  const getImageSrc = () => {
+    if (!rawBanner) return "";
+    if (rawBanner.startsWith("blob:") || rawBanner.startsWith("http")) {
+      return rawBanner;
+    }
+    return `${urlImage}/${rawBanner}`;
+  };
+
+  useEffect(() => {
+    return () => {
+      if (uploadedPreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(uploadedPreview);
+      }
+    };
+  }, [uploadedPreview]);
+
+  return (
+    <Box
+      component="form"
+      onSubmit={method.handleSubmit(onSubmit)}
+      sx={{ pb: 5, width: "100%" }}
+    >
+      <AppPageHeader
+        title={bannerData?.data.title || "Chỉnh sửa banner"}
+        subtitle="Cập nhật tiêu đề, đường dẫn liên kết, vị trí hiển thị và hình ảnh banner."
+        breadcrumbs={[
+          { label: "Quản lý banner", href: "/admin/banners" },
+          { label: "Chỉnh sửa chi tiết" },
+        ]}
+        actions={
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25 }}>
+            <AppButton
+              component={Link}
+              href="/admin/banners"
+              variantType="outline"
+              startIcon={<ArrowLeft size={16} />}
+            >
+              Quay lại
+            </AppButton>
+            <AppButton type="submit" variantType="primary" loading={isUpdating}>
+              Lưu thay đổi
+            </AppButton>
+          </Box>
+        }
+      />
+
+      <Grid container spacing={3} alignItems="start">
+        <Grid size={{ xs: 12, xl: 7 }}>
+          <AdminSection>
+            <AdminSectionBlock sx={{ py: 1.75 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+                <Box
+                  sx={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: "6px",
+                    bgcolor: "var(--cz-accent-soft)",
+                    color: "primary.main",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <FileText size={17} />
+                </Box>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                  Thông tin banner
+                </Typography>
+              </Box>
+            </AdminSectionBlock>
+
+            <AdminSectionBlock noBorder>
+              <Grid container spacing={2.5}>
+                <Grid size={{ xs: 12 }}>
+                  <AppInput
+                    size="small"
+                    label="Tiêu đề banner"
+                    placeholder="Nhập tiêu đề banner"
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("title")}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                  <AppInput
+                    size="small"
+                    label="Đường dẫn liên kết (URL)"
+                    placeholder="https://..."
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("linkUrl")}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                  <Controller
+                    name="position"
+                    control={method.control}
+                    render={({ field }) => (
+                      <AppSelect
+                        size="small"
+                        label="Vị trí hiển thị"
+                        options={POSITION_OPTIONS}
+                        value={field.value ?? "HOME"}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                  <input type="hidden" {...method.register("imageUrl")} />
+                </Grid>
+              </Grid>
+            </AdminSectionBlock>
+          </AdminSection>
+        </Grid>
+
+        <Grid size={{ xs: 12, xl: 5 }}>
+          <AdminSection>
+            <AdminSectionBlock sx={{ py: 1.75 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <ImageIcon size={17} color="var(--cz-accent)" />
+                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                  Hình ảnh banner
+                </Typography>
+              </Box>
+            </AdminSectionBlock>
+
+            <AdminSectionBlock noBorder>
+              <Box
+                sx={{
+                  position: "relative",
+                  aspectRatio: "16 / 9",
+                  width: "100%",
+                  borderRadius: "8px",
+                  overflow: "hidden",
+                  border: "1px dashed",
+                  borderColor: "divider",
+                  bgcolor: "background.default",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {rawBanner ? (
+                  <>
+                    <img
+                      alt="Xem trước banner"
+                      src={getImageSrc()}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                    <Box sx={{ position: "absolute", top: 8, right: 8 }}>
+                      <AppIconButton
+                        type="button"
+                        title="Xóa ảnh"
+                        color="error"
+                        onClick={(e) => removeImage(e, "bannerFile")}
+                        sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
+                      >
+                        <Trash2 size={16} />
+                      </AppIconButton>
+                    </Box>
+                  </>
+                ) : (
+                  <Box
+                    component="label"
+                    sx={{
+                      width: "100%",
+                      height: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 0.75,
+                      cursor: "pointer",
+                      p: 3,
+                      textAlign: "center",
+                    }}
+                  >
+                    <UploadCloud size={28} color="var(--cz-accent)" />
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      Tải ảnh banner lên
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Khuyến nghị tỷ lệ ngang 16:9 (JPG, PNG, WEBP)
+                    </Typography>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(e) => handleFileChange(e, "bannerFile")}
+                    />
+                  </Box>
+                )}
+              </Box>
+            </AdminSectionBlock>
+          </AdminSection>
+        </Grid>
+      </Grid>
+    </Box>
+  );
 }

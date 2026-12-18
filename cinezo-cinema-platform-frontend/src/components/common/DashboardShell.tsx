@@ -39,6 +39,7 @@ import { useStaffTicketSellingAccess } from "@/hooks/useStaffTicketSellingAccess
 import ThemeToggle from "@/components/common/ThemeToggle";
 import CinezoLogo from "@/components/common/CinezoLogo";
 import AdminNotificationBell from "@/components/layout/admin/AdminNotificationBell";
+import AssistantChat from "@/features/assistant/AssistantChat";
 import {
   findActiveMenuTrail,
   getMenuForRole,
@@ -70,11 +71,15 @@ function matchesSearchQuery(item: DashboardMenuItem, normalizedQuery: string): b
 }
 
 export default function DashboardShell({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
 
-  const isStaff = String(user?.role || "").toUpperCase() === UserRole.STAFF;
+  const normalizedRole = String(user?.role || "").toUpperCase();
+  const isStaff = normalizedRole === UserRole.STAFF;
+  const canUseBusinessAssistant =
+    isAuthenticated &&
+    (normalizedRole === UserRole.ADMIN || normalizedRole === UserRole.MANAGER);
   const { canAccessTicketSelling } = useStaffTicketSellingAccess({
     enabled: isStaff,
   });
@@ -397,8 +402,16 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                         }}
                       />
                     )}
-                    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <GroupIcon size={22} />
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                        color: isActive ? "var(--cz-accent)" : "inherit",
+                      }}
+                    >
+                      <GroupIcon size={20} />
                     </Box>
                     {!isMini && (
                       <ListItemText
@@ -449,7 +462,16 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                         },
                       }}
                     >
-                      <GroupIcon size={22} />
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: hasActiveChild ? "var(--cz-accent)" : "text.secondary",
+                        }}
+                      >
+                        <GroupIcon size={20} />
+                      </Box>
                       {hasActiveChild && (
                         <Box
                           sx={{
@@ -500,8 +522,16 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                       },
                     }}
                   >
-                    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <GroupIcon size={22} />
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                        color: hasActiveChild ? "var(--cz-accent)" : "inherit",
+                      }}
+                    >
+                      <GroupIcon size={20} />
                     </Box>
 
                     <ListItemText
@@ -595,7 +625,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                                 display: "flex",
                                 alignItems: "center",
                                 flexShrink: 0,
-                                opacity: isChildActive ? 1 : 0.88,
+                                color: isChildActive ? "var(--cz-accent)" : "inherit",
+                                opacity: isChildActive ? 1 : 0.85,
                               }}
                             >
                               <ChildIcon size={17} />
@@ -792,11 +823,13 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                 sx={{
                   border: "1px solid var(--cz-border-strong)",
                   bgcolor: "var(--cz-elevated)",
+                  color: "text.secondary",
                   width: 38,
                   height: 38,
                   borderRadius: "6px",
                   "&:hover": {
                     borderColor: "var(--cz-brand-blue)",
+                    color: "var(--cz-brand-blue)",
                   },
                 }}
               >
@@ -1018,7 +1051,9 @@ export default function DashboardShell({ children }: { children: React.ReactNode
           width: { md: `calc(100% - ${currentSidebarWidth}px)` },
           mt: `${HEADER_HEIGHT}px`,
           minHeight: `calc(100vh - ${HEADER_HEIGHT}px)`,
-          p: { xs: 2, sm: 3 },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 },
+          pb: canUseBusinessAssistant ? { xs: 11, sm: 12 } : { xs: 2, sm: 3 },
           bgcolor: "background.default",
           transition: "width 200ms ease",
         }}
@@ -1055,6 +1090,14 @@ export default function DashboardShell({ children }: { children: React.ReactNode
           </Typography>
         </DialogContent>
       </Dialog>
+
+      {canUseBusinessAssistant && (
+        <AssistantChat
+          key={`business-${user?.id || user?.email || normalizedRole}`}
+          variant="business"
+          role={user?.role}
+        />
+      )}
     </Box>
   );
 }

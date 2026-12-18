@@ -21,6 +21,13 @@ PREVIOUS_RULES = {
 # Số token theo từng mẫu của lượt trước, đếm bằng Qwen2 BPE fallback (metadata ghi nguồn).
 TOKEN_BASELINE = MODULE_ROOT / "reports" / "token_baseline" / "qwen2_bpe_fallback.parquet"
 
+PRE_ALLOWLIST_RULES = (
+    ("ERROR:required_arguments_present", "1,906", 558),
+    ("OUT_OF_SCOPE:unsupported_type", "593", 233),
+    ("FLAG:sensitive_credentials", "—", 1_404),
+)
+
+
 TOKENIZER_NOTE = {
     "full": "Token đếm bằng `AutoTokenizer` từ snapshot đầy đủ của `{repo}` (offline).",
     "qwen2_bpe_fallback": (
@@ -151,6 +158,11 @@ def write_eda_summary(settings: Settings | None = None) -> Path:
         f"| `{name}` | {count:,} | {pct(count)} |" for name, count in sorted(rule_counts.items())
     )
 
+    allowlist_comparison = "\n".join(
+        f"| `{rule}` | {original} | {before:,} | {rule_counts[rule]:,} |"
+        for rule, original, before in PRE_ALLOWLIST_RULES
+    )
+
     def feature_row(name: str, key: str) -> str:
         quantiles = _quantiles([int(item[key]) for item in features if item[key] is not None])
         return (
@@ -194,6 +206,10 @@ def write_eda_summary(settings: Settings | None = None) -> Path:
     compute = categories.get("compute_like", 0)
     cand_api = candidate_categories.get("api_like", 0)
     cand_compute = candidate_categories.get("compute_like", 0)
+    label_meta_path = MODULE_ROOT / "reports" / "labeling" / "function_category_sample.meta.json"
+    label_meta = json.loads(label_meta_path.read_text(encoding="utf-8"))
+    function_counts = label_meta["population"]
+    function_total = sum(function_counts.values())
     content = f"""# EDA xLAM — giai đoạn 3 (cập nhật sau review)
 
 Nguồn: `datasets/raw/xlam/xlam.parquet`, xử lý offline qua `cinezo_data` (`HF_HUB_OFFLINE=1`). Provenance của lượt chạy: `datasets/processed/xlam_summary.json`.
@@ -205,7 +221,7 @@ Nguồn: `datasets/raw/xlam/xlam.parquet`, xử lý offline qua `cinezo_data` (`
 - Trước lọc: **{total:,}**; sau lọc: **{len(valid):,}** ({pct(len(valid))}). Giai đoạn 3 trước review: {PREVIOUS_VALID:,}.
 - ERROR: **{errors:,}** ({pct(errors)}); `out_of_scope`: **{out_of_scope:,}** ({pct(out_of_scope)}).
 - WARNING ở **{len(warning_ids):,}** mẫu ({pct(len(warning_ids))}); INFO ở **{len(info_ids):,}** mẫu ({pct(len(info_ids))}). WARNING/INFO có thể chồng với ERROR.
-- `exclude_from_mix` (nhiều hơn {processed_summary["max_calls"]} lời gọi): **{excluded:,}** mẫu hợp lệ; vẫn giữ trong processed.
+- `exclude_from_mix` (nhiều hơn {processed_summary["max_calls"]} lời gọi hoặc có tên tham số nhạy cảm): **{excluded:,}** mẫu hợp lệ; vẫn giữ trong processed.
 
 | Rule | Số lần ghi | Tỷ lệ trên tập thô |
 |---|---:|---:|
@@ -223,6 +239,10 @@ Số đếm là số mẫu vi phạm. Cột “Codex” là giai đoạn 3 gốc
 | `INFO:stringified_default` | — | — | {rule_counts["INFO:stringified_default"]:,} | Số bọc trong chuỗi (`'250'` cho `int`); không ép kiểu |
 | `WARNING:default_type_mismatch` | — | {PREVIOUS_RULES["review1"]["WARNING:default_type_mismatch"]:,} | {rule_counts["WARNING:default_type_mismatch"]:,} | Sai kiểu thật (`0.7` cho `int`) |
 | `FLAG:max_calls` | — | {rule_counts["FLAG:max_calls"]:,} | {rule_counts["FLAG:max_calls"]:,} | > {processed_summary["max_calls"]} lời gọi → `exclude_from_mix` |
+
+| Kiểm tra | Trước sửa ngữ nghĩa | Sau sửa ngữ nghĩa, trước allowlist | Lượt EDA này |
+|---|---:|---:|---:|
+{allowlist_comparison}
 
 Hợp của ba rule default: **{len(default_ids):,}** mẫu (bằng `defaults_match` cũ nếu không thiếu mẫu nào).
 
@@ -245,10 +265,12 @@ Token câu hỏi p50/p95/p99: **{"/".join(map(str, query_q)) if query_q else "�
 
 Bộ phân loại `{processed_summary["categorizer"]}` (rule-based, `cinezo_data.categorize`). Mẫu là `api_like` nếu ít nhất một hàm được gọi là `api_like`.
 
-| Loại | Mẫu hợp lệ | Tỷ lệ |
-|---|---:|---:|
-| `api_like` | {api:,} | {pct(api, len(valid))} |
-| `compute_like` | {compute:,} | {pct(compute, len(valid))} |
+| Loại | Mẫu hợp lệ | Tỷ lệ mẫu | Hàm duy nhất (baseline gán nhãn) | Tỷ lệ hàm |
+|---|---:|---:|---:|---:|
+| `api_like` | {api:,} | {pct(api, len(valid))} | {function_counts["api_like"]:,} | {pct(function_counts["api_like"], function_total)} |
+| `compute_like` | {compute:,} | {pct(compute, len(valid))} | {function_counts["compute_like"]:,} | {pct(function_counts["compute_like"], function_total)} |
+
+Số hàm duy nhất theo tên lấy từ `reports/labeling/function_category_sample.meta.json`.
 
 Chưa có nhãn tay nên chưa có precision/recall và **chưa chốt quota `api_like`**. Mẫu 100 hàm để gán nhãn: `reports/labeling/function_category_sample.csv` (phân tầng 50/50 theo nhãn dự đoán); điền cột `human_label` rồi chạy `make label-eval`. Ca biên đã biết: `reports/review_phase2_3.md`.
 
@@ -257,7 +279,7 @@ Chưa có nhãn tay nên chưa có precision/recall và **chưa chốt quota `ap
 Một mẫu xLAM được đưa vào tập trộn khi **đồng thời**:
 
 1. Nằm trong `xlam.parquet` (không ERROR, không `out_of_scope`).
-2. `exclude_from_mix = false` (không quá {processed_summary["max_calls"]} lời gọi).
+2. `exclude_from_mix = false` (qua rule số lời gọi và rule tên tham số nhạy cảm).
 3. Tổng token ≤ **{settings.mix_soft_max_tokens}** (ngưỡng mềm; hard cap {processed_summary["max_sample_tokens"]} đã áp ở bước lọc).
 4. Ưu tiên `api_like`: lấy hết `api_like` đủ điều kiện trước, chỉ bổ sung `compute_like` khi chưa đủ quota xLAM. Quota chưa chốt, chờ kết quả đo bộ phân loại.
 
@@ -265,6 +287,8 @@ WARNING/INFO không loại mẫu; giữ metadata và không dùng default sai ki
 
 | Nhóm | Số mẫu |
 |---|---:|
+| Qua kiểm tra chất lượng và cờ loại, trước ngưỡng token | {len(valid) - excluded:,} |
+| Qua kiểm tra chất lượng, cờ loại và ngưỡng ≤ {settings.mix_soft_max_tokens} token | {len(candidates):,} |
 | Đủ điều kiện, `api_like` | {cand_api:,} |
 | Đủ điều kiện, `compute_like` | {cand_compute:,} |
 | Hợp lệ nhưng vượt ngưỡng mềm token | {over_soft:,} |

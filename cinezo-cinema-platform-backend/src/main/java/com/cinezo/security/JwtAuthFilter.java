@@ -109,7 +109,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         }
                         if (ROLES.contains(normalized)) {
                             AuthUserPrincipal principal = new AuthUserPrincipal(
-                                    user.getEmail(), normalized, user.getCinemaId() > 0 ? user.getCinemaId() : null);
+                                    user.getEmail(), normalized, user.getCinemaId() > 0 ? user.getCinemaId() : null,
+                                    user.getFullName());
                             List<GrantedAuthority> authorities = new ArrayList<>();
                             authorities.add(new SimpleGrantedAuthority(normalized));
                             authorities.add(new SimpleGrantedAuthority("ROLE_" + normalized));

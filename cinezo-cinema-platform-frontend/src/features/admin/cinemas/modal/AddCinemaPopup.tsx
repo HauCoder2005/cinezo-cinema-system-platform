@@ -40,12 +40,11 @@ export default function AddCinemaModal({
 
   const { mutate: createCinema, isPending } = useCreateCinemaMutation();
 
-  useEffect(() => {
-    if (!open) {
-      setPreviewImage(null);
-      methods.reset();
-    }
-  }, [open, methods]);
+  const handleClose = () => {
+    setPreviewImage(null);
+    methods.reset();
+    onClose();
+  };
 
   useEffect(() => {
     return () => {
@@ -66,9 +65,8 @@ export default function AddCinemaModal({
 
     createCinema(formData, {
       onSuccess: () => {
-        onClose();
+        handleClose();
         notify.success("Thêm rạp chiếu mới thành công");
-        methods.reset();
         refetchCinemas();
       },
       onError: (error: any) => {
@@ -93,7 +91,7 @@ export default function AddCinemaModal({
 
   const actions = (
     <>
-      <AppButton variantType="ghost" onClick={onClose} disabled={isPending}>
+      <AppButton variantType="ghost" onClick={handleClose} disabled={isPending}>
         Hủy
       </AppButton>
       <AppButton
@@ -109,7 +107,7 @@ export default function AddCinemaModal({
   return (
     <AppDialog
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title="THÊM RẠP CHIẾU MỚI"
       subtitle="Nhập thông tin chi tiết địa điểm rạp và hình ảnh đại diện"
       actions={actions}

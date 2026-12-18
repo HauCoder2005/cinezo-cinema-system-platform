@@ -1,0 +1,4 @@
+id,code,discount_type,discount_value,min_order_amount,start_at,end_at,usage_limit,used_count
+"1","CUOITUAN","PERCENT","10","85000","2026-12-09T00:00:00","2026-12-20T23:59:59","300","0"
+"2","SANG10","AMOUNT","10000","85000","2026-12-09T00:00:00","2026-12-20T23:59:59","300","0"
+"3","BAPNUOC","AMOUNT","15000","130000","2026-12-09T00:00:00","2026-12-20T23:59:59","200","0"

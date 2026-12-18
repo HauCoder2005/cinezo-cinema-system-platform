@@ -1,21 +1,22 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Modal,
-  Fade,
   Box,
-  TextField,
+  Grid,
   Autocomplete,
-  Button,
   Typography,
   Stack,
-  Divider,
-  MenuItem,
 } from "@mui/material";
-import { Building2, BadgeCheck, ChevronLeft, Pencil } from "lucide-react";
+import { Building2, BadgeCheck, ChevronLeft } from "lucide-react";
 import { useForm, Controller } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 
+import AppDialog from "@/components/common/AppDialog";
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppSelect from "@/components/common/AppSelect";
+import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import { useNotification } from "@/hooks/useNotification";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGetCinemaForAdminQuery } from "@/types/data/cinema/cinema";
@@ -44,7 +45,7 @@ export default function EditStaffPopup({
 }: EditStaffPopupProps) {
   const n = useNotification();
   const { user, isAdmin } = useAuth();
-  const { mutate } = useUpdateStaffMutation();
+  const { mutate, isPending } = useUpdateStaffMutation();
 
   const { data: cinemaData } = useQuery(useGetCinemaForAdminQuery(1, 100));
   const cinemas = cinemaData?.data || [];
@@ -196,7 +197,6 @@ export default function EditStaffPopup({
     } else if (staff.avatarUrl) {
       formData.append("avatarUrl", staff.avatarUrl);
     }
-    console.log("FINAL PAYLOAD:", payload);
     mutate(
       { id: Number(staff.id), payload: formData },
       {
@@ -260,7 +260,7 @@ export default function EditStaffPopup({
 
         <Box>
           <Typography sx={{ fontSize: 16, fontWeight: 800, color: "text.primary" }}>
-            Manager
+            Quản lý rạp
           </Typography>
           <Typography
             sx={{
@@ -329,7 +329,7 @@ export default function EditStaffPopup({
 
         <Box>
           <Typography sx={{ fontSize: 16, fontWeight: 800, color: "text.primary" }}>
-            Staff
+            Nhân viên
           </Typography>
           <Typography
             sx={{
@@ -367,404 +367,260 @@ export default function EditStaffPopup({
     </Box>
   );
 
-  const renderSelectRoleView = () => (
-    <Box
-      sx={{
-        width: "min(92vw, 680px)",
-        bgcolor: "background.paper",
-        color: "text.primary",
-        borderRadius: "8px",
-        boxShadow: "var(--cz-shadow-popover)",
-        overflow: "hidden",
-        border: "1px solid",
-        borderColor: "divider",
-      }}
-    >
-      <Box sx={{ px: { xs: 2.5, md: 3 }, py: 2.25, bgcolor: "background.default" }}>
-        <Typography
-          sx={{
-            fontSize: 22,
-            fontWeight: 800,
-            color: "text.primary",
-            lineHeight: 1.2,
-          }}
-        >
-          Chọn loại nhân sự
-        </Typography>
-        <Typography
-          sx={{
-            mt: 0.5,
-            fontSize: 13.5,
-            color: "text.secondary",
-          }}
-        >
-          Chọn role muốn áp dụng khi cập nhật tài khoản này.
-        </Typography>
-      </Box>
+  const dialogTitle =
+    step === "selection" && isAdmin
+      ? "Chọn vai trò nhân sự"
+      : step === "restricted"
+        ? "Không đủ quyền cập nhật"
+        : effectiveRoleType === "MANAGER"
+          ? "Cập nhật tài khoản quản lý"
+          : "Cập nhật tài khoản nhân viên";
 
-      <Divider />
+  const dialogSubtitle =
+    step === "selection" && isAdmin
+      ? "Chọn vai trò muốn áp dụng khi cập nhật tài khoản này."
+      : step === "restricted"
+        ? "Tài khoản quản lý chỉ được phép cập nhật tài khoản nhân viên."
+        : staff?.fullName
+          ? `Chỉnh sửa thông tin tài khoản "${staff.fullName}"`
+          : "Chỉnh sửa thông tin và lưu lại thay đổi.";
 
-      <Box sx={{ px: { xs: 2.5, md: 3 }, py: 3 }}>
-        <Typography
-          sx={{
-            mb: 1.75,
-            fontSize: 12.5,
-            fontWeight: 800,
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-            color: "text.secondary",
-          }}
-        >
-          Loại nhân sự
-        </Typography>
-
-        <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-          {renderManagerCard(false)}
-          {renderStaffCard(false)}
-        </Stack>
-      </Box>
-    </Box>
-  );
-
-  const renderRestrictedView = () => (
-    <Box
-      sx={{
-        width: "min(92vw, 480px)",
-        bgcolor: "background.paper",
-        color: "text.primary",
-        borderRadius: "8px",
-        boxShadow: "var(--cz-shadow-popover)",
-        overflow: "hidden",
-        border: "1px solid",
-        borderColor: "divider",
-        p: 3,
-      }}
-    >
-      <Typography sx={{ fontSize: 20, fontWeight: 800, color: "text.primary" }}>
-        Không đủ quyền cập nhật
-      </Typography>
-      <Typography
-        sx={{ mt: 1, fontSize: 14, lineHeight: 1.6, color: "text.secondary" }}
-      >
-        Tài khoản quản lý chỉ được phép cập nhật tài khoản nhân viên. Bạn không
-        thể mở biểu mẫu chỉnh sửa cho quản lý khác.
-      </Typography>
-
-      <Stack direction="row" justifyContent="flex-end" sx={{ mt: 2.5 }}>
-        <Button
-          variant="contained"
-          color="primary"
-          onClick={onClose}
-          sx={{
-            borderRadius: "6px",
-            px: 2.5,
-            py: 0.9,
-            fontWeight: 700,
-            textTransform: "none",
-          }}
-        >
-          Đóng
-        </Button>
-      </Stack>
-    </Box>
-  );
-
-  const renderFormView = () => (
-    <Box
-      sx={{
-        width: "min(92vw, 680px)",
-        maxHeight: "92vh",
-        overflowY: "auto",
-        bgcolor: "background.paper",
-        color: "text.primary",
-        borderRadius: "8px",
-        boxShadow: "var(--cz-shadow-popover)",
-        overflowX: "hidden",
-        border: "1px solid",
-        borderColor: "divider",
-      }}
-    >
-      <Box
-        sx={{
-          px: { xs: 2.5, md: 3 },
-          py: 2.25,
-          bgcolor: "background.default",
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          gap: 2,
-        }}
-      >
-        <Box>
-          <Stack direction="row" spacing={1.25} alignItems="center">
-            {isAdmin && (
-              <Button
-                size="small"
-                variant="outlined"
-                onClick={() => setStep("selection")}
-                startIcon={<ChevronLeft size={14} />}
-                sx={{
-                  borderRadius: "6px",
-                  textTransform: "none",
-                  fontWeight: 700,
-                }}
-              >
-                Đổi role
-              </Button>
-            )}
-          </Stack>
-
-          <Typography
-            sx={{
-              mt: isAdmin ? 1.5 : 0,
-              fontSize: 22,
-              fontWeight: 800,
-              color: "text.primary",
-              lineHeight: 1.2,
-            }}
+  const dialogActions =
+    step === "restricted" ? (
+      <AppButton variantType="primary" onClick={onClose}>
+        Đóng
+      </AppButton>
+    ) : step === "selection" && isAdmin ? (
+      <AppButton variantType="ghost" onClick={onClose}>
+        Hủy
+      </AppButton>
+    ) : (
+      <>
+        {isAdmin && (
+          <AppButton
+            size="small"
+            variantType="outline"
+            onClick={() => setStep("selection")}
+            disabled={isPending}
+            startIcon={<ChevronLeft size={14} />}
+            sx={{ mr: "auto" }}
           >
-            {effectiveRoleType === "MANAGER"
-              ? "Cập nhật tài khoản quản lý"
-              : "Cập nhật tài khoản nhân viên"}
-          </Typography>
+            Đổi vai trò
+          </AppButton>
+        )}
+        <AppButton variantType="ghost" onClick={onClose} disabled={isPending}>
+          Hủy
+        </AppButton>
+        <AppButton
+          type="submit"
+          form="edit-staff-form"
+          variantType="primary"
+          loading={isPending}
+        >
+          Lưu thay đổi
+        </AppButton>
+      </>
+    );
+
+  return (
+    <AppDialog
+      open={open}
+      onClose={isPending ? undefined : onClose}
+      title={dialogTitle}
+      subtitle={dialogSubtitle}
+      actions={dialogActions}
+      maxWidth={step === "restricted" ? "xs" : "md"}
+    >
+      {step === "selection" && isAdmin && (
+        <Box>
           <Typography
             sx={{
-              mt: 0.5,
-              fontSize: 13.5,
+              mb: 1.75,
+              fontSize: 12,
+              fontWeight: 700,
+              textTransform: "uppercase",
+              letterSpacing: "0.08em",
               color: "text.secondary",
             }}
           >
-            Chỉnh sửa thông tin và lưu lại với role đang chọn.
+            Loại nhân sự
           </Typography>
-        </Box>
 
-        <Box
-          sx={{
-            minWidth: 40,
-            height: 40,
-            borderRadius: "6px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            bgcolor:
-              effectiveRoleType === "MANAGER"
-                ? "var(--cz-accent-soft)"
-                : "var(--cz-info-soft)",
-            color:
-              effectiveRoleType === "MANAGER"
-                ? "var(--cz-accent)"
-                : "var(--cz-info)",
-          }}
-        >
-          <Pencil size={18} />
-        </Box>
-      </Box>
-
-      <Divider />
-
-      <Box sx={{ px: { xs: 3, md: 4 }, py: 3.5 }}>
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <Stack spacing={2.25}>
-            <TextField
-              {...register("fullName", { required: "Họ tên là bắt buộc" })}
-              label="Họ và tên"
-              error={!!errors.fullName}
-              helperText={errors.fullName?.message}
-              fullWidth
-            />
-
-            <TextField
-              {...register("email")}
-              label="Email"
-              fullWidth
-              InputProps={{
-                readOnly: true,
-              }}
-            />
-
-            <TextField
-              {...register("phone", { required: "Số điện thoại là bắt buộc" })}
-              label="Số điện thoại"
-              error={!!errors.phone}
-              helperText={errors.phone?.message}
-              fullWidth
-            />
-
-            <TextField
-              {...register("password")}
-              label="Mật khẩu mới (không bắt buộc)"
-              type="password"
-              fullWidth
-            />
-
-            {isAdmin && (
-              <Controller
-                name="cinemaId"
-                control={control}
-                render={({ field }) => (
-                  <Autocomplete
-                    options={cinemas}
-                    getOptionLabel={(option: any) => option?.name || ""}
-                    value={
-                      cinemas.find(
-                        (cinema: any) =>
-                          String(cinema.id) === String(field.value || ""),
-                      ) || null
-                    }
-                    onChange={(_, value: any) =>
-                      field.onChange(value?.id ? String(value.id) : "")
-                    }
-                    renderInput={(params) => (
-                      <TextField {...params} label="Rạp phụ trách" fullWidth />
-                    )}
-                  />
-                )}
-              />
-            )}
-
-            {effectiveRoleType === "STAFF" && (
-              <Controller
-                name="position"
-                control={control}
-                render={({ field }) => (
-                  <TextField select label="Chức vụ" {...field} fullWidth>
-                    <MenuItem value="">-- Chọn chức vụ --</MenuItem>
-                    {STAFF_POSITION_OPTIONS.map((position) => (
-                      <MenuItem key={position.value} value={position.value}>
-                        {position.label}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                )}
-              />
-            )}
-
-            <Box
-              sx={{
-                p: 2,
-                borderRadius: "8px",
-                bgcolor: "background.default",
-                border: "1px dashed",
-                borderColor: "divider",
-              }}
-            >
-              <Stack
-                direction={{ xs: "column", sm: "row" }}
-                spacing={2}
-                alignItems={{ xs: "flex-start", sm: "center" }}
-                justifyContent="space-between"
-              >
-                <Box>
-                  <Typography
-                    sx={{ fontSize: 14, fontWeight: 700, color: "text.primary" }}
-                  >
-                    Ảnh đại diện
-                  </Typography>
-                  <Typography sx={{ mt: 0.25, fontSize: 12.5, color: "text.secondary" }}>
-                    Có thể giữ nguyên ảnh cũ hoặc tải ảnh mới để thay thế.
-                  </Typography>
-                </Box>
-
-                <Button
-                  variant="outlined"
-                  component="label"
-                  sx={{
-                    borderRadius: "6px",
-                    px: 2,
-                    py: 0.85,
-                    fontWeight: 700,
-                    textTransform: "none",
-                  }}
-                >
-                  Chọn ảnh mới
-                  <input
-                    type="file"
-                    hidden
-                    accept="image/*"
-                    onChange={handleAvatarChange}
-                  />
-                </Button>
-              </Stack>
-
-              {avatarPreview && (
-                <Box mt={2}>
-                  <img
-                    src={avatarPreview}
-                    alt="preview"
-                    style={{
-                      width: 84,
-                      height: 84,
-                      objectFit: "cover",
-                      borderRadius: 8,
-                      border: "1px solid var(--cz-border)",
-                    }}
-                  />
-                </Box>
-              )}
-            </Box>
-
-            <Stack
-              direction={{ xs: "column-reverse", sm: "row" }}
-              spacing={1.5}
-              justifyContent="flex-end"
-            >
-              <Button
-                type="button"
-                variant="outlined"
-                onClick={onClose}
-                sx={{
-                  borderRadius: "6px",
-                  px: 2.5,
-                  py: 0.9,
-                  fontWeight: 700,
-                  textTransform: "none",
-                }}
-              >
-                Hủy
-              </Button>
-
-              <Button
-                type="submit"
-                variant="contained"
-                color="primary"
-                sx={{
-                  borderRadius: "6px",
-                  px: 2.75,
-                  py: 0.9,
-                  fontWeight: 700,
-                  textTransform: "none",
-                  boxShadow: "none",
-                }}
-              >
-                Cập nhật
-              </Button>
-            </Stack>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+            {renderManagerCard(false)}
+            {renderStaffCard(false)}
           </Stack>
-        </form>
-      </Box>
-    </Box>
-  );
-
-  return (
-    <Modal open={open} onClose={onClose} closeAfterTransition>
-      <Fade in={open}>
-        <Box
-          sx={{
-            position: "fixed",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            p: 2,
-            bgcolor: "rgba(15, 23, 42, 0.35)",
-            backdropFilter: "blur(8px)",
-          }}
-        >
-          {step === "selection" && isAdmin && renderSelectRoleView()}
-          {step === "restricted" && renderRestrictedView()}
-          {step === "form" && renderFormView()}
         </Box>
-      </Fade>
-    </Modal>
+      )}
+
+      {step === "restricted" && (
+        <Typography sx={{ fontSize: 14, lineHeight: 1.6, color: "text.secondary" }}>
+          Tài khoản quản lý chỉ được phép cập nhật tài khoản nhân viên. Bạn không thể
+          mở biểu mẫu chỉnh sửa cho quản lý khác.
+        </Typography>
+      )}
+
+      {step === "form" && (
+        <Box component="form" id="edit-staff-form" onSubmit={handleSubmit(onSubmit)}>
+          <AdminSection>
+            <AdminSectionBlock noBorder>
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <AppInput
+                    size="small"
+                    label="Họ và tên"
+                    InputLabelProps={{ shrink: true }}
+                    error={!!errors.fullName}
+                    helperText={errors.fullName?.message}
+                    {...register("fullName", { required: "Họ tên là bắt buộc" })}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <AppInput
+                    size="small"
+                    label="Email"
+                    InputLabelProps={{ shrink: true }}
+                    InputProps={{ readOnly: true }}
+                    {...register("email")}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <AppInput
+                    size="small"
+                    label="Số điện thoại"
+                    InputLabelProps={{ shrink: true }}
+                    error={!!errors.phone}
+                    helperText={errors.phone?.message}
+                    {...register("phone", { required: "Số điện thoại là bắt buộc" })}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <AppInput
+                    size="small"
+                    label="Mật khẩu mới (không bắt buộc)"
+                    type="password"
+                    InputLabelProps={{ shrink: true }}
+                    {...register("password")}
+                  />
+                </Grid>
+
+                {isAdmin && (
+                  <Grid size={{ xs: 12, sm: effectiveRoleType === "STAFF" ? 6 : 12 }}>
+                    <Controller
+                      name="cinemaId"
+                      control={control}
+                      render={({ field }) => (
+                        <Autocomplete
+                          options={cinemas}
+                          getOptionLabel={(option: any) => option?.name || ""}
+                          value={
+                            cinemas.find(
+                              (cinema: any) =>
+                                String(cinema.id) === String(field.value || ""),
+                            ) || null
+                          }
+                          onChange={(_, value: any) =>
+                            field.onChange(value?.id ? String(value.id) : "")
+                          }
+                          renderInput={(params) => (
+                            <AppInput
+                              {...params}
+                              size="small"
+                              label="Rạp phụ trách"
+                              InputLabelProps={{ ...params.InputLabelProps, shrink: true }}
+                            />
+                          )}
+                        />
+                      )}
+                    />
+                  </Grid>
+                )}
+
+                {effectiveRoleType === "STAFF" && (
+                  <Grid size={{ xs: 12, sm: isAdmin ? 6 : 12 }}>
+                    <Controller
+                      name="position"
+                      control={control}
+                      render={({ field }) => (
+                        <AppSelect
+                          size="small"
+                          label="Chức vụ"
+                          placeholder="-- Chọn chức vụ --"
+                          options={[...STAFF_POSITION_OPTIONS]}
+                          value={field.value ?? ""}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                  </Grid>
+                )}
+
+                <Grid size={{ xs: 12 }}>
+                  <Box
+                    sx={{
+                      p: 2,
+                      borderRadius: "8px",
+                      bgcolor: "background.default",
+                      border: "1px dashed",
+                      borderColor: "divider",
+                    }}
+                  >
+                    <Stack
+                      direction={{ xs: "column", sm: "row" }}
+                      spacing={2}
+                      alignItems={{ xs: "flex-start", sm: "center" }}
+                      justifyContent="space-between"
+                    >
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+                        {avatarPreview && (
+                          <img
+                            src={avatarPreview}
+                            alt="Xem trước ảnh đại diện"
+                            style={{
+                              width: 56,
+                              height: 56,
+                              objectFit: "cover",
+                              borderRadius: 8,
+                              border: "1px solid var(--cz-border)",
+                            }}
+                          />
+                        )}
+                        <Box>
+                          <Typography
+                            sx={{ fontSize: 14, fontWeight: 700, color: "text.primary" }}
+                          >
+                            Ảnh đại diện
+                          </Typography>
+                          <Typography sx={{ mt: 0.25, fontSize: 12.5, color: "text.secondary" }}>
+                            Có thể giữ nguyên ảnh cũ hoặc tải ảnh mới để thay thế.
+                          </Typography>
+                        </Box>
+                      </Box>
+
+                      <AppButton
+                        variantType="outline"
+                        component="label"
+                        size="small"
+                      >
+                        Chọn ảnh mới
+                        <input
+                          type="file"
+                          hidden
+                          accept="image/*"
+                          onChange={handleAvatarChange}
+                        />
+                      </AppButton>
+                    </Stack>
+                  </Box>
+                </Grid>
+              </Grid>
+            </AdminSectionBlock>
+          </AdminSection>
+        </Box>
+      )}
+    </AppDialog>
   );
 }

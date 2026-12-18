@@ -1,0 +1,63 @@
+{
+  "base_model": "Qwen/Qwen3.5-4B",
+  "base_revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "adapter_files": {
+    "adapter_model.safetensors": "23bb6f19e2f05c234e38fdd9a26e0b8e635a89a4b4ba0d72404100d9bdc97343",
+    "adapter_config.json": "e815801e01f8c4112f6dabf3a919daea9ff163f815afa453ea390e5575518362"
+  },
+  "serving_contract_sha256": "b510d2445a2a0ec80a906c55d6c6c3ea8ceb33af87d298fe7ed37ee91e152fba",
+  "uv_lock_sha256": "d215008891833430759089b4b3ddc57061c5bbe390fd5091c76730d9c41fd0ba",
+  "git_commit": "9307cdd7d00fff5783f1ddd1e46ca274e40cfa77",
+  "source_sha256": {
+    "pyproject.toml": "0e565983ad8b4f483ac55ae41f8828931176de0513d281b07451c57d7bcb02ef",
+    "uv.lock": "d215008891833430759089b4b3ddc57061c5bbe390fd5091c76730d9c41fd0ba",
+    "src/cinezo_ai/__init__.py": "2e0452512edb71310dc5abcd063183b60a92d604a8aa85d674efcbf7600fd26e",
+    "src/cinezo_ai/assistant/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/cinezo_ai/assistant/app.py": "0240676aaf48a71a9b7045d8577a99675cfc943784a6d81cbeb940f73da22679",
+    "src/cinezo_ai/assistant/cli.py": "ead646b94131c9cef78caf51b80d0fe914f0b12adf1a44b6fd1dc0c54c0f5e22",
+    "src/cinezo_ai/assistant/dialogue.py": "5a14f78a6f9bb3370994cab34b6010c0d76e42fdc05770a5a284bccc489c7665",
+    "src/cinezo_ai/assistant/guards.py": "9aa1a3741046a96281238a8bfcbade8d6b814444d7fea7f403e185c1cefdd651",
+    "src/cinezo_ai/assistant/model.py": "18e2e8dca09a833209c0fee60ffd4cef3eb0618eac70485ca4daac2c8091b218",
+    "src/cinezo_ai/assistant/orchestrator.py": "1958c3fb4eb5aaecb7cb84fdbd98b25f541e4f841feba2e61a4ac70c33504271",
+    "src/cinezo_ai/assistant/prompt.py": "a66add7c089c2706f8d634cd518a5b148d77bf3ffdfd824afcd57cf5e1c5f4b7",
+    "src/cinezo_ai/assistant/read_api.py": "d20c6daabd332bb9c742f184a0c3f13fcd83677462f3c0b2455cb85b0e3de826",
+    "src/cinezo_ai/assistant/routing.py": "5b2583c9ad4dc9e830e1032e790ec333dbf9f4925d009087d992cb9fa5a32140",
+    "src/cinezo_ai/assistant/settings.py": "0f4137c88c100027a466d51c697e3adfba1def2467a1954d4d7a6df5751ee55d",
+    "src/cinezo_ai/assistant/tools.py": "d91a5f25d7ab5bd20da221b4e65ce03879e6ebdf70661c639dc8c9cc5a6e8322",
+    "src/cinezo_ai/config.py": "3d851cb5f9985e3b16ffb8561ac3e3755d6d4c28f1449cc57b01c28e7ef99777",
+    "src/cinezo_ai/data.py": "55ee8404962f07e715faba88bf705f4470d870cdb10f0bb8e3aca2ea0ca95df0",
+    "src/cinezo_ai/eval_first_turn.py": "76ce6cedc31f9ad504cfe420e3152f986dc48857186c165b9f8b0a8b1f56a812",
+    "src/cinezo_ai/evaluate.py": "26f5a109fdb17c307a87052a2abdaf0cf2ce58e6b35dc15450c3436e156f1fb0",
+    "src/cinezo_ai/llm.py": "ab00eab79def8f84dbe0e2c4b7926f6a6cbd3e61ae28cef35bf592093a61b606",
+    "src/cinezo_ai/metrics.py": "1422bf313ca6097f05466c6d1bf71b51776a17299c09568baa9f3077c589a813",
+    "src/cinezo_ai/mock_tools.py": "b0f6cf36114e392576691679e07d95df9735435e58696e20539f0e73f30c5755",
+    "src/cinezo_ai/reply_renderer.py": "a67b493bd1ec0f68260a3a42a003e3b354f92c639cc6954737f5e57415fef70d",
+    "src/cinezo_ai/report_html.py": "76d1efb6f2e3f0e897acc9c9c805f5ddbb7eefeffb153fcf81d482d08ed0cd02",
+    "src/cinezo_ai/train_sft.py": "8f9d89d7c1709239c09f981836eed13599c0de8fd819b30650eab21f4d26d167",
+    "configs/reply_templates.yaml": "91281d1894330d243271ff1521116d1d6a32705d59487bed23e94723fdd39144",
+    "configs/dialogue_intents.yaml": "18f81f955cab413dc7ea5ed25f1c151d0b046e9ed76f7eaf8078fe86abb4b7f9",
+    "configs/business_routing.yaml": "525f160a799b30618dcb4e4ce00a21156d455c9b91b3fd99be74b52f4382af76",
+    "configs/serving/2026-12-18-rc9-serving-contract.json": "b510d2445a2a0ec80a906c55d6c6c3ea8ceb33af87d298fe7ed37ee91e152fba",
+    "deploy/export_serving_contract.py": "2a3d11992d4cbc7b7b9101eac72c727b0f93f6a9d5603fa562ca8e13002a64d6",
+    "deploy/modal_app.py": "90e313682fbe0e45d52dd4e3530c53f35cba05baa6fc5fc891fd247b62d418c7",
+    "deploy/serving_runtime.py": "1a9b8a910b3f3f8dff49bf08b88ed9f056f5c3a4ff83e503e01ad6bc54e9e84c",
+    "deploy/write_release_manifest.py": "1baaa96134cb5d02acb2b41ebb283846ed8775aa5973dad7c8d3f1a84cfe3481"
+  },
+  "generation": {
+    "do_sample": false,
+    "max_new_tokens": 256,
+    "enable_thinking": false
+  },
+  "environments": {
+    "modal": {
+      "gpu": "L4",
+      "precision": "qlora",
+      "status": "chưa triển khai/chưa xác minh"
+    },
+    "local": {
+      "gpu": "RTX 5050",
+      "precision": "qlora",
+      "status": "chưa xác minh Docker/GPU"
+    }
+  }
+}

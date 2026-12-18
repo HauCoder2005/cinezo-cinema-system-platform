@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -44,11 +44,15 @@ export default function RegisterPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const storedRedirect = useSyncExternalStore(
+    () => () => {},
+    peekPendingAuthRedirect,
+    () => null,
+  );
+
   const redirectTarget = useMemo(
-    () =>
-      extractRedirectFromSearchParams(searchParams) ||
-      peekPendingAuthRedirect(),
-    [searchParams],
+    () => extractRedirectFromSearchParams(searchParams) || storedRedirect,
+    [searchParams, storedRedirect],
   );
 
   useEffect(() => {
@@ -235,7 +239,7 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => handleOtp(getValues("email"))}
                     disabled={isSendingOtp || (otpSent && time > 0)}
-                    className="h-12 shrink-0 rounded-[6px] bg-[var(--cz-brand-blue)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-12 shrink-0 rounded-[6px] bg-[var(--cz-brand-blue-fill)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-fill-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isSendingOtp
                       ? "Đang gửi..."
@@ -390,15 +394,21 @@ export default function RegisterPage() {
               </h2>
               <ul className="space-y-4 text-sm text-slate-200 sm:text-[15px]">
                 <li className="flex items-center gap-3.5">
-                  <Gift size={24} className="shrink-0" />
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-white/10 text-[#FF8FA3]">
+                    <Gift size={19} />
+                  </span>
                   <span>Quà tặng sinh nhật và voucher giảm giá thành viên</span>
                 </li>
                 <li className="flex items-center gap-3.5">
-                  <Star size={24} className="shrink-0" />
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-white/10 text-[#FFD166]">
+                    <Star size={19} />
+                  </span>
                   <span>Tích điểm cho mỗi giao dịch vé và combo bắp nước</span>
                 </li>
                 <li className="flex items-center gap-3.5">
-                  <Ticket size={24} className="shrink-0" />
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-white/10 text-[#38BDF8]">
+                    <Ticket size={19} />
+                  </span>
                   <span>Quản lý lịch sử đặt vé & quét mã QR không cần in vé</span>
                 </li>
               </ul>

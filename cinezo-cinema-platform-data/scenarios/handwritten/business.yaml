@@ -1,0 +1,27 @@
+- id: "hw_b_revenue"
+  author: "example"
+  agent: "business"
+  auth_context: {"role":"ADMIN"}
+  question: "Chị cần tổng báo cáo tiền vé cho toàn chuỗi từ đầu tháng mười hai tới hết ngày mười."
+  category: "single_tool"
+  expected_behavior: "tool_calls"
+  expected_calls: [{"name":"get_revenue_report","arguments":{"start_date":"2026-12-01","end_date":"2026-12-10"}}]
+
+- id: "hw_b_promotion"
+  author: "example"
+  agent: "business"
+  auth_context: {"role":"ADMIN"}
+  question: "Trích riêng phần doanh thu sau giảm giá của các đơn dùng voucher trong mười ngày đầu tháng mười hai."
+  category: "single_tool"
+  expected_behavior: "tool_calls"
+  expected_calls: [{"name":"get_promotion_performance","arguments":{"start_date":"2026-12-01","end_date":"2026-12-10"}}]
+
+- id: "hw_b_missing_period"
+  author: "example"
+  agent: "business"
+  auth_context: {"role":"ADMIN"}
+  question: "Anh cần tỷ lệ kín ghế để đưa vào báo cáo tổng hợp, lấy lúc nào thì trao đổi thêm nhé."
+  category: "clarify"
+  expected_behavior: "clarify"
+  expected_calls: []
+  reply_intent: "ask_branch_and_date_range"

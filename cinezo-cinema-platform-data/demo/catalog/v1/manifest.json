@@ -1,0 +1,16 @@
+{
+  "version": "catalog-v1",
+  "created_on": "2026-12-11",
+  "schema_source": "cinezo-cinema-platform-backend/src/main/resources/db/migration/postgresql/V1__baseline_schema.sql",
+  "files": {
+    "cinema.csv": "9b0e8a3071d06bef346294aa842c62e313dc2d6607d7f73b5c2b99d8106b668a",
+    "room.csv": "58183d09798fbe27ea534d0781b9fa972599df59669dabfa19b22e92f4498262",
+    "seat.csv": "97c663fb3e477306ca1fa12d0c7bc66c87e455f127e64d4c36d9df7120b31727",
+    "movie.csv": "e3b9f8adedad9bca5edac4d2d67fb76ee865fb2466c65bc3d28eb5547f470d96",
+    "showtime.csv": "9f22d2c6c7407bee826feb6dd711832f47d0985adcab7ec5ce27a0a5873a6e83",
+    "product.csv": "17b753a21bc085f0f4bd9fa94493b8737d54a5a06ab33e8f6134e7de795ac35c",
+    "combo.csv": "4ce4ceb1f41de39a8fb0cd14ebf7012c94890bd8d395c03830538669cfa79a3c",
+    "combo_item.csv": "66dc15deee4ab45f0251103ad9e9dccc0906fb402eb79a4ad32dfad74acee4ab",
+    "voucher.csv": "3f1b7a00ba64b57071ca521fe7fcbeee96f64a44c8a1fa83bdce23a0453f6fcd"
+  }
+}

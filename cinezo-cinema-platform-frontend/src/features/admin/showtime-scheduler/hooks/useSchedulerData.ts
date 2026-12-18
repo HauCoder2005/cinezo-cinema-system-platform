@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   IAdminCinemaOption,
@@ -17,7 +17,7 @@ export function useSchedulerData(
   detailMovieKeyword: string,
   movieKeyword: string,
 ) {
-  const [cinemaId, setCinemaId] = useState<number>(0);
+  const [selectedCinemaId, setCinemaId] = useState<number>(0);
   const [date, setDate] = useState<string>(() => todayYMD());
 
   const qMe = useQuery({
@@ -36,24 +36,26 @@ export function useSchedulerData(
     enabled: !!role && isAdmin,
   });
 
-  const cinemas: IAdminCinemaOption[] =
-    (qCinemas.data as IResponse<IAdminCinemaOption[]> | undefined)?.data ?? [];
+  const cinemas = useMemo<IAdminCinemaOption[]>(
+    () =>
+      (qCinemas.data as IResponse<IAdminCinemaOption[]> | undefined)?.data ?? [],
+    [qCinemas.data],
+  );
 
-  useEffect(() => {
-    if (!me) return;
+  const cinemaId = useMemo(() => {
+    if (!me) return selectedCinemaId;
 
     if (isManager) {
-      const next = Number(me.cinemaId || 0);
-      if (next > 0 && cinemaId !== next) {
-        setCinemaId(next);
-      }
-      return;
+      const managerCinemaId = Number(me.cinemaId || 0);
+      return managerCinemaId > 0 ? managerCinemaId : selectedCinemaId;
     }
 
-    if (isAdmin && cinemaId <= 0 && cinemas.length > 0) {
-      setCinemaId(Number(cinemas[0].id));
+    if (isAdmin && selectedCinemaId <= 0 && cinemas.length > 0) {
+      return Number(cinemas[0].id);
     }
-  }, [me, isAdmin, isManager, cinemas, cinemaId]);
+
+    return selectedCinemaId;
+  }, [me, isAdmin, isManager, cinemas, selectedCinemaId]);
 
   const selectedCinemaName = useMemo(() => {
     const found = cinemas.find((c) => Number(c.id) === Number(cinemaId));
@@ -74,7 +76,7 @@ export function useSchedulerData(
     totalConflicts: 0,
   };
 
-  const resources = payload?.resources ?? [];
+  const resources = useMemo(() => payload?.resources ?? [], [payload]);
   const events = payload?.events ?? [];
 
   const pxPerMinute = 2.2;

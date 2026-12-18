@@ -87,3 +87,10 @@ app:
       secure: true
       same-site: ${APP_AUTH_COOKIE_SAME_SITE:Lax}
       domain: ${APP_AUTH_COOKIE_DOMAIN:}
+
+cinezo:
+  assistant:
+    base-url: ${CINEZO_ASSISTANT_BASE_URL:http://127.0.0.1:8090}
+    connect-timeout: ${CINEZO_ASSISTANT_CONNECT_TIMEOUT:2s}
+    read-timeout: ${CINEZO_ASSISTANT_READ_TIMEOUT:170s}
+    enabled: ${CINEZO_ASSISTANT_ENABLED:true}

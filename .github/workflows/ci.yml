@@ -1,0 +1,167 @@
+name: CI
+on:
+  pull_request:
+  push:
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      ai: ${{ steps.filter.outputs.ai }}
+      devops: ${{ steps.filter.outputs.devops }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'cinezo-cinema-platform-backend/**'
+              - '.github/workflows/**'
+            frontend:
+              - 'cinezo-cinema-platform-frontend/**'
+              - '.github/workflows/**'
+            ai:
+              - 'cinezo-cinema-platform-ai/**'
+              - 'cinezo-cinema-platform-data/contracts/**'
+              - 'cinezo-cinema-platform-data/demo/**'
+              - '.github/workflows/**'
+            devops:
+              - 'cinezo-cinema-platform-devops/**'
+              - '.github/workflows/**'
+  backend:
+    name: Backend / verify
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: cinezo-cinema-platform-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: ./mvnw --batch-mode verify
+  frontend:
+    name: Frontend / verify
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: cinezo-cinema-platform-frontend
+    env:
+      PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL || 'https://cinezo.example.invalid' }}
+      INTERNAL_API_BASE_URL: http://127.0.0.1:9/api
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure public URLs for the build test
+        run: |
+          printf 'NEXT_PUBLIC_API_BASE_URL=%s/api\nNEXT_PUBLIC_IMAGE_URL=%s\n' "$PUBLIC_BASE_URL" "$PUBLIC_BASE_URL" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: cinezo-cinema-platform-frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: node --test tests/2026-12-18-payment-sandbox.test.cjs
+      - run: npm run build
+  ai:
+    name: AI / verify
+    needs: changes
+    if: needs.changes.outputs.ai == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: cinezo-cinema-platform-ai
+    env:
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+      PYTHONPATH: src
+      CINEZO_ASSISTANT_SERVING_CONTRACT: configs/serving/2026-12-18-rc9-serving-contract.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: 0.13.13
+          enable-cache: true
+      - run: uv python install 3.12
+      - run: uv venv --python 3.12
+      - name: Install locked Python packages and CPU torch without changing uv.lock
+        run: |
+          uv export --locked --no-default-groups --group dev --group train --group serve --no-emit-project --no-hashes --prune torch --prune bitsandbytes --output-file /tmp/cinezo-ci-requirements.txt
+          uv pip install --python .venv/bin/python --no-deps -r /tmp/cinezo-ci-requirements.txt
+          uv pip install --python .venv/bin/python 'torch==2.10.0' --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/python -c 'import torch; assert torch.version.cuda is None'
+      - run: .venv/bin/ruff check .
+      - run: .venv/bin/ruff format --check .
+      - run: .venv/bin/mypy
+      - run: .venv/bin/pytest -q
+  devops:
+    name: DevOps / verify
+    needs: changes
+    if: needs.changes.outputs.devops == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose with dummy values
+        env:
+          POSTGRES_PASSWORD: validation-only
+          JWT_SECRET: validation-only
+          VNPAY_TMN_CODE: validation-only
+          VNPAY_HASH_SECRET: validation-only
+          VNPAY_PAY_URL: https://example.invalid
+          CINEZO_ASSISTANT_BASE_URL: https://example.invalid
+          CINEZO_ASSISTANT_INTERNAL_TOKEN: validation-only
+          TS_AUTHKEY: validation-only
+          PUBLIC_BASE_URL: https://cinezo.example.invalid
+        run: docker compose --env-file /dev/null -f cinezo-cinema-platform-devops/compose.prod.yaml config --quiet
+      - run: |
+          for script in cinezo-cinema-platform-devops/deploy/*.sh; do
+            bash -n "$script"
+          done
+      - run: shellcheck cinezo-cinema-platform-devops/deploy/*.sh
+      - run: python3 -m unittest discover -s cinezo-cinema-platform-devops/tests -p 'test_2026_12_18_*.py' -v
+  gitleaks:
+    name: Gitleaks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 detect --source /repo --redact --no-banner --verbose
+  required:
+    name: CI / required
+    if: always()
+    needs: [changes, backend, frontend, ai, devops, gitleaks]
+    runs-on: ubuntu-24.04
+    env:
+      JOB_RESULTS: ${{ toJSON(needs) }}
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ['JOB_RESULTS'])
+          assert all(job['result'] in ('success', 'skipped') for job in jobs.values()), jobs
+          assert jobs['changes']['result'] == jobs['gitleaks']['result'] == 'success'
+          PY

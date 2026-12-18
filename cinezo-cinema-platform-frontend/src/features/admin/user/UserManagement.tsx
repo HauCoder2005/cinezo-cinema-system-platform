@@ -30,7 +30,7 @@ export default function UserManagement() {
 
   const users: IUser[] = useMemo(
     () => (Array.isArray(usersData?.data) ? usersData.data.flat() : []),
-    [usersData?.data]
+    [usersData]
   );
 
   const totalItems = usersData?.meta?.total ?? users.length;

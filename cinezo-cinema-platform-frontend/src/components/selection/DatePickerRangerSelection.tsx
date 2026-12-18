@@ -294,13 +294,14 @@ export default function DatePickerRangerSelection({
           ),
           sx: {
             fontSize: "0.875rem",
-            backgroundColor: "#fff",
+            backgroundColor: "var(--cz-window)",
+            color: "var(--cz-text)",
             borderRadius: "8px",
             "& .MuiOutlinedInput-notchedOutline": {
-              borderColor: "#e5e7eb",
+              borderColor: "var(--cz-border)",
             },
             "&:hover .MuiOutlinedInput-notchedOutline": {
-              borderColor: "#d1d5db",
+              borderColor: "var(--cz-border-strong)",
             },
             "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
               borderColor: "primary.main",
@@ -312,6 +313,11 @@ export default function DatePickerRangerSelection({
             "& input": {
               py: 1,
               px: 1.5,
+              color: "var(--cz-text)",
+              "&::placeholder": {
+                color: "var(--cz-text-subtle)",
+                opacity: 1,
+              },
             },
           },
         }}
@@ -321,7 +327,7 @@ export default function DatePickerRangerSelection({
         sx={{
           cursor: disabled ? undefined : "pointer",
           "& .MuiInputBase-root": {
-            backgroundColor: "#fff",
+            backgroundColor: "var(--cz-window)",
           },
         }}
       />

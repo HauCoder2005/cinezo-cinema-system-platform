@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowBack } from "@mui/icons-material";
+import { IconArrowLeft } from "@/components/icons/CinezoIcons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -18,6 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/hooks/useNotification";
 import StepIndicator from "./StepIndicator";
 import BookingSidebar from "./BookingSidebar";
+import PaymentSandboxNotice from "@/features/payment/PaymentSandboxNotice";
 import { extractConcessionNumericId } from "./ComboSelection";
 import {
   formatHoldCountdown,
@@ -182,7 +183,7 @@ export default function PaymentMethodStep() {
                   disabled={isSubmitting}
                   className="text-[var(--cz-text)] cursor-pointer text-sm bg-[var(--cz-window)] hover:bg-[var(--cz-elevated)] border border-[var(--cz-border-strong)] px-4 py-2.5 rounded-[var(--cz-radius-control)] inline-flex items-center gap-1.5 transition-colors font-medium disabled:opacity-50"
                 >
-                  <ArrowBack fontSize="small" />
+                  <IconArrowLeft size={16} />
                   <span>Chọn lại combo</span>
                 </button>
 
@@ -195,6 +196,7 @@ export default function PaymentMethodStep() {
               </div>
             </div>
 
+            <PaymentSandboxNotice />
             <div className="space-y-4">
               {paymentMethods.map((method) => {
                 const isSelected = selected === method.id;

@@ -87,12 +87,12 @@ export default function Toolbars() {
         });
     };
     return (
-        <div className="space-x-3">
+        <div className="space-x-3 text-[var(--cz-text)]">
             <button type="button"
                 onClick={() => {
                     editor.dispatchCommand(FORMAT_TEXT_COMMAND, "bold");
                 }}
-                className={` size-8 rounded-md ${isBold ? "bg-gray-200" : ""}`}
+                className={` size-8 rounded-md hover:bg-[var(--cz-subtle)] ${isBold ? "bg-[var(--cz-subtle)] text-[var(--cz-accent)]" : ""}`}
             >
                 <FormatBoldIcon></FormatBoldIcon>
             </button>
@@ -100,7 +100,7 @@ export default function Toolbars() {
                 onClick={() => {
                     editor.dispatchCommand(FORMAT_TEXT_COMMAND, "italic");
                 }}
-                className={` size-8 rounded-md ${isItalic ? "bg-gray-200" : ""
+                className={` size-8 rounded-md hover:bg-[var(--cz-subtle)] ${isItalic ? "bg-[var(--cz-subtle)] text-[var(--cz-accent)]" : ""
                     }`}
             >
                 <FormatItalicIcon></FormatItalicIcon>
@@ -110,14 +110,14 @@ export default function Toolbars() {
                     if (!editor) return;
                     editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, "center")
                 }}
-                className={`size-8 rounded-md ${isCenter ? "bg-gray-200" : ""}`}>
+                className={`size-8 rounded-md hover:bg-[var(--cz-subtle)] ${isCenter ? "bg-[var(--cz-subtle)] text-[var(--cz-accent)]" : ""}`}>
                 {FormatAlignCenterIcon && <FormatAlignCenterIcon />}
             </button>
             <button type="button"
                 onClick={() => {
                     editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, "left")
                 }}
-                className={`size-8 rounded-md ${isLeft ? "bg-gray-200" : ""}`}
+                className={`size-8 rounded-md hover:bg-[var(--cz-subtle)] ${isLeft ? "bg-[var(--cz-subtle)] text-[var(--cz-accent)]" : ""}`}
             >
                 {FormatAlignLeftIcon && <FormatAlignLeftIcon />}
             </button>
@@ -125,7 +125,7 @@ export default function Toolbars() {
                 onClick={() => {
                     editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, "justify")
                 }}
-                className={`size-8 rounded-md ${isJustify ? "bg-gray-200" : ""}`}
+                className={`size-8 rounded-md hover:bg-[var(--cz-subtle)] ${isJustify ? "bg-[var(--cz-subtle)] text-[var(--cz-accent)]" : ""}`}
             >
                 {FormatAlignJustifyIcon && <FormatAlignJustifyIcon />}
             </button>
@@ -133,11 +133,11 @@ export default function Toolbars() {
                 onClick={() => {
                     editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, "right")
                 }}
-                className={`size-8 rounded-md ${isRight ? "bg-gray-200" : ""}`}
+                className={`size-8 rounded-md hover:bg-[var(--cz-subtle)] ${isRight ? "bg-[var(--cz-subtle)] text-[var(--cz-accent)]" : ""}`}
             >
                 {FormatAlignRightIcon && <FormatAlignRightIcon />}
             </button>
-            <button type="button" onClick={handleHeading} className={` size-8 rounded-md `}>
+            <button type="button" onClick={handleHeading} className={` size-8 rounded-md hover:bg-[var(--cz-subtle)] `}>
                 h1
             </button>
             <button type="button"
@@ -145,7 +145,7 @@ export default function Toolbars() {
                 onClick={() => {
                     editor.dispatchCommand(UNDO_COMMAND, undefined);
                 }}
-                className="toolbar-item spaced disabled:text-gray-500"
+                className="toolbar-item spaced hover:bg-[var(--cz-subtle)] disabled:text-[var(--cz-text-subtle)]"
                 aria-label="Undo"
             >
                 <UndoIcon></UndoIcon>

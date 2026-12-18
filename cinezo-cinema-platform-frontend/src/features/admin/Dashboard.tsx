@@ -72,7 +72,7 @@ type DatePreset = "7d" | "month" | "30d" | "custom";
 type ChartMetric = "revenue" | "tickets";
 type AdminViewTab = "overview" | "compare";
 
-const CINEMA_PLACEHOLDER = "/cinemas/cinema-1.jpg";
+const CINEMA_PLACEHOLDER = "/cinemas/cinema-1.jpeg";
 const POSTER_PLACEHOLDER = "/poster/poster.jpg";
 
 const DONUT_COLORS = [
@@ -271,7 +271,9 @@ function EmptyChartState({
         bgcolor: "background.default",
       }}
     >
-      <IconTrendingUp size={34} />
+      <Box sx={{ color: "text.disabled", display: "inline-flex" }}>
+        <IconTrendingUp size={32} />
+      </Box>
       <Typography variant="subtitle2" sx={{ mt: 1.25, fontWeight: 700 }}>
         {title}
       </Typography>
@@ -288,15 +290,18 @@ function TrendTooltip({
   active,
   payload,
   label,
+  titlePrefix = "Ngày ",
 }: {
   active?: boolean;
   payload?: Array<{
-    payload?: { revenue?: number; tickets?: number; bookings?: number };
+    payload?: { fullName?: string; revenue?: number; tickets?: number; bookings?: number };
   }>;
   label?: string;
+  titlePrefix?: string;
 }) {
   if (!active || !payload?.length) return null;
   const row = payload[0]?.payload;
+  const heading = row?.fullName || `${titlePrefix}${label ?? ""}`;
 
   return (
     <Paper
@@ -311,7 +316,7 @@ function TrendTooltip({
       }}
     >
       <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, display: "block" }}>
-        Ngày {label}
+        {heading}
       </Typography>
       <Typography
         variant="subtitle2"
@@ -472,7 +477,9 @@ function BranchComparisonColumn({
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
-          <IconBuilding size={22} />
+          <Box sx={{ color: "var(--cz-brand-blue)", display: "inline-flex", flexShrink: 0 }}>
+            <IconBuilding size={20} />
+          </Box>
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }} noWrap>
             {cinemaName}
           </Typography>
@@ -518,7 +525,9 @@ function BranchComparisonColumn({
           }}
         >
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <IconBarChart size={18} />
+            <Box sx={{ color: "var(--cz-brand-blue)", display: "inline-flex", flexShrink: 0 }}>
+              <IconBarChart size={18} />
+            </Box>
             <Box>
               <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
                 Doanh thu theo ngày
@@ -606,7 +615,9 @@ function BranchComparisonColumn({
             }}
           >
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.85, mb: 1.5 }}>
-              <IconBarChart size={15} />
+              <Box sx={{ color: "var(--cz-brand-blue)", display: "inline-flex", flexShrink: 0 }}>
+                <IconBarChart size={15} />
+              </Box>
               <Box sx={{ minWidth: 0 }}>
                 <Typography variant="caption" sx={{ fontWeight: 700, display: "block", lineHeight: 1.2 }}>
                   Vé đã bán
@@ -642,7 +653,9 @@ function BranchComparisonColumn({
             }}
           >
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.85, mb: 1.5 }}>
-              <IconBarChart size={15} />
+              <Box sx={{ color: "var(--cz-brand-blue)", display: "inline-flex", flexShrink: 0 }}>
+                <IconBarChart size={15} />
+              </Box>
               <Box sx={{ minWidth: 0 }}>
                 <Typography variant="caption" sx={{ fontWeight: 700, display: "block", lineHeight: 1.2 }}>
                   Đơn thanh toán
@@ -679,7 +692,9 @@ function BranchComparisonColumn({
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
-          <IconFilm size={18} />
+          <Box sx={{ color: "var(--cz-accent)", display: "inline-flex", flexShrink: 0 }}>
+            <IconFilm size={18} />
+          </Box>
           <Box>
             <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
               Cơ cấu doanh thu theo phim
@@ -1272,11 +1287,11 @@ export default function Dashboard() {
                     borderRadius: "5px",
                     fontSize: "0.78rem",
                     fontWeight: 700,
-                    bgcolor: selected ? "var(--cz-brand-blue)" : "transparent",
+                    bgcolor: selected ? "var(--cz-brand-blue-fill)" : "transparent",
                     color: selected ? "#FFFFFF" : "text.secondary",
                     transition: "background-color 140ms ease, color 140ms ease",
                     "&:hover": {
-                      bgcolor: selected ? "var(--cz-brand-blue)" : "action.hover",
+                      bgcolor: selected ? "var(--cz-brand-blue-fill-hover)" : "action.hover",
                       color: selected ? "#FFFFFF" : "text.primary",
                     },
                   }}
@@ -1515,7 +1530,9 @@ export default function Dashboard() {
                   }}
                 >
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
-                    <IconBarChart size={22} />
+                    <Box sx={{ color: "var(--cz-brand-blue)", display: "inline-flex", flexShrink: 0 }}>
+                      <IconBarChart size={20} />
+                    </Box>
                     <Box>
                       <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
                         {chartMetric === "revenue"
@@ -1658,7 +1675,9 @@ export default function Dashboard() {
                 }}
               >
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1.15, mb: 2 }}>
-                  <IconBuilding size={20} />
+                  <Box sx={{ color: "var(--cz-brand-blue)", display: "inline-flex", flexShrink: 0 }}>
+                    <IconBuilding size={20} />
+                  </Box>
                   <Box>
                     <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
                       Tỷ trọng các chi nhánh
@@ -1765,7 +1784,9 @@ export default function Dashboard() {
                   }}
                 >
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1.15 }}>
-                    <IconBarChart size={20} />
+                    <Box sx={{ color: "var(--cz-brand-blue)", display: "inline-flex", flexShrink: 0 }}>
+                      <IconBarChart size={20} />
+                    </Box>
                     <Box>
                       <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
                         Biểu đồ so sánh doanh thu từng chi nhánh
@@ -1828,7 +1849,7 @@ export default function Dashboard() {
                           tickFormatter={(v) => formatCompactAxis(Number(v), "revenue")}
                           tick={{ fontSize: 11, fill: isDark ? "#A1A1AA" : "#526277" }}
                         />
-                        <Tooltip content={<TrendTooltip />} />
+                        <Tooltip content={<TrendTooltip titlePrefix="" />} />
                         <Bar dataKey="revenue" radius={[5, 5, 0, 0]} maxBarSize={42}>
                           {branchBarComparison.map((entry, idx) => (
                             <Cell key={`branch-bar-${idx}`} fill={entry.color} />
@@ -1855,7 +1876,9 @@ export default function Dashboard() {
                 }}
               >
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1.15, mb: 2 }}>
-                  <IconFilm size={20} />
+                  <Box sx={{ color: "var(--cz-accent)", display: "inline-flex", flexShrink: 0 }}>
+                    <IconFilm size={20} />
+                  </Box>
                   <Box>
                     <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
                       Top phim toàn hệ thống
@@ -1968,7 +1991,9 @@ export default function Dashboard() {
               }}
             >
               <Box sx={{ display: "flex", alignItems: "center", gap: 1.15 }}>
-                <IconBuilding size={20} />
+                <Box sx={{ color: "var(--cz-brand-blue)", display: "inline-flex", flexShrink: 0 }}>
+                  <IconBuilding size={20} />
+                </Box>
                 <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                   Chi tiết toàn bộ các chi nhánh ({allBranches.length})
                 </Typography>

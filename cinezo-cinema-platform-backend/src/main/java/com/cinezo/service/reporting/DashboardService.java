@@ -2,13 +2,17 @@ package com.cinezo.service.reporting;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import com.cinezo.dtos.reporting.dashboardnreports.OccupancyReportResponseDTO;
 import com.cinezo.dtos.reporting.dashboardnreports.ReportMovieOptionDTO;
 import com.cinezo.dtos.reporting.dashboardnreports.RevenueReportResponseDTO;
 import com.cinezo.repositories.reporting.DashboardRepository;
@@ -17,6 +21,7 @@ import com.cinezo.repositories.reporting.DashboardRepository.DailyRevenueRow;
 import com.cinezo.repositories.reporting.DashboardRepository.MovieOptionRow;
 import com.cinezo.repositories.reporting.DashboardRepository.MovieRevenueRankingRow;
 import com.cinezo.repositories.reporting.DashboardRepository.RevenueSummaryRow;
+import com.cinezo.security.AuthUserPrincipal;
 
 @Service
 public class DashboardService {
@@ -27,6 +32,35 @@ public class DashboardService {
         this.repository = repository;
     }
 
+    public OccupancyReportResponseDTO getOccupancyReport(Authentication authentication,
+            LocalDate startDate, LocalDate endDate, Integer cinemaId) {
+        UserScope scope = resolveScope(authentication, cinemaId);
+        if (startDate == null || endDate == null || startDate.isAfter(endDate)
+                || ChronoUnit.DAYS.between(startDate, endDate) >= 92
+                || endDate.equals(LocalDate.MAX)) {
+            throw new IllegalArgumentException("Khoảng ngày phải hợp lệ và không quá 92 ngày (bao gồm hai đầu).");
+        }
+        var rows = repository.findOccupancy(startDate, endDate, scope.cinemaId());
+        long showtimes = 0, capacity = 0, sold = 0;
+        List<OccupancyReportResponseDTO.MovieOccupancy> movies = new ArrayList<>();
+        for (var row : rows) {
+            showtimes += row.totalShowtimes();
+            capacity += row.totalCapacity();
+            sold += row.soldSeats();
+            movies.add(new OccupancyReportResponseDTO.MovieOccupancy(row.movieId(), row.title(),
+                    row.totalShowtimes(), row.soldSeats(), row.totalCapacity(),
+                    DashboardRepository.calcPercent(BigDecimal.valueOf(row.soldSeats()),
+                            BigDecimal.valueOf(row.totalCapacity()))));
+        }
+        var top = movies.stream().sorted(Comparator
+                .comparing(OccupancyReportResponseDTO.MovieOccupancy::occupancyPercent).reversed()
+                .thenComparingInt(OccupancyReportResponseDTO.MovieOccupancy::movieId)).limit(10).toList();
+        String name = scope.cinemaId() == null ? "Toàn chuỗi" : repository.findCinemaName(scope.cinemaId());
+        return new OccupancyReportResponseDTO(startDate, endDate, scope.cinemaId(), name,
+                showtimes, capacity, sold, DashboardRepository.calcPercent(BigDecimal.valueOf(sold),
+                        BigDecimal.valueOf(capacity)), top);
+    }
+
     public RevenueReportResponseDTO getRevenueReport(
         Authentication authentication,
         LocalDate startDate,
@@ -34,11 +68,11 @@ public class DashboardService {
         Integer cinemaId,
         Integer movieId
     ) {
+        UserScope scope = resolveScope(authentication, cinemaId);
+
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
             throw new IllegalArgumentException("Start date must be less than or equal to end date.");
         }
-
-        UserScope scope = resolveScope(authentication, cinemaId);
 
         RevenueSummaryRow summaryRow = repository.findRevenueSummary(
             startDate, endDate, scope.cinemaId(), movieId
@@ -125,45 +159,28 @@ public class DashboardService {
     }
 
     private UserScope resolveScope(Authentication authentication, Integer requestedCinemaId) {
-        if (authentication == null) {
-            throw new IllegalArgumentException("Unauthorized access.");
+        if (authentication == null || !(authentication.getPrincipal() instanceof AuthUserPrincipal principal)) {
+            throw new AccessDeniedException("Không có quyền truy cập báo cáo doanh thu");
         }
 
-        boolean isAdmin = hasRole(authentication, "ADMIN");
-        boolean isManager = hasRole(authentication, "MANAGER");
+        String role = principal.role();
 
-        if (isAdmin) {
+        if ("ADMIN".equals(role)) {
             return new UserScope("ADMIN", requestedCinemaId);
         }
 
-        if (isManager) {
-            if (requestedCinemaId != null) {
-                return new UserScope("MANAGER", requestedCinemaId);
-            }
-
-            String email = authentication.getName();
-            Integer assignedCinemaId = repository.findCinemaIdByEmail(email);
-
+        if ("MANAGER".equals(role)) {
+            Integer assignedCinemaId = principal.cinemaId();
             if (assignedCinemaId == null) {
-                throw new IllegalArgumentException("Manager is not assigned to any cinema.");
+                throw new AccessDeniedException("Quản lý chưa được gán rạp");
             }
-
+            if (requestedCinemaId != null && !assignedCinemaId.equals(requestedCinemaId)) {
+                throw new AccessDeniedException("Bạn chỉ được xem số liệu chi nhánh của mình");
+            }
             return new UserScope("MANAGER", assignedCinemaId);
         }
 
-        throw new IllegalArgumentException("You do not have permission to access revenue reports.");
-    }
-
-    private boolean hasRole(Authentication authentication, String roleName) {
-        if (authentication == null || authentication.getAuthorities() == null) {
-            return false;
-        }
-
-        return authentication.getAuthorities().stream()
-            .anyMatch(authority ->
-                roleName.equalsIgnoreCase(authority.getAuthority())
-                    || ("ROLE_" + roleName).equalsIgnoreCase(authority.getAuthority())
-            );
+        throw new AccessDeniedException("Không có quyền truy cập báo cáo doanh thu");
     }
 
     private List<RevenueReportResponseDTO.DailyRevenue> mapDailyRevenue(List<DailyRevenueRow> rows) {

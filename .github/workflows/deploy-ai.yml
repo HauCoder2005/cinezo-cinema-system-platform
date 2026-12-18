@@ -1,0 +1,37 @@
+name: Deploy Modal AI
+on:
+  push:
+    branches: [main]
+    paths: ['cinezo-cinema-platform-ai/**', '.github/workflows/deploy-ai.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: deploy-modal-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: production
+    defaults:
+      run:
+        working-directory: cinezo-cinema-platform-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: 0.13.13
+      - run: uv python install 3.12
+      - name: Deploy approved serving code
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: uvx --python 3.12 --from modal modal deploy deploy/modal_app.py

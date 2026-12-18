@@ -1,10 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import {
-  CalendarMonthRounded,
-  InsightsRounded,
-} from "@mui/icons-material";
+import { InsightsRounded } from "@mui/icons-material";
 import { useQuery } from "@tanstack/react-query";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -43,51 +40,6 @@ interface StaffStatEntry {
   totalShifts: number;
   totalHours: number;
   activeDays: number;
-}
-
-function WeekSwitcher({
-  weekLabel,
-  onPrev,
-  onCurrent,
-  onNext,
-}: {
-  weekLabel: string;
-  onPrev: () => void;
-  onCurrent: () => void;
-  onNext: () => void;
-}) {
-  return (
-    <div className={`${staffScheduleSurface} p-4`}>
-      <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.14em] text-[var(--cz-text-muted)]">
-        <CalendarMonthRounded sx={{ fontSize: 16 }} />
-        Điều hướng tuần
-      </div>
-      <div className="mt-2 text-base font-black text-[var(--cz-text)]">{weekLabel}</div>
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          onClick={onPrev}
-          className="h-10 border border-[var(--cz-border-strong)] bg-[var(--cz-window)] px-3 text-sm font-semibold text-[var(--cz-text)] transition hover:border-[var(--cz-border-strong)] hover:bg-[var(--cz-subtle)]"
-        >
-          Tuần trước
-        </button>
-        <button
-          type="button"
-          onClick={onCurrent}
-          className="h-10 border border-[var(--cz-accent)] bg-[var(--cz-accent)] px-3 text-sm font-bold text-white transition hover:bg-[var(--cz-accent-hover)]"
-        >
-          Tuần này
-        </button>
-        <button
-          type="button"
-          onClick={onNext}
-          className="h-10 border border-[var(--cz-border-strong)] bg-[var(--cz-window)] px-3 text-sm font-semibold text-[var(--cz-text)] transition hover:border-[var(--cz-border-strong)] hover:bg-[var(--cz-subtle)]"
-        >
-          Tuần sau
-        </button>
-      </div>
-    </div>
-  );
 }
 
 function formatHours(value: number) {

@@ -23,7 +23,7 @@ export default function StepIndicator({ currentStep }: StepIndicatorProps) {
                   isCurrent
                     ? "bg-[var(--cz-accent)] text-white shadow-sm"
                     : isCompleted
-                      ? "bg-[var(--cz-brand-blue)] text-white"
+                      ? "bg-[var(--cz-brand-blue-fill)] text-white"
                       : "bg-[var(--cz-elevated)] text-[var(--cz-text-muted)] border border-[var(--cz-border)]"
                 }`}
               >

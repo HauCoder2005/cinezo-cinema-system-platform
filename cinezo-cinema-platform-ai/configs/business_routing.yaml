@@ -1,0 +1,21 @@
+booking_code: '\bBK\d{8}\b'
+reports:
+  - doanh thu
+  - ve ban
+  - ban duoc
+  - ban bao nhieu ve
+  - hieu suat
+  - lap day
+  - cong suat
+  - khuyen mai
+  - du bao
+  - so sanh
+  - bao cao
+  - tinh hinh chi nhanh
+  - phim ban chay
+  - ban chay
+  - occupancy
+  - kin cho
+  - ty le ghe
+occupancy: [lap day, cong suat, kin cho, ty le ghe, occupancy]
+chain_scope: [toan chuoi, toan he thong, cac rap, tat ca, cac chi nhanh, chi nhanh nao]

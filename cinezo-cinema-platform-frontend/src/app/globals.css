@@ -29,6 +29,39 @@
   --cz-brand-blue: #015198;
   --cz-brand-blue-hover: #0B67B5;
   --cz-brand-blue-soft: rgba(1, 81, 152, 0.09);
+  --cz-brand-blue-fill: #015198;
+  --cz-brand-blue-fill-hover: #0B67B5;
+
+  /* Cinema Seat Map Tokens (WCAG AA contrast in Light Mode) */
+  --cz-seat-std-bg: #F1F5F9;
+  --cz-seat-std-cushion: #E2E8F0;
+  --cz-seat-std-stroke: #64748B;
+  --cz-seat-std-text: #1E293B;
+
+  --cz-seat-vip-bg: #FEF3C7;
+  --cz-seat-vip-cushion: #FDE68A;
+  --cz-seat-vip-stroke: #D97706;
+  --cz-seat-vip-text: #92400E;
+
+  --cz-seat-couple-bg: #FCE7F3;
+  --cz-seat-couple-cushion: #FBCFE8;
+  --cz-seat-couple-stroke: #DB2777;
+  --cz-seat-couple-text: #9D174D;
+
+  --cz-seat-selected-bg: #FF4D5E;
+  --cz-seat-selected-cushion: #E11D48;
+  --cz-seat-selected-stroke: #BE123C;
+  --cz-seat-selected-text: #FFFFFF;
+
+  --cz-seat-sold-bg: #E2E8F0;
+  --cz-seat-sold-cushion: #CBD5E1;
+  --cz-seat-sold-stroke: #94A3B8;
+  --cz-seat-sold-text: #64748B;
+
+  --cz-seat-held-bg: #E0F2FE;
+  --cz-seat-held-cushion: #BAE6FD;
+  --cz-seat-held-stroke: #0284C7;
+  --cz-seat-held-text: #0369A1;
 
   --cz-accent: #FF4D5E;
   --cz-accent-hover: #E6394B;
@@ -81,6 +114,39 @@
   --cz-brand-blue: #38BDF8;
   --cz-brand-blue-hover: #7DD3FC;
   --cz-brand-blue-soft: rgba(56, 189, 248, 0.14);
+  --cz-brand-blue-fill: #0284C7;
+  --cz-brand-blue-fill-hover: #0369A1;
+
+  /* Cinema Seat Map Tokens (WCAG AA contrast in Dark Mode) */
+  --cz-seat-std-bg: #1E293B;
+  --cz-seat-std-cushion: #273549;
+  --cz-seat-std-stroke: #64748B;
+  --cz-seat-std-text: #F1F5F9;
+
+  --cz-seat-vip-bg: rgba(245, 158, 11, 0.16);
+  --cz-seat-vip-cushion: rgba(245, 158, 11, 0.28);
+  --cz-seat-vip-stroke: #F59E0B;
+  --cz-seat-vip-text: #FDE68A;
+
+  --cz-seat-couple-bg: rgba(236, 72, 153, 0.18);
+  --cz-seat-couple-cushion: rgba(236, 72, 153, 0.30);
+  --cz-seat-couple-stroke: #F472B6;
+  --cz-seat-couple-text: #FBCFE8;
+
+  --cz-seat-selected-bg: #FF4D5E;
+  --cz-seat-selected-cushion: #E11D48;
+  --cz-seat-selected-stroke: #FF8591;
+  --cz-seat-selected-text: #FFFFFF;
+
+  --cz-seat-sold-bg: #1F1F24;
+  --cz-seat-sold-cushion: #27272A;
+  --cz-seat-sold-stroke: #52525B;
+  --cz-seat-sold-text: #71717A;
+
+  --cz-seat-held-bg: rgba(56, 189, 248, 0.12);
+  --cz-seat-held-cushion: rgba(56, 189, 248, 0.22);
+  --cz-seat-held-stroke: #38BDF8;
+  --cz-seat-held-text: #7DD3FC;
 
   --cz-accent: #FF4D5E;
   --cz-accent-hover: #FF6B7A;

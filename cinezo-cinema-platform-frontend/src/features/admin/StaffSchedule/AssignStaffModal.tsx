@@ -3,12 +3,13 @@
 
 import React from "react";
 import {
-  Close,
   EventAvailable,
   EventBusy,
   PersonOutline,
 } from "@mui/icons-material";
-import { Backdrop, Modal } from "@mui/material";
+
+import AppDialog from "@/components/common/AppDialog";
+import AppButton from "@/components/common/AppButton";
 
 import type {
   IStaffScheduleItem,
@@ -26,10 +27,6 @@ import {
   getStatusMeta,
   resolveMediaUrl,
 } from "./staffScheduleUtils";
-import {
-  staffScheduleRoboto,
-  staffScheduleSurface,
-} from "./staffScheduleTheme";
 
 export interface StaffScheduleOption {
   id: number;
@@ -120,43 +117,48 @@ export default function AssignStaffModal({
 
   const selectedStaffAvatar = resolveMediaUrl(selectedStaff?.avatarUrl);
 
+  const actions = (
+    <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+      {!canWriteShiftSchedule(form.workDate, targetShiftForAction) &&
+      form.workDate ? (
+        <div className="mr-auto text-xs font-medium text-[var(--cz-warning)]">
+          Không thể thao tác ca đã bắt đầu hoặc đã qua.
+        </div>
+      ) : null}
+
+      <div className="flex items-center justify-end gap-2.5">
+        <AppButton variantType="ghost" onClick={onClose} disabled={submitting}>
+          Hủy
+        </AppButton>
+        <AppButton
+          variantType={
+            actionStatus === ScheduleStatus.CANCELLED ? "danger" : "primary"
+          }
+          disabled={!canSubmit}
+          loading={submitting}
+          onClick={onSubmit}
+        >
+          {submitText}
+        </AppButton>
+      </div>
+    </div>
+  );
+
   return (
-    <Modal
+    <AppDialog
       open={open}
-      onClose={onClose}
-      closeAfterTransition
-      slots={{ backdrop: Backdrop }}
-      slotProps={{
-        backdrop: {
-          timeout: 220,
-          className: "bg-slate-950/45 backdrop-blur-[2px]",
+      onClose={submitting ? undefined : onClose}
+      title={selectedSchedule ? "Chỉnh sửa phân ca" : "Phân ca nhân viên"}
+      subtitle="Chọn nhân sự, ca làm và ngày áp dụng cho lịch trực tại rạp."
+      actions={actions}
+      maxWidth={false}
+      PaperProps={{
+        sx: {
+          width: "min(96vw, 1280px)",
+          maxWidth: "none",
         },
       }}
     >
-      <div
-        className={`${staffScheduleRoboto.className} flex min-h-full items-center justify-center p-4`}
-      >
-        <div className="w-full max-w-5xl">
-          <div
-            className={`${staffScheduleSurface} overflow-hidden rounded-[6px] border border-[var(--cz-border)] shadow-none`}
-          >
-            <div className="border-b border-[var(--cz-border)] bg-[var(--cz-window)] px-6 py-5">
-              <div className="flex items-start justify-between gap-5">
-                <div>
-                  <h3 className="text-[28px] font-black tracking-[-0.03em] text-[var(--cz-text)]">
-                    Phân ca
-                  </h3>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-[var(--cz-accent)] bg-[var(--cz-accent)] text-white transition hover:bg-[var(--cz-accent-hover)]"
-                >
-                  <Close fontSize="small" />
-                </button>
-              </div>
-            </div>
 
             <div className="grid gap-6 px-6 py-6 xl:grid-cols-[minmax(0,1fr)_320px]">
               <section className="space-y-5">
@@ -412,34 +414,6 @@ export default function AssignStaffModal({
                 </div>
               </aside>
             </div>
-
-            <div className="flex flex-col gap-3 border-t border-[var(--cz-border)] bg-[var(--cz-window)] px-6 py-5 sm:flex-row sm:items-center sm:justify-end">
-              {!canWriteShiftSchedule(form.workDate, targetShiftForAction) &&
-              form.workDate ? (
-                <div className="mr-auto text-sm text-[var(--cz-warning)]">
-                  Không thể thao tác ca đã bắt đầu hoặc đã qua.
-                </div>
-              ) : <div className="mr-auto" />}
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="h-11 rounded-[6px] border border-[var(--cz-accent)] bg-[var(--cz-accent)] px-5 text-sm font-bold text-white transition hover:bg-[var(--cz-accent-hover)]"
-              >
-                Đóng
-              </button>
-              <button
-                type="button"
-                disabled={!canSubmit || submitting}
-                onClick={onSubmit}
-                className="h-11 rounded-[6px] border border-[var(--cz-accent)] bg-[var(--cz-accent)] px-5 text-sm font-black text-white transition hover:bg-[var(--cz-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                {submitting ? "Đang xử lý..." : submitText}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Modal>
+    </AppDialog>
   );
 }

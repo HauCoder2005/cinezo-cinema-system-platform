@@ -1,0 +1,6 @@
+outs:
+- md5: fd0c5c9d136b85cb9bc3e6ab5201e748.dir
+  size: 54370458
+  nfiles: 55
+  hash: md5
+  path: releases

@@ -1,0 +1,269 @@
+- scenario_id: rc7_admin_revenue
+  agent: business
+  category: single_tool
+  difficulty: easy
+  description: ADMIN tra doanh thu theo tên hoặc alias rạp
+  auth_context:
+    role: ADMIN
+  expected_behavior: tool_calls
+  target_split: train
+  templates:
+  - Cho tôi doanh thu của {branch} ngày 2–3/12.
+  - Xin xem doanh thu tại {branch} ngày 2–3/12.
+  - kiem tra doanh thu {branch} ngay 2-3/12 giup toi
+  slots:
+    branch:
+    - &id002
+      text: Cinezo Quận 1
+      value: 1
+    - &id003
+      text: Cinezo Quận 7
+      value: 2
+    - &id001
+      text: Thủ Đức
+      value: 3
+    - &id004
+      text: Cinezo Gò Vấp
+      value: 4
+    - &id005
+      text: Cinezo Bình Thạnh
+      value: 5
+  expected_calls:
+    calls:
+    - name: get_revenue_report
+      arguments:
+        branch_id: '{branch.value}'
+        start_date: '2026-12-02'
+        end_date: '2026-12-03'
+- scenario_id: rc7_admin_occupancy
+  agent: business
+  category: single_tool
+  difficulty: easy
+  description: ADMIN tra lấp đầy theo tên hoặc alias rạp
+  auth_context:
+    role: ADMIN
+  expected_behavior: tool_calls
+  target_split: train
+  templates:
+  - Cho tôi lấp đầy của {branch} ngày 4–5/12.
+  - Xin xem lấp đầy tại {branch} ngày 4–5/12.
+  - kiem tra lap day {branch} ngay 4-5/12 giup toi
+  slots:
+    branch:
+    - &id006
+      text: Q1
+      value: 1
+    - &id007
+      text: Phú Mỹ Hưng
+      value: 2
+    - *id001
+    - &id008
+      text: Gò Vấp
+      value: 4
+    - &id009
+      text: B.Thạnh
+      value: 5
+  expected_calls:
+    calls:
+    - name: get_occupancy_report
+      arguments:
+        branch_id: '{branch.value}'
+        start_date: '2026-12-04'
+        end_date: '2026-12-05'
+- scenario_id: rc7_admin_branch
+  agent: business
+  category: single_tool
+  difficulty: easy
+  description: ADMIN tra hiệu suất chi nhánh theo tên hoặc alias rạp
+  auth_context:
+    role: ADMIN
+  expected_behavior: tool_calls
+  target_split: train
+  templates:
+  - Cho tôi hiệu suất chi nhánh của {branch} ngày 6–7/12.
+  - Xin xem hiệu suất chi nhánh tại {branch} ngày 6–7/12.
+  - kiem tra hieu suat chi nhanh {branch} ngay 6-7/12 giup toi
+  slots:
+    branch:
+    - *id002
+    - *id003
+    - *id001
+    - *id004
+    - *id005
+  expected_calls:
+    calls:
+    - name: get_branch_performance
+      arguments:
+        branch_id: '{branch.value}'
+        start_date: '2026-12-06'
+        end_date: '2026-12-07'
+- scenario_id: rc7_admin_movie
+  agent: business
+  category: single_tool
+  difficulty: easy
+  description: ADMIN tra doanh thu phim Bến Hẹn Màu Lam theo tên hoặc alias rạp
+  auth_context:
+    role: ADMIN
+  expected_behavior: tool_calls
+  target_split: train
+  templates:
+  - Cho tôi doanh thu phim Bến Hẹn Màu Lam của {branch} ngày 8–9/12.
+  - Xin xem doanh thu phim Bến Hẹn Màu Lam tại {branch} ngày 8–9/12.
+  - kiem tra doanh thu phim Ben Hen Mau Lam {branch} ngay 8-9/12 giup toi
+  slots:
+    branch:
+    - *id006
+    - *id007
+    - *id001
+    - *id008
+    - *id009
+  expected_calls:
+    calls:
+    - name: get_movie_performance
+      arguments:
+        branch_id: '{branch.value}'
+        start_date: '2026-12-08'
+        end_date: '2026-12-09'
+        movie_id: 105
+- scenario_id: rc7_admin_promotion
+  agent: business
+  category: single_tool
+  difficulty: easy
+  description: ADMIN tra hiệu quả khuyến mãi theo tên hoặc alias rạp
+  auth_context:
+    role: ADMIN
+  expected_behavior: tool_calls
+  target_split: train
+  templates:
+  - Cho tôi hiệu quả khuyến mãi của {branch} từ 1 đến 10/12.
+  - Xin xem hiệu quả khuyến mãi tại {branch} từ 1 đến 10/12.
+  - kiem tra hieu qua khuyen mai {branch} tu 1 den 10/12 giup toi
+  slots:
+    branch:
+    - *id002
+    - *id003
+    - *id001
+    - *id004
+    - *id005
+  expected_calls:
+    calls:
+    - name: get_promotion_performance
+      arguments:
+        branch_id: '{branch.value}'
+        start_date: '2026-12-01'
+        end_date: '2026-12-10'
+- scenario_id: rc7_admin_compare
+  agent: business
+  category: single_tool
+  difficulty: easy
+  description: ADMIN so sánh hai kỳ doanh thu theo rạp
+  auth_context:
+    role: ADMIN
+  expected_behavior: tool_calls
+  target_split: train
+  templates:
+  - So doanh thu {branch} ngày 2–3/12 với 4–5/12.
+  - Đối chiếu hai kỳ 2–3/12 và 4–5/12 tại {branch}.
+  - so doanh thu {branch} 2-3/12 voi 4-5/12
+  slots:
+    branch:
+    - *id006
+    - *id007
+    - *id001
+    - *id008
+    - *id009
+  expected_calls:
+    calls:
+    - name: compare_revenue_periods
+      arguments:
+        branch_id: '{branch.value}'
+        first_start_date: '2026-12-02'
+        first_end_date: '2026-12-03'
+        second_start_date: '2026-12-04'
+        second_end_date: '2026-12-05'
+- scenario_id: rc7_admin_two_reports
+  agent: business
+  category: multi_tool
+  difficulty: medium
+  description: ADMIN xem đồng thời doanh thu và lấp đầy theo rạp
+  auth_context:
+    role: ADMIN
+  expected_behavior: tool_calls
+  target_split: train
+  templates:
+  - Lấy doanh thu lẫn lấp đầy {branch} ngày 4–5/12.
+  - Cho cả tiền vé và tỷ lệ kín ghế {branch} 4–5/12.
+  - doanh thu va lap day {branch} 4-5/12
+  slots:
+    branch:
+    - *id002
+    - *id003
+    - *id001
+    - *id004
+    - *id005
+  expected_calls:
+    calls:
+    - name: get_revenue_report
+      arguments:
+        branch_id: '{branch.value}'
+        start_date: '2026-12-04'
+        end_date: '2026-12-05'
+    - name: get_occupancy_report
+      arguments:
+        branch_id: '{branch.value}'
+        start_date: '2026-12-04'
+        end_date: '2026-12-05'
+- scenario_id: rc7_admin_forecast
+  agent: business
+  category: single_tool
+  difficulty: hard
+  description: ADMIN dự báo doanh thu tương lai cho rạp
+  notes: Tool ML chưa có backend; nhãn chỉ chọn tool và đối số.
+  auth_context:
+    role: ADMIN
+  expected_behavior: tool_calls
+  target_split: train
+  templates:
+  - Dự báo doanh thu 7 ngày tới của {branch}.
+  - Cho dự phóng doanh thu rạp {branch} 7 ngày tới.
+  - du bao doanh thu {branch} 7 ngay toi
+  slots:
+    branch:
+    - *id006
+    - *id007
+    - *id001
+    - *id008
+    - *id009
+  expected_calls:
+    calls:
+    - name: forecast_revenue
+      arguments:
+        branch_id: '{branch.value}'
+        horizon_days: 7
+- scenario_id: rc7_admin_predict
+  agent: business
+  category: single_tool
+  difficulty: hard
+  description: ADMIN dự đoán lấp đầy ngày mai cho rạp
+  notes: Tool ML chưa có backend; nhãn chỉ chọn tool và đối số.
+  auth_context:
+    role: ADMIN
+  expected_behavior: tool_calls
+  target_split: train
+  templates:
+  - Dự đoán lấp đầy {branch} ngày mai 11/12.
+  - Ước tính công suất rạp {branch} ngày 11/12.
+  - du doan lap day {branch} 11/12
+  slots:
+    branch:
+    - *id002
+    - *id003
+    - *id001
+    - *id004
+    - *id005
+  expected_calls:
+    calls:
+    - name: predict_occupancy
+      arguments:
+        branch_id: '{branch.value}'
+        date: '2026-12-11'

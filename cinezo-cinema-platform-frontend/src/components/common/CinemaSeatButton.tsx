@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { ISeat, SeatRow } from "@/types/data/seat/type";
@@ -26,51 +26,60 @@ function getSeatPalette(
   variant: CinemaSeatVariant,
   state: CinemaSeatState,
 ): SeatPalette {
-  if (state === "sold" || state === "held") {
+  if (state === "sold") {
     return {
-      backFill: "rgba(113, 113, 122, 0.08)",
-      seatFill: "rgba(113, 113, 122, 0.14)",
-      stroke: "rgba(113, 113, 122, 0.58)",
-      textColor: "rgba(161, 161, 170, 0.72)",
+      backFill: "var(--cz-seat-sold-bg)",
+      seatFill: "var(--cz-seat-sold-cushion)",
+      stroke: "var(--cz-seat-sold-stroke)",
+      textColor: "var(--cz-seat-sold-text)",
+    };
+  }
+
+  if (state === "held") {
+    return {
+      backFill: "var(--cz-seat-held-bg)",
+      seatFill: "var(--cz-seat-held-cushion)",
+      stroke: "var(--cz-seat-held-stroke)",
+      textColor: "var(--cz-seat-held-text)",
       dashed: true,
     };
   }
 
   if (state === "selected") {
     return {
-      backFill: "#FF4D5E",
-      seatFill: "#E13748",
-      stroke: "#FF8591",
-      textColor: "#FFFFFF",
-      accentBar: "rgba(255, 255, 255, 0.75)",
-      glow: "0 0 12px rgba(255, 77, 94, 0.55)",
+      backFill: "var(--cz-seat-selected-bg)",
+      seatFill: "var(--cz-seat-selected-cushion)",
+      stroke: "var(--cz-seat-selected-stroke)",
+      textColor: "var(--cz-seat-selected-text)",
+      accentBar: "rgba(255, 255, 255, 0.72)",
+      glow: "0 4px 12px rgba(255, 77, 94, 0.42)",
     };
   }
 
   if (variant === "couple") {
     return {
-      backFill: "rgba(236, 72, 153, 0.16)",
-      seatFill: "rgba(236, 72, 153, 0.28)",
-      stroke: "#EC4899",
-      textColor: "#F9A8D4",
+      backFill: "var(--cz-seat-couple-bg)",
+      seatFill: "var(--cz-seat-couple-cushion)",
+      stroke: "var(--cz-seat-couple-stroke)",
+      textColor: "var(--cz-seat-couple-text)",
     };
   }
 
   if (variant === "vip") {
     return {
-      backFill: "rgba(245, 158, 11, 0.16)",
-      seatFill: "rgba(245, 158, 11, 0.28)",
-      stroke: "#F59E0B",
-      textColor: "#FCD34D",
-      accentBar: "#F59E0B",
+      backFill: "var(--cz-seat-vip-bg)",
+      seatFill: "var(--cz-seat-vip-cushion)",
+      stroke: "var(--cz-seat-vip-stroke)",
+      textColor: "var(--cz-seat-vip-text)",
+      accentBar: "var(--cz-seat-vip-stroke)",
     };
   }
 
   return {
-    backFill: "rgba(148, 163, 184, 0.14)",
-    seatFill: "rgba(148, 163, 184, 0.26)",
-    stroke: "#94A3B8",
-    textColor: "var(--cz-text)",
+    backFill: "var(--cz-seat-std-bg)",
+    seatFill: "var(--cz-seat-std-cushion)",
+    stroke: "var(--cz-seat-std-stroke)",
+    textColor: "var(--cz-seat-std-text)",
   };
 }
 
@@ -81,6 +90,9 @@ export interface CinemaSeatButtonProps {
   tooltip?: string;
   onClick?: () => void;
   size?: "sm" | "md";
+  /** Explicit pixel override computed by responsive auditorium auto-fit */
+  customWidth?: number;
+  customHeight?: number;
 }
 
 export function CinemaSeatIcon({
@@ -98,81 +110,77 @@ export function CinemaSeatIcon({
 }) {
   const palette = getSeatPalette(variant, state);
   const isCouple = variant === "couple";
-  const isUnavailable = state === "sold" || state === "held";
-  const iconOpacity = state === "sold" ? 0.24 : state === "held" ? 0.34 : 1;
-  const dashArray = palette.dashed ? "3 2.5" : undefined;
+  const isSold = state === "sold";
+  const isHeld = state === "held";
+  const isUnavailable = isSold || isHeld;
+  const dashArray = palette.dashed ? "3 2.2" : undefined;
 
   if (isCouple) {
     return (
       <svg
         width={width}
         height={height}
-        viewBox="0 0 76 42"
+        viewBox="0 0 72 40"
         fill="none"
         aria-hidden="true"
         style={{
-          opacity: iconOpacity,
-          filter: isUnavailable
-            ? "grayscale(1)"
-            : palette.glow
-              ? `drop-shadow(${palette.glow})`
-              : undefined,
+          display: "block",
+          opacity: isSold ? 0.85 : isHeld ? 0.92 : 1,
+          filter: palette.glow ? `drop-shadow(${palette.glow})` : undefined,
         }}
       >
-        {/* Twin-arch loveseat backrest */}
+        {/* Twin-contour loveseat backrest */}
         <path
-          d="M10 21V11C10 6.5 13.5 3.5 18 3.5H32C35.2 3.5 37.2 5 38 6.8C38.8 5 40.8 3.5 44 3.5H58C62.5 3.5 66 6.5 66 11V21"
+          d="M8.5 23.5V10.5C8.5 6.4 11.8 3.5 16 3.5H30.5C33.3 3.5 35.1 4.7 36 6.4C36.9 4.7 38.7 3.5 41.5 3.5H56C60.2 3.5 63.5 6.4 63.5 10.5V23.5"
           fill={palette.backFill}
           stroke={palette.stroke}
-          strokeWidth="1.9"
+          strokeWidth="1.75"
           strokeDasharray={dashArray}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        {/* Sofa armrests & plush seat base */}
+        {/* Integrated bolsters & plush seat cushion */}
         <path
-          d="M6.5 17.5C4.5 17.5 3 19 3 21V29C3 31.8 5.2 34 8 34H68C70.8 34 73 31.8 73 29V21C73 19 71.5 17.5 69.5 17.5C67.5 17.5 66 19 66 21V24.5H10V21C10 19 8.5 17.5 6.5 17.5Z"
+          d="M5.5 18.5C3.6 18.5 2.5 19.8 2.5 21.8V30.5C2.5 33.5 4.8 36 8 36H64C67.2 36 69.5 33.5 69.5 30.5V21.8C69.5 19.8 68.4 18.5 66.5 18.5C64.8 18.5 63.5 19.8 63.5 21.6V26.2H8.5V21.6C8.5 19.8 7.2 18.5 5.5 18.5Z"
           fill={palette.seatFill}
           stroke={palette.stroke}
-          strokeWidth="1.9"
+          strokeWidth="1.75"
           strokeDasharray={dashArray}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        {/* Center seam */}
+        {/* Center cushion seam */}
         <line
-          x1="38"
-          y1="24.5"
-          x2="38"
-          y2="34"
+          x1="36"
+          y1="26.5"
+          x2="36"
+          y2="35.5"
           stroke={palette.stroke}
-          strokeWidth="1.2"
+          strokeWidth="1.25"
           strokeOpacity="0.45"
         />
-        {/* Sofa feet */}
-        <path
-          d="M11 34V38.5M65 34V38.5"
-          stroke={palette.stroke}
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-        {isUnavailable ? (
+        {isSold ? (
           <path
-            d="M32.5 11.5L43.5 21.5M43.5 11.5L32.5 21.5"
+            d="M31 11.2L41 21.2M41 11.2L31 21.2"
             stroke={palette.textColor}
-            strokeWidth="2.2"
+            strokeWidth="2.1"
             strokeLinecap="round"
           />
+        ) : isHeld ? (
+          <g stroke={palette.textColor} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="36" cy="16.2" r="5" fill="none" />
+            <path d="M36 13.7V16.4L37.8 17.4" />
+          </g>
         ) : (
           label && (
             <text
-              x="38"
-              y="18"
+              x="36"
+              y="19.5"
               textAnchor="middle"
               fill={palette.textColor}
-              fontSize="10.5"
+              fontSize="11"
               fontWeight="800"
-              fontFamily="var(--font-mono), monospace"
+              fontFamily="var(--font-mono), ui-monospace, monospace"
             >
               {label}
             </text>
@@ -186,74 +194,69 @@ export function CinemaSeatIcon({
     <svg
       width={width}
       height={height}
-      viewBox="0 0 46 42"
+      viewBox="0 0 44 40"
       fill="none"
       aria-hidden="true"
       style={{
-        opacity: iconOpacity,
-        filter: isUnavailable
-          ? "grayscale(1)"
-          : palette.glow
-            ? `drop-shadow(${palette.glow})`
-            : undefined,
+        display: "block",
+        opacity: isSold ? 0.85 : isHeld ? 0.92 : 1,
+        filter: palette.glow ? `drop-shadow(${palette.glow})` : undefined,
       }}
     >
-      {/* Sculpted armchair backrest */}
+      {/* Sculpted cinema backrest */}
       <path
-        d="M10 22V10.5C10 6.4 13.4 3.5 17.5 3.5H28.5C32.6 3.5 36 6.4 36 10.5V22"
+        d="M8 23.5V10.5C8 6.4 11.2 3.5 15.2 3.5H28.8C32.8 3.5 36 6.4 36 10.5V23.5"
         fill={palette.backFill}
         stroke={palette.stroke}
-        strokeWidth="1.9"
+        strokeWidth="1.75"
         strokeDasharray={dashArray}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* VIP subtle crown highlight */}
+      {/* VIP top headrest accent trim */}
       {palette.accentBar && !isUnavailable && (
         <line
-          x1="17"
+          x1="15.5"
           y1="7"
-          x2="29"
+          x2="28.5"
           y2="7"
           stroke={palette.accentBar}
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-      )}
-      {/* Curved side armrests + seat cushion */}
-      <path
-        d="M6.5 17.5C4.5 17.5 3 19 3 21V29C3 31.8 5.2 34 8 34H38C40.8 34 43 31.8 43 29V21C43 19 41.5 17.5 39.5 17.5C37.5 17.5 36 19 36 21V24.5H10V21C10 19 8.5 17.5 6.5 17.5Z"
-        fill={palette.seatFill}
-        stroke={palette.stroke}
-        strokeWidth="1.9"
-        strokeDasharray={dashArray}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* Chair feet */}
-      <path
-        d="M11 34V38.5M35 34V38.5"
-        stroke={palette.stroke}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      {isUnavailable ? (
-        <path
-          d="M18 10.5L28 19.5M28 10.5L18 19.5"
-          stroke={palette.textColor}
           strokeWidth="2.2"
           strokeLinecap="round"
         />
+      )}
+      {/* Integrated armrests + base cushion */}
+      <path
+        d="M5.2 18.5C3.5 18.5 2.5 19.8 2.5 21.8V30.5C2.5 33.5 4.8 36 8 36H36C39.2 36 41.5 33.5 41.5 30.5V21.8C41.5 19.8 40.5 18.5 38.8 18.5C37.2 18.5 36 19.8 36 21.6V26.2H8V21.6C8 19.8 6.8 18.5 5.2 18.5Z"
+        fill={palette.seatFill}
+        stroke={palette.stroke}
+        strokeWidth="1.75"
+        strokeDasharray={dashArray}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {isSold ? (
+        <path
+          d="M17.2 11.4L26.8 21M26.8 11.4L17.2 21"
+          stroke={palette.textColor}
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
+      ) : isHeld ? (
+        <g stroke={palette.textColor} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="22" cy="16.2" r="4.8" fill="none" />
+          <path d="M22 13.8V16.4L23.7 17.3" />
+        </g>
       ) : (
         label && (
           <text
-            x="23"
-            y="18.5"
+            x="22"
+            y="19.6"
             textAnchor="middle"
             fill={palette.textColor}
-            fontSize="10"
+            fontSize={label.length > 3 ? "9.5" : "10.8"}
             fontWeight="800"
-            fontFamily="var(--font-mono), monospace"
+            fontFamily="var(--font-mono), ui-monospace, monospace"
           >
             {label}
           </text>
@@ -270,12 +273,14 @@ export function CinemaSeatButton({
   tooltip,
   onClick,
   size = "md",
+  customWidth,
+  customHeight,
 }: CinemaSeatButtonProps) {
   const isAvailable = state === "available" || state === "selected";
   const isCouple = variant === "couple";
   const width =
-    size === "sm" ? (isCouple ? 62 : 38) : isCouple ? 72 : 44;
-  const height = size === "sm" ? 34 : 40;
+    customWidth ?? (size === "sm" ? (isCouple ? 54 : 36) : isCouple ? 62 : 42);
+  const height = customHeight ?? (size === "sm" ? 33 : 38);
 
   return (
     <Box
@@ -302,7 +307,9 @@ export function CinemaSeatButton({
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
+        flexShrink: 0,
         userSelect: "none",
+        borderRadius: "6px",
         cursor: isAvailable ? "pointer" : "not-allowed",
         transition: "transform 130ms ease, opacity 130ms ease",
         "&:disabled": {
@@ -311,14 +318,14 @@ export function CinemaSeatButton({
         },
         "&:hover": isAvailable
           ? {
-              transform: "translateY(-2px) scale(1.07)",
+              transform: "translateY(-2px) scale(1.06)",
             }
           : {
               transform: "none",
             },
         "&:active": isAvailable
           ? {
-              transform: "translateY(0) scale(0.97)",
+              transform: "translateY(0) scale(0.96)",
             }
           : {
               transform: "none",
@@ -336,16 +343,25 @@ export function CinemaSeatButton({
   );
 }
 
-export function CinemaScreenArc({ label = "MÀN HÌNH CHIẾU" }: { label?: string }) {
+export function CinemaScreenArc({
+  label = "MÀN HÌNH CHIẾU",
+  maxWidth = 560,
+}: {
+  label?: string;
+  maxWidth?: number;
+}) {
+  const uid = useId();
+  const gradientId = `czScreenGlow-${uid.replace(/:/g, "")}`;
+
   return (
     <Box
       sx={{
         width: "100%",
-        maxWidth: 580,
+        maxWidth,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        mb: 3.5,
+        mb: 3,
       }}
     >
       <svg
@@ -356,33 +372,34 @@ export function CinemaScreenArc({ label = "MÀN HÌNH CHIẾU" }: { label?: stri
       >
         <defs>
           <linearGradient
-            id="czScreenGlow"
+            id={gradientId}
             x1="280"
             y1="6"
             x2="280"
             y2="44"
             gradientUnits="userSpaceOnUse"
           >
-            <stop offset="0%" stopColor="#FF4D5E" stopOpacity="0.32" />
+            <stop offset="0%" stopColor="#FF4D5E" stopOpacity="0.28" />
             <stop offset="100%" stopColor="#FF4D5E" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path
           d="M 24 26 Q 280 -4 536 26 L 516 44 Q 280 18 44 44 Z"
-          fill="url(#czScreenGlow)"
+          fill={`url(#${gradientId})`}
         />
         <path
           d="M 24 26 Q 280 -4 536 26"
           stroke="#FF4D5E"
-          strokeWidth="4"
+          strokeWidth="3.8"
           strokeLinecap="round"
         />
       </svg>
       <Typography
         variant="caption"
         sx={{
-          mt: -1,
+          mt: -0.75,
           fontWeight: 800,
+          fontSize: "0.7rem",
           letterSpacing: "0.24em",
           color: "var(--cz-text-subtle)",
           textTransform: "uppercase",
@@ -406,7 +423,8 @@ export function CinemaSeatLegend({ showCouple = true }: { showCouple?: boolean }
       ? [{ label: "Ghế đôi", variant: "couple" as const, state: "available" as const }]
       : []),
     { label: "Đang chọn", variant: "standard", state: "selected" },
-    { label: "Đã bán / Đang giữ", variant: "standard", state: "sold" },
+    { label: "Đang giữ", variant: "standard", state: "held" },
+    { label: "Đã bán", variant: "standard", state: "sold" },
   ];
 
   return (
@@ -416,23 +434,23 @@ export function CinemaSeatLegend({ showCouple = true }: { showCouple?: boolean }
         flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "center",
-        gap: { xs: 2, sm: 3 },
+        gap: { xs: 1.5, sm: 2.5 },
       }}
     >
       {items.map((item) => (
         <Box
           key={item.label}
-          sx={{ display: "inline-flex", alignItems: "center", gap: 0.9 }}
+          sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}
         >
           <CinemaSeatIcon
             variant={item.variant}
             state={item.state}
-            width={item.variant === "couple" ? 38 : 24}
-            height={22}
+            width={item.variant === "couple" ? 34 : 22}
+            height={20}
           />
           <Typography
             variant="caption"
-            sx={{ fontWeight: 700, color: "var(--cz-text-muted)" }}
+            sx={{ fontWeight: 700, color: "var(--cz-text-muted)", whiteSpace: "nowrap" }}
           >
             {item.label}
           </Typography>
@@ -460,13 +478,27 @@ function resolveSeatState(seat: ISeat, isSelected: boolean): CinemaSeatState {
 export interface CinemaAuditoriumMapProps {
   rows: SeatRow[];
   selectedSeats: string[];
-  onToggleSeat: (seatCode: string) => void;
+  onToggleSeat: (_seatCode: string) => void;
   seatSize?: "sm" | "md";
 }
 
+interface AuditoriumMetrics {
+  stdW: number;
+  cplW: number;
+  seatH: number;
+  gapPx: number;
+  aislePx: number;
+  labelW: number;
+  rowGapPx: number;
+  needsScroll: boolean;
+  contentWidth: number;
+}
+
 /**
- * Shared cinema auditorium layout with curved glowing screen, balanced center aisle,
- * dual left/right row indicators, dedicated Sweetbox/Couple back rows, and armchair SVG legend.
+ * Shared cinema auditorium layout with ResizeObserver-powered responsive auto-fit.
+ * Fits every standard, VIP, and Sweetbox/Couple row cleanly inside desktop containers
+ * with zero horizontal clipping, unified screen-to-grid alignment, and graceful
+ * centered horizontal scrolling on narrow mobile viewports.
  */
 export function CinemaAuditoriumMap({
   rows,
@@ -474,6 +506,28 @@ export function CinemaAuditoriumMap({
   onToggleSeat,
   seatSize = "md",
 }: CinemaAuditoriumMapProps) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState<number>(0);
+
+  useLayoutEffect(() => {
+    const node = stageRef.current;
+    if (!node) return;
+
+    const measure = () => {
+      const next = Math.floor(node.getBoundingClientRect().width);
+      if (next > 0) {
+        setContainerWidth((prev) => (prev === next ? prev : next));
+      }
+    };
+
+    measure();
+
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   const { standardRows, coupleRows } = useMemo(() => {
     const std: Array<{ rowLabel: string; seats: ISeat[] }> = [];
     const cpl: Array<{ rowLabel: string; seats: ISeat[] }> = [];
@@ -493,8 +547,89 @@ export function CinemaAuditoriumMap({
     return { standardRows: std, coupleRows: cpl };
   }, [rows]);
 
+  const metrics = useMemo<AuditoriumMetrics>(() => {
+    const base =
+      seatSize === "sm"
+        ? { stdW: 36, cplW: 54, seatH: 33, gap: 5, aisle: 16, labelW: 20, rowGap: 8, minScale: 0.72 }
+        : { stdW: 42, cplW: 62, seatH: 38, gap: 6, aisle: 20, labelW: 24, rowGap: 10, minScale: 0.66 };
+
+    const computeRowWidth = (
+      seatCount: number,
+      isCouple: boolean,
+      seatW: number,
+      gap: number,
+      aisle: number,
+      labelW: number,
+    ) => {
+      const hasAisle = isCouple ? seatCount >= 4 : seatCount >= 8;
+      return (
+        labelW * 2 +
+        seatCount * seatW +
+        Math.max(0, seatCount + 1) * gap +
+        (hasAisle ? aisle : 0)
+      );
+    };
+
+    let maxNaturalWidth = 320;
+    standardRows.forEach((r) => {
+      maxNaturalWidth = Math.max(
+        maxNaturalWidth,
+        computeRowWidth(r.seats.length, false, base.stdW, base.gap, base.aisle, base.labelW),
+      );
+    });
+    coupleRows.forEach((r) => {
+      maxNaturalWidth = Math.max(
+        maxNaturalWidth,
+        computeRowWidth(r.seats.length, true, base.cplW, base.gap, base.aisle, base.labelW),
+      );
+    });
+
+    const usableWidth = containerWidth > 0 ? Math.max(240, containerWidth - 16) : maxNaturalWidth;
+    const idealScale = Math.min(1, usableWidth / maxNaturalWidth);
+    const scale = Math.max(base.minScale, idealScale);
+
+    const stdW = Math.max(26, Math.floor(base.stdW * scale));
+    const cplW = Math.max(40, Math.floor(base.cplW * scale));
+    const seatH = Math.max(24, Math.floor(base.seatH * scale));
+    const gapPx = Math.max(3, Math.floor(base.gap * scale));
+    const aislePx = Math.max(10, Math.floor(base.aisle * scale));
+    const labelW = Math.max(16, Math.floor(base.labelW * scale));
+    const rowGapPx = Math.max(6, Math.floor(base.rowGap * scale));
+
+    let contentWidth = 280;
+    standardRows.forEach((r) => {
+      contentWidth = Math.max(
+        contentWidth,
+        computeRowWidth(r.seats.length, false, stdW, gapPx, aislePx, labelW),
+      );
+    });
+    coupleRows.forEach((r) => {
+      contentWidth = Math.max(
+        contentWidth,
+        computeRowWidth(r.seats.length, true, cplW, gapPx, aislePx, labelW),
+      );
+    });
+
+    const needsScroll = containerWidth > 0 && contentWidth > usableWidth + 2;
+
+    return {
+      stdW,
+      cplW,
+      seatH,
+      gapPx,
+      aislePx,
+      labelW,
+      rowGapPx,
+      needsScroll,
+      contentWidth,
+    };
+  }, [seatSize, standardRows, coupleRows, containerWidth]);
+
+  const screenMaxWidth = Math.min(560, Math.max(300, metrics.contentWidth - metrics.labelW * 2));
+
   return (
     <Box
+      ref={stageRef}
       sx={{
         width: "100%",
         display: "flex",
@@ -502,14 +637,15 @@ export function CinemaAuditoriumMap({
         alignItems: "center",
       }}
     >
-      <CinemaScreenArc />
-
-      {/* Auditorium seating area */}
+      {/* Auditorium seating area — unified screen + rows coordinate system */}
       <Box
         sx={{
           width: "100%",
-          overflowX: "auto",
-          pb: 1.5,
+          overflowX: metrics.needsScroll ? "auto" : "visible",
+          pb: metrics.needsScroll ? 1.5 : 0.5,
+          display: "flex",
+          justifyContent: metrics.needsScroll ? "flex-start" : "center",
+          scrollbarWidth: "thin",
         }}
       >
         <Box
@@ -517,192 +653,228 @@ export function CinemaAuditoriumMap({
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: seatSize === "sm" ? 1 : 1.35,
-            minWidth: "fit-content",
+            width: metrics.needsScroll ? "max-content" : "100%",
             mx: "auto",
             px: 1,
           }}
         >
-          {/* Standard & VIP rows with center walkway aisle */}
-          {standardRows.map((row, rowIndex) => {
-            const aisleAfterIndex =
-              row.seats.length >= 8 ? Math.floor(row.seats.length / 2) - 1 : -1;
+          <CinemaScreenArc maxWidth={screenMaxWidth} />
 
-            return (
-              <Box
-                key={`std-${row.rowLabel}-${rowIndex}`}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: seatSize === "sm" ? 0.75 : 1,
-                }}
-              >
-                <Typography
-                  variant="caption"
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: `${metrics.rowGapPx}px`,
+            }}
+          >
+            {/* Standard & VIP rows with center walkway aisle */}
+            {standardRows.map((row, rowIndex) => {
+              const aisleAfterIndex =
+                row.seats.length >= 8 ? Math.floor(row.seats.length / 2) - 1 : -1;
+
+              return (
+                <Box
+                  key={`std-${row.rowLabel}-${rowIndex}`}
                   sx={{
-                    width: 24,
-                    textAlign: "center",
-                    fontWeight: 800,
-                    color: "var(--cz-text-subtle)",
-                    userSelect: "none",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: `${metrics.gapPx}px`,
                   }}
                 >
-                  {row.rowLabel}
-                </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      width: metrics.labelW,
+                      flexShrink: 0,
+                      textAlign: "center",
+                      fontWeight: 800,
+                      fontSize: "0.72rem",
+                      color: "var(--cz-text-subtle)",
+                      userSelect: "none",
+                    }}
+                  >
+                    {row.rowLabel}
+                  </Typography>
 
-                {row.seats.map((seat, seatIdx) => {
-                  const seatCode = seat.code || `${row.rowLabel}${seat.number}`;
-                  const isSelected = selectedSeats.includes(seatCode);
-                  const variant = resolveSeatVariant(seat.type);
-                  const state = resolveSeatState(seat, isSelected);
-                  const isAvailable = state === "available" || state === "selected";
-                  const tooltip = isAvailable
-                    ? `${seatCode} (${variant.toUpperCase()}) · ${(seat.price ?? 0).toLocaleString("vi-VN")}đ`
-                    : `${seatCode} (${state === "held" ? "Đang giữ" : "Đã bán"})`;
+                  {row.seats.map((seat, seatIdx) => {
+                    const seatCode = seat.code || `${row.rowLabel}${seat.number}`;
+                    const isSelected = selectedSeats.includes(seatCode);
+                    const variant = resolveSeatVariant(seat.type);
+                    const state = resolveSeatState(seat, isSelected);
+                    const isAvailable = state === "available" || state === "selected";
+                    const tooltip = isAvailable
+                      ? `${seatCode} (${variant.toUpperCase()}) · ${(seat.price ?? 0).toLocaleString("vi-VN")}đ`
+                      : `${seatCode} (${state === "held" ? "Đang giữ" : "Đã bán"})`;
+
+                    return (
+                      <Box
+                        key={seat.id}
+                        sx={{
+                          display: "inline-flex",
+                          mr: seatIdx === aisleAfterIndex ? `${metrics.aislePx}px` : 0,
+                        }}
+                      >
+                        <CinemaSeatButton
+                          code={seatCode}
+                          variant={variant}
+                          state={state}
+                          tooltip={tooltip}
+                          size={seatSize}
+                          customWidth={metrics.stdW}
+                          customHeight={metrics.seatH}
+                          onClick={
+                            isAvailable ? () => onToggleSeat(seatCode) : undefined
+                          }
+                        />
+                      </Box>
+                    );
+                  })}
+
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      width: metrics.labelW,
+                      flexShrink: 0,
+                      textAlign: "center",
+                      fontWeight: 800,
+                      fontSize: "0.72rem",
+                      color: "var(--cz-text-subtle)",
+                      userSelect: "none",
+                    }}
+                  >
+                    {row.rowLabel}
+                  </Typography>
+                </Box>
+              );
+            })}
+
+            {/* Dedicated Couple / Sweetbox back rows with balanced center aisle */}
+            {coupleRows.length > 0 && (
+              <Box
+                sx={{
+                  mt: 1.25,
+                  pt: 1.5,
+                  borderTop: "1px dashed var(--cz-border)",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: `${metrics.rowGapPx}px`,
+                  width: "100%",
+                }}
+              >
+                {coupleRows.map((row, rowIndex) => {
+                  const coupleAisleAfter =
+                    row.seats.length >= 4
+                      ? Math.floor(row.seats.length / 2) - 1
+                      : -1;
 
                   return (
                     <Box
-                      key={seat.id}
+                      key={`cpl-${row.rowLabel}-${rowIndex}`}
                       sx={{
-                        display: "inline-flex",
-                        mr: seatIdx === aisleAfterIndex ? { xs: 2, sm: 3.5 } : 0,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: `${metrics.gapPx}px`,
                       }}
                     >
-                      <CinemaSeatButton
-                        code={seatCode}
-                        variant={variant}
-                        state={state}
-                        tooltip={tooltip}
-                        size={seatSize}
-                        onClick={
-                          isAvailable ? () => onToggleSeat(seatCode) : undefined
-                        }
-                      />
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          width: metrics.labelW,
+                          flexShrink: 0,
+                          textAlign: "center",
+                          fontWeight: 800,
+                          fontSize: "0.72rem",
+                          color: "var(--cz-seat-couple-stroke)",
+                          userSelect: "none",
+                        }}
+                      >
+                        {row.rowLabel}
+                      </Typography>
+
+                      {row.seats.map((seat, seatIdx) => {
+                        const seatCode =
+                          seat.code || `${row.rowLabel}${seat.number}`;
+                        const isSelected = selectedSeats.includes(seatCode);
+                        const state = resolveSeatState(seat, isSelected);
+                        const isAvailable =
+                          state === "available" || state === "selected";
+                        const tooltip = isAvailable
+                          ? `${seatCode} (GHẾ ĐÔI) · ${(seat.price ?? 0).toLocaleString("vi-VN")}đ`
+                          : `${seatCode} (${state === "held" ? "Đang giữ" : "Đã bán"})`;
+
+                        return (
+                          <Box
+                            key={seat.id}
+                            sx={{
+                              display: "inline-flex",
+                              mr:
+                                seatIdx === coupleAisleAfter
+                                  ? `${metrics.aislePx}px`
+                                  : 0,
+                            }}
+                          >
+                            <CinemaSeatButton
+                              code={seatCode}
+                              variant="couple"
+                              state={state}
+                              tooltip={tooltip}
+                              size={seatSize}
+                              customWidth={metrics.cplW}
+                              customHeight={metrics.seatH}
+                              onClick={
+                                isAvailable
+                                  ? () => onToggleSeat(seatCode)
+                                  : undefined
+                              }
+                            />
+                          </Box>
+                        );
+                      })}
+
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          width: metrics.labelW,
+                          flexShrink: 0,
+                          textAlign: "center",
+                          fontWeight: 800,
+                          fontSize: "0.72rem",
+                          color: "var(--cz-seat-couple-stroke)",
+                          userSelect: "none",
+                        }}
+                      >
+                        {row.rowLabel}
+                      </Typography>
                     </Box>
                   );
                 })}
-
-                <Typography
-                  variant="caption"
-                  sx={{
-                    width: 24,
-                    textAlign: "center",
-                    fontWeight: 800,
-                    color: "var(--cz-text-subtle)",
-                    userSelect: "none",
-                  }}
-                >
-                  {row.rowLabel}
-                </Typography>
               </Box>
-            );
-          })}
-
-          {/* Dedicated Couple / Sweetbox back rows with balanced center aisle */}
-          {coupleRows.length > 0 && (
-            <Box
-              sx={{
-                mt: 1.75,
-                pt: 1.75,
-                borderTop: "1px dashed var(--cz-border)",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 1.25,
-                width: "100%",
-              }}
-            >
-              {coupleRows.map((row, rowIndex) => {
-                const coupleAisleAfter =
-                  row.seats.length >= 4
-                    ? Math.floor(row.seats.length / 2) - 1
-                    : -1;
-
-                return (
-                  <Box
-                    key={`cpl-${row.rowLabel}-${rowIndex}`}
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: seatSize === "sm" ? 0.75 : 1,
-                    }}
-                  >
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        width: 24,
-                        textAlign: "center",
-                        fontWeight: 800,
-                        color: "#F472B6",
-                        userSelect: "none",
-                      }}
-                    >
-                      {row.rowLabel}
-                    </Typography>
-
-                    {row.seats.map((seat, seatIdx) => {
-                      const seatCode =
-                        seat.code || `${row.rowLabel}${seat.number}`;
-                      const isSelected = selectedSeats.includes(seatCode);
-                      const state = resolveSeatState(seat, isSelected);
-                      const isAvailable =
-                        state === "available" || state === "selected";
-                      const tooltip = isAvailable
-                        ? `${seatCode} (GHẾ ĐÔI) · ${(seat.price ?? 0).toLocaleString("vi-VN")}đ`
-                        : `${seatCode} (${state === "held" ? "Đang giữ" : "Đã bán"})`;
-
-                      return (
-                        <Box
-                          key={seat.id}
-                          sx={{
-                            display: "inline-flex",
-                            mr:
-                              seatIdx === coupleAisleAfter
-                                ? { xs: 2, sm: 3.5 }
-                                : 0,
-                          }}
-                        >
-                          <CinemaSeatButton
-                            code={seatCode}
-                            variant="couple"
-                            state={state}
-                            tooltip={tooltip}
-                            size={seatSize}
-                            onClick={
-                              isAvailable
-                                ? () => onToggleSeat(seatCode)
-                                : undefined
-                            }
-                          />
-                        </Box>
-                      );
-                    })}
-
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        width: 24,
-                        textAlign: "center",
-                        fontWeight: 800,
-                        color: "#F472B6",
-                        userSelect: "none",
-                      }}
-                    >
-                      {row.rowLabel}
-                    </Typography>
-                  </Box>
-                );
-              })}
-            </Box>
-          )}
+            )}
+          </Box>
         </Box>
       </Box>
 
-      {/* Matching Armchair SVG Legend */}
+      {metrics.needsScroll && (
+        <Typography
+          variant="caption"
+          sx={{
+            mt: 0.75,
+            fontSize: "0.7rem",
+            fontWeight: 600,
+            color: "var(--cz-text-subtle)",
+          }}
+        >
+          Vuốt ngang để xem toàn bộ sơ đồ ghế
+        </Typography>
+      )}
+
+      {/* Matching Cinema Seat SVG Legend */}
       <Box
         sx={{
-          mt: 2.5,
+          mt: 2.25,
           pt: 2,
           width: "100%",
           borderTop: "1px solid var(--cz-border)",

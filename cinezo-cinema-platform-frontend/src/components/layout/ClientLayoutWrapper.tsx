@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import Header from "./client/Header";
 import Footer from "./client/Footer";
 import { getRouteConfig } from "@/config";
+import { useAuth } from "@/contexts/AuthContext";
+import AssistantChat from "@/features/assistant/AssistantChat";
 
 interface ClientLayoutWrapperProps {
   children: React.ReactNode;
@@ -20,6 +22,7 @@ export default function ClientLayoutWrapper({
   children,
 }: ClientLayoutWrapperProps) {
   const pathname = usePathname();
+  const { user, isAuthenticated, isClient } = useAuth();
   const routeConfig = pathname ? getRouteConfig(pathname) : null;
   const isAdminRoute =
     routeConfig?.guard === "admin" ||
@@ -41,6 +44,12 @@ export default function ClientLayoutWrapper({
         <Suspense fallback={PageFallback}>{children}</Suspense>
       </div>
       <Footer />
+      {(!isAuthenticated || isClient) && (
+        <AssistantChat
+          key={user?.id || user?.email || "guest"}
+          isGuest={!isAuthenticated}
+        />
+      )}
     </div>
   );
 }

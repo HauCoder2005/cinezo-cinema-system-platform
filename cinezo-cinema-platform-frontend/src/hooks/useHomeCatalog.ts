@@ -21,6 +21,7 @@ export interface HeroSlideItem {
   movieId?: number;
   isWideBanner: boolean;
   imageUrl?: string | null;
+  backdropUrl?: string | null;
   title: string;
   subtitle: string;
   href: string;
@@ -28,6 +29,12 @@ export interface HeroSlideItem {
   ageRating?: string | null;
   durationMinutes?: number | null;
   genreLabel?: string | null;
+  format?: string | null;
+  language?: string | null;
+  director?: string | null;
+  cast?: string | null;
+  releaseDate?: string | null;
+  trailerUrl?: string | null;
 }
 
 export type GenreChipOption = GenreOption;
@@ -105,15 +112,23 @@ export function useHomeCatalog(initialData?: HomePageInitialData) {
       movieId: m.id,
       isWideBanner: false,
       imageUrl: m.posterUrl,
+      backdropUrl: m.bannerUrl?.trim() || null,
       title: m.title,
       subtitle:
         m.shortDescription ||
+        m.description ||
         "Trải nghiệm màn ảnh sắc nét và âm thanh sống động tại hệ thống rạp Cinezo.",
       href: `/movies/${m.id}`,
       cta: "Mua vé ngay",
       ageRating: m.agerating,
       durationMinutes: m.durationMinutes,
       genreLabel: getGenreLabel(m.genre),
+      format: m.format || null,
+      language: m.language || null,
+      director: m.director || null,
+      cast: m.cast || null,
+      releaseDate: m.releaseDate || null,
+      trailerUrl: m.trailerUrl || null,
     }));
   }, [banners, nowShowing, allMovies]);
 

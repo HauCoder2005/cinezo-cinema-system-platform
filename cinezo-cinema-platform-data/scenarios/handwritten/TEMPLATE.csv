@@ -1,0 +1,2 @@
+id,author,agent,auth_context,question,category,expected_behavior,expected_calls,alternative_calls,reply_intent,policy_topic,notes
+hw_example,example,customer,"{""role"":""CLIENT""}",Bạn chỉ giúp mình khu vực nào có rạp được không?,clarify,clarify,[],[],ask_area,,Ví dụ định dạng CSV

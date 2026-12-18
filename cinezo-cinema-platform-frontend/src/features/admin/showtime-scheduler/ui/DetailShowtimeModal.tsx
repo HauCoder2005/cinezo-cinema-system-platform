@@ -104,7 +104,7 @@ export default function DetailShowtimeModal({
           onClick={saveEdit}
           loading={mEdit.isPending}
         >
-          Lưu Thay Đổi
+          Lưu thay đổi
         </AppButton>
       ) : (
         <AppButton
@@ -112,7 +112,7 @@ export default function DetailShowtimeModal({
           startIcon={<Pencil size={16} />}
           onClick={startEditNow}
         >
-          Chỉnh Sửa Suất Chiếu
+          Chỉnh sửa suất chiếu
         </AppButton>
       )}
     </>
@@ -122,10 +122,10 @@ export default function DetailShowtimeModal({
     <AppDialog
       open={open}
       onClose={closeDetailModal}
-      title={`CHI TIẾT SUẤT CHIẾU #${detailId}`}
+      title={`Chi tiết suất chiếu #${detailId}`}
       subtitle={detailEdit ? "Chế độ chỉnh sửa thông tin phòng chiếu và thời gian" : "Xem chi tiết bộ phim, phòng chiếu và trạng thái lịch"}
       actions={actions}
-      maxWidth="md"
+      maxWidth="lg"
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, pt: 1 }}>
         {qDetail.isLoading ? (
@@ -139,7 +139,7 @@ export default function DetailShowtimeModal({
                 sx={{
                   width: "100%",
                   height: 240,
-                  borderRadius: "2px",
+                  borderRadius: "8px",
                   overflow: "hidden",
                   border: "1px solid",
                   borderColor: "divider",
@@ -203,7 +203,7 @@ export default function DetailShowtimeModal({
                     />
                   </Box>
                 ) : (
-                  <Box sx={{ p: 2, borderRadius: "2px", border: "1px solid", borderColor: "divider", bgcolor: "background.default", display: "flex", flexDirection: "column", gap: 1 }}>
+                  <Box sx={{ p: 2, borderRadius: "8px", border: "1px solid", borderColor: "divider", bgcolor: "background.default", display: "flex", flexDirection: "column", gap: 1 }}>
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>
                       Phòng chiếu: {detail.roomName} ({detail.roomType || "2D"})
                     </Typography>

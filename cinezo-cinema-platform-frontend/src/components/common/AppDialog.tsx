@@ -27,6 +27,8 @@ export default function AppDialog({
   showCloseButton = true,
   maxWidth = "sm",
   fullWidth = true,
+  PaperProps,
+  slotProps,
   ...props
 }: AppDialogProps) {
   return (
@@ -35,12 +37,29 @@ export default function AppDialog({
       onClose={onClose}
       maxWidth={maxWidth}
       fullWidth={fullWidth}
+      slotProps={{
+        ...slotProps,
+        backdrop: {
+          sx: {
+            backgroundColor: "rgba(9, 9, 11, 0.56)",
+            backdropFilter: "blur(4px)",
+          },
+          ...(slotProps?.backdrop as object | undefined),
+        },
+      }}
       PaperProps={{
+        ...PaperProps,
+        className: `cz-dashboard-font ${PaperProps?.className || ""}`.trim(),
         sx: {
-          borderRadius: "8px",
-          p: 0.5,
+          borderRadius: "10px",
           bgcolor: "background.paper",
+          color: "text.primary",
           backgroundImage: "none",
+          border: "1px solid",
+          borderColor: "divider",
+          boxShadow: "var(--cz-shadow-popover)",
+          overflow: "hidden",
+          ...(PaperProps?.sx as object | undefined),
         },
       }}
       {...props}
@@ -49,44 +68,88 @@ export default function AppDialog({
         <DialogTitle
           sx={{
             m: 0,
-            p: 2.5,
+            px: { xs: 2.25, sm: 3 },
+            py: 2,
             display: "flex",
             alignItems: "flex-start",
             justifyContent: "space-between",
+            gap: 2,
+            bgcolor: "background.paper",
           }}
         >
-          <Box>
+          <Box sx={{ minWidth: 0 }}>
             {typeof title === "string" ? (
-              <Typography variant="h6" component="span" sx={{ fontWeight: 800 }}>
+              <Typography
+                variant="h6"
+                component="span"
+                sx={{
+                  fontWeight: 800,
+                  fontSize: "1.125rem",
+                  lineHeight: 1.3,
+                  color: "text.primary",
+                }}
+              >
                 {title}
               </Typography>
             ) : (
               title
             )}
             {subtitle && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ display: "block", mt: 0.5, fontSize: "0.8125rem" }}
+              >
                 {subtitle}
               </Typography>
             )}
           </Box>
           {showCloseButton && onClose && (
             <IconButton
-              aria-label="close"
+              aria-label="Đóng hộp thoại"
               onClick={(e) => onClose(e, "backdropClick")}
               sx={{
-                color: (theme) => theme.palette.grey[500],
+                color: "text.secondary",
+                borderRadius: "6px",
+                border: "1px solid",
+                borderColor: "divider",
+                width: 34,
+                height: 34,
+                flexShrink: 0,
+                "&:hover": {
+                  bgcolor: "action.hover",
+                  color: "text.primary",
+                },
               }}
               size="small"
             >
-              <IconClose size={20} />
+              <IconClose size={18} />
             </IconButton>
           )}
         </DialogTitle>
       )}
-      <DialogContent dividers sx={{ p: 2.5, borderBottom: actions ? undefined : "none" }}>
+      <DialogContent
+        dividers
+        sx={{
+          p: { xs: 2.25, sm: 3 },
+          bgcolor: "background.paper",
+          borderBottom: actions ? undefined : "none",
+        }}
+      >
         <Box>{children}</Box>
       </DialogContent>
-      {actions && <DialogActions sx={{ p: 2, px: 2.5 }}>{actions}</DialogActions>}
+      {actions && (
+        <DialogActions
+          sx={{
+            px: { xs: 2.25, sm: 3 },
+            py: 1.75,
+            gap: 1.25,
+            bgcolor: "background.paper",
+          }}
+        >
+          {actions}
+        </DialogActions>
+      )}
     </Dialog>
   );
 }

@@ -78,7 +78,9 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
         <div className="mb-8 rounded-[8px] border border-[var(--cz-border)] bg-[var(--cz-window)] p-6 shadow-[var(--cz-shadow-window)] sm:p-8">
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div className="flex items-start gap-3.5">
-              <IconBuilding size={34} className="mt-0.5 shrink-0" />
+              <span className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] text-[var(--cz-accent)]">
+                <IconBuilding size={22} />
+              </span>
               <div>
                 <h1 className="font-heading text-2xl font-bold text-[var(--cz-text)] sm:text-3xl lg:text-4xl">
                   Hệ Thống Cụm Rạp Cinezo
@@ -181,7 +183,7 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                   setSearchTerm("");
                   setPage(1);
                 }}
-                className="mt-5 rounded-[6px] border border-[var(--cz-brand-blue)] px-5 py-2.5 text-sm font-bold text-[var(--cz-brand-blue)] hover:bg-[var(--cz-brand-blue)] hover:text-white"
+                className="mt-5 rounded-[6px] border border-[var(--cz-brand-blue)] px-5 py-2.5 text-sm font-bold text-[var(--cz-brand-blue)] hover:border-[var(--cz-brand-blue-fill)] hover:bg-[var(--cz-brand-blue-fill)] hover:text-white"
               >
                 Xem tất cả rạp
               </button>
@@ -263,7 +265,7 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                           href="/movies"
                           className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-[6px] bg-[var(--cz-accent)] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-accent-hover)]"
                         >
-                          <IconTicket size={16} />
+                          <IconTicket size={17} className="text-[#FFE066]" />
                           Xem lịch chiếu
                         </Link>
                         {cinema.address && (
@@ -305,7 +307,7 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                     onClick={() => setPage(p)}
                     className={`inline-flex h-10 w-10 items-center justify-center rounded-[6px] border text-sm font-bold ${
                       p === page
-                        ? "border-[var(--cz-brand-blue)] bg-[var(--cz-brand-blue)] text-white"
+                        ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
                         : "border-[var(--cz-border-strong)] bg-[var(--cz-window)] text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)]"
                     }`}
                   >

@@ -2,16 +2,16 @@
 "use client";
 
 import {
-  Schedule as ScheduleIcon,
-  LocationOn as LocationOnIcon,
-  CalendarMonth as CalendarIcon,
-  Alarm as AlarmIcon,
-  MeetingRoom as RoomIcon,
-  EventSeat as SeatIcon,
-  Info as InfoIcon,
-  Category as CategoryIcon,
-  Fastfood as ComboIcon,
-} from "@mui/icons-material";
+  IconAlarm,
+  IconCalendar,
+  IconCategory,
+  IconClock,
+  IconDoor,
+  IconInfo,
+  IconMapPin,
+  IconPopcorn,
+  IconSeat,
+} from "@/components/icons/CinezoIcons";
 import dayjs from "dayjs";
 import { useAppSelector } from "@/store/hooks";
 import {
@@ -66,64 +66,57 @@ export default function BookingSidebar({
   const amountLabel = showTotal ? "Tổng thanh toán" : "Tạm tính";
 
   return (
-    <div className="lg:col-span-4 space-y-5">
+    <div className="lg:col-span-4 lg:sticky lg:top-[128px] lg:self-start space-y-4">
       <div className="bg-[var(--cz-window)] border border-[var(--cz-border)] rounded-[var(--cz-radius-window)] overflow-hidden shadow-[var(--cz-shadow-window)]">
         {/* PHẦN TRÊN: THÔNG TIN PHIM */}
-        <div className="p-6 bg-[var(--cz-window)]">
-          <div className="flex gap-4 mb-6">
+        <div className="p-5 sm:p-6 bg-[var(--cz-window)]">
+          <div className="flex gap-4 mb-5">
             {posterUrl ? (
               <img
-                alt="Movie Poster"
-                className="w-24 h-36 object-cover rounded-[var(--cz-radius-control)] shadow-md border border-[var(--cz-border)]"
+                alt={movieTitle || "Movie Poster"}
+                className="w-[84px] h-[126px] shrink-0 object-cover rounded-[var(--cz-radius-control)] shadow-sm border border-[var(--cz-border)]"
                 src={posterUrl}
               />
             ) : (
-              <div className="w-24 h-36 rounded-[var(--cz-radius-control)] border border-[var(--cz-border)] bg-[var(--cz-subtle)] flex items-center justify-center text-[var(--cz-text-subtle)] text-xs">
+              <div className="w-[84px] h-[126px] shrink-0 rounded-[var(--cz-radius-control)] border border-[var(--cz-border)] bg-[var(--cz-subtle)] flex items-center justify-center text-[var(--cz-text-subtle)] text-xs">
                 No poster
               </div>
             )}
-            <div className="space-y-1 min-w-0">
-              <h2 className="text-xl font-bold uppercase tracking-tight text-[var(--cz-text)] leading-tight">
+            <div className="flex flex-col justify-center gap-1.5 min-w-0">
+              <h2 className="text-lg font-bold uppercase tracking-tight text-[var(--cz-text)] leading-snug line-clamp-3">
                 {movieTitle}
               </h2>
               {genre && (
-                <p className="text-[var(--cz-accent)] font-bold text-sm">{genre}</p>
+                <p className="text-[var(--cz-accent)] font-bold text-xs sm:text-sm truncate">
+                  {genre}
+                </p>
               )}
-              <p className="text-[10px] text-[var(--cz-text-subtle)] font-medium uppercase tracking-wider">
-                {movieTitle}
-              </p>
+              {duration != null && (
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--cz-text-muted)] tabular-nums">
+                  <IconClock size={14} className="text-[var(--cz-text-subtle)]" />
+                  {duration} phút
+                </p>
+              )}
             </div>
           </div>
 
-          <div className="border-t border-dashed border-[var(--cz-border-strong)] mb-6" />
+          <div className="border-t border-dashed border-[var(--cz-border-strong)] mb-5" />
 
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {genre && (
               <div className="flex justify-between items-center gap-3 text-sm">
-                <div className="flex items-center gap-3 text-[var(--cz-text-muted)] shrink-0">
-                  <CategoryIcon sx={{ fontSize: 20, color: "var(--cz-text-subtle)" }} />
+                <div className="flex items-center gap-2.5 text-[var(--cz-text-muted)] shrink-0">
+                  <IconCategory size={17} className="text-[var(--cz-text-subtle)]" />
                   <span className="font-medium">Thể loại</span>
                 </div>
-                <span className="font-semibold text-[var(--cz-text)] text-right">{genre}</span>
-              </div>
-            )}
-
-            {duration != null && (
-              <div className="flex justify-between items-center gap-3 text-sm">
-                <div className="flex items-center gap-3 text-[var(--cz-text-muted)] shrink-0">
-                  <ScheduleIcon sx={{ fontSize: 20, color: "var(--cz-text-subtle)" }} />
-                  <span className="font-medium">Thời lượng</span>
-                </div>
-                <span className="font-semibold text-[var(--cz-text)] tabular-nums">
-                  {duration} phút
-                </span>
+                <span className="font-semibold text-[var(--cz-text)] text-right truncate">{genre}</span>
               </div>
             )}
 
             {cinemaName && (
               <div className="flex justify-between items-center gap-3 text-sm">
-                <div className="flex items-center gap-3 text-[var(--cz-text-muted)] shrink-0">
-                  <LocationOnIcon sx={{ fontSize: 20, color: "var(--cz-text-subtle)" }} />
+                <div className="flex items-center gap-2.5 text-[var(--cz-text-muted)] shrink-0">
+                  <IconMapPin size={17} className="text-[var(--cz-text-subtle)]" />
                   <span className="font-medium">Rạp chiếu</span>
                 </div>
                 <span className="font-semibold text-[var(--cz-text)] text-right">
@@ -135,8 +128,8 @@ export default function BookingSidebar({
             {startTime && (
               <>
                 <div className="flex justify-between items-center gap-3 text-sm">
-                  <div className="flex items-center gap-3 text-[var(--cz-text-muted)] shrink-0">
-                    <CalendarIcon sx={{ fontSize: 20, color: "var(--cz-text-subtle)" }} />
+                  <div className="flex items-center gap-2.5 text-[var(--cz-text-muted)] shrink-0">
+                    <IconCalendar size={17} className="text-[var(--cz-text-subtle)]" />
                     <span className="font-medium">Ngày chiếu</span>
                   </div>
                   <span className="font-semibold text-[var(--cz-text)] tabular-nums">
@@ -144,8 +137,8 @@ export default function BookingSidebar({
                   </span>
                 </div>
                 <div className="flex justify-between items-center gap-3 text-sm">
-                  <div className="flex items-center gap-3 text-[var(--cz-text-muted)] shrink-0">
-                    <AlarmIcon sx={{ fontSize: 20, color: "var(--cz-text-subtle)" }} />
+                  <div className="flex items-center gap-2.5 text-[var(--cz-text-muted)] shrink-0">
+                    <IconAlarm size={17} className="text-[var(--cz-text-subtle)]" />
                     <span className="font-medium">Giờ chiếu</span>
                   </div>
                   <span className="font-semibold text-[var(--cz-text)] tabular-nums">
@@ -157,29 +150,29 @@ export default function BookingSidebar({
 
             {roomName && (
               <div className="flex justify-between items-center gap-3 text-sm">
-                <div className="flex items-center gap-3 text-[var(--cz-text-muted)] shrink-0">
-                  <RoomIcon sx={{ fontSize: 20, color: "var(--cz-text-subtle)" }} />
+                <div className="flex items-center gap-2.5 text-[var(--cz-text-muted)] shrink-0">
+                  <IconDoor size={17} className="text-[var(--cz-text-subtle)]" />
                   <span className="font-medium">Phòng chiếu</span>
                 </div>
                 <span className="font-semibold text-[var(--cz-text)]">{roomName}</span>
               </div>
             )}
 
-            <div className="flex justify-between items-start gap-3 text-sm pt-2">
-              <div className="flex items-center gap-3 text-[var(--cz-text-muted)] shrink-0">
-                <SeatIcon sx={{ fontSize: 20, color: "var(--cz-text-subtle)" }} />
+            <div className="flex justify-between items-start gap-3 text-sm pt-1.5 border-t border-[var(--cz-border)]">
+              <div className="flex items-center gap-2.5 text-[var(--cz-text-muted)] shrink-0 pt-0.5">
+                <IconSeat size={17} className="text-[var(--cz-accent)]" />
                 <span className="font-medium">Ghế</span>
               </div>
-              <span className="font-bold text-[var(--cz-accent)] max-w-[180px] text-right">
+              <span className="font-bold text-[var(--cz-accent)] max-w-[190px] text-right font-mono">
                 {seatsDisplay}
               </span>
             </div>
 
             {/* Step 2/3: thêm Combo nếu có */}
             {hasCombos && (
-              <div className="border-t border-dashed border-[var(--cz-border-strong)] pt-4 mt-2 space-y-3">
-                <div className="flex items-center gap-2 text-[var(--cz-text-muted)] text-sm font-medium mb-2">
-                  <ComboIcon sx={{ fontSize: 20, color: "var(--cz-text-subtle)" }} />
+              <div className="border-t border-dashed border-[var(--cz-border-strong)] pt-3.5 mt-2 space-y-2.5">
+                <div className="flex items-center gap-2 text-[var(--cz-text-muted)] text-sm font-medium mb-1">
+                  <IconPopcorn size={17} className="text-[var(--cz-text-subtle)]" />
                   Combo & Món đi kèm
                 </div>
                 {booking.combos
@@ -235,8 +228,8 @@ export default function BookingSidebar({
         </div>
       </div>
 
-      <div className="bg-[var(--cz-accent-soft)] border border-[var(--cz-accent)]/25 rounded-[var(--cz-radius-window)] p-4 flex gap-3">
-        <InfoIcon sx={{ color: "var(--cz-accent)", fontSize: 20, marginTop: "2px" }} />
+      <div className="bg-[var(--cz-accent-soft)] border border-[var(--cz-accent)]/25 rounded-[var(--cz-radius-window)] p-4 flex items-start gap-3">
+        <IconInfo size={18} className="text-[var(--cz-accent)] shrink-0 mt-0.5" />
         <p className="text-[13px] text-[var(--cz-text-muted)] leading-relaxed">
           Vui lòng xác nhận chính xác thông tin suất chiếu và ghế ngồi. Vé không
           thể thay đổi sau khi thanh toán thành công.

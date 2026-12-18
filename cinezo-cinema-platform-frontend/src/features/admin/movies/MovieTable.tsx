@@ -112,7 +112,7 @@ export default function MovieTable({ movies, refetchMovies }: MovieTableProps) {
                       }}
                     >
                       <img
-                        src={resolveMediaUrl(movie.posterUrl, "/poster/placeholder.jpg")}
+                        src={resolveMediaUrl(movie.posterUrl, "/poster/poster.jpg")}
                         alt={movie.title}
                         style={{ width: "100%", height: "100%", objectFit: "cover" }}
                       />

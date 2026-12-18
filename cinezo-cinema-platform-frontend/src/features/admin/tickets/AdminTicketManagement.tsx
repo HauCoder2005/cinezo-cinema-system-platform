@@ -81,8 +81,8 @@ export default function AdminTicketManagement() {
      }
 
   return (
-    <main className="min-h-screen bg-[#f8f6f6] text-[var(--cz-text)] font-sans ">
-      <div className="w-full ">
+    <div className="w-full text-[var(--cz-text)] font-sans">
+      <div className="w-full">
         {/* Tiêu đề & Nút hành động */}
         <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
           <div className="flex flex-col gap-2">
@@ -103,7 +103,7 @@ export default function AdminTicketManagement() {
               size={18}
             />
             <input
-              className="w-full h-10 pl-10 pr-4 rounded-lg border border-[var(--cz-border)] bg-[var(--cz-window)] focus:ring-[#ec131e] focus:border-[#ec131e] outline-none text-sm transition-shadow"
+              className="w-full h-10 pl-10 pr-4 rounded-lg border border-[var(--cz-border)] bg-[var(--cz-window)] text-[var(--cz-text)] placeholder:text-[var(--cz-text-subtle)] focus:ring-[#ec131e] focus:border-[#ec131e] outline-none text-sm transition-shadow"
               placeholder="Tìm kiếm theo tên khách hàng hoặc mã booking"
               type="text"
               value={keywordInput}
@@ -118,7 +118,7 @@ export default function AdminTicketManagement() {
               onClick={handleSearch}
               className="flex cursor-pointer items-center justify-center h-10 px-3 rounded-lg border border-[var(--cz-border)] bg-[var(--cz-window)] hover:bg-[var(--cz-subtle)] transition-colors text-[var(--cz-text-muted)]"
             >
-              <Search fontSize="small" />
+              <Search size={18} />
             </button>
             <DatePickerRangerSelection
               // value={selectedDateRange}
@@ -126,7 +126,7 @@ export default function AdminTicketManagement() {
               isHiddenLabel={true}
             />
             <select
-              className="h-10 px-3 rounded-lg border border-[var(--cz-border)] bg-[var(--cz-window)] focus:ring-[#ec131e] focus:border-[#ec131e] outline-none text-sm cursor-pointer"
+              className="h-10 px-3 rounded-lg border border-[var(--cz-border)] bg-[var(--cz-window)] text-[var(--cz-text)] focus:ring-[#ec131e] focus:border-[#ec131e] outline-none text-sm cursor-pointer"
               value={statusValue}
               onChange={(e) =>
                 updateQuery({
@@ -281,6 +281,6 @@ export default function AdminTicketManagement() {
           totalItems={invoicesData?.meta?.total || 0}
         />
       </div>
-    </main>
+    </div>
   );
 }

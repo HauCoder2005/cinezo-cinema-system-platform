@@ -15,19 +15,25 @@ import {
   Select,
   Typography,
 } from "@mui/material";
-import { Roboto } from "next/font/google";
 
 import { RowDTO, SEAT_PRESETS, SeatType } from "./seatPresets";
 
-const roboto = Roboto({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "700", "900"],
-});
-
 const seatTone: Record<SeatType, { bg: string; border: string; text: string }> = {
-  STANDARD: { bg: "#f3f4f6", border: "#d5dae1", text: "#4b5563" },
-  VIP: { bg: "#fff1f2", border: "#fecdd3", text: "#e11d48" },
-  COUPLE: { bg: "#fff4fb", border: "#f5c2df", text: "#be185d" },
+  STANDARD: {
+    bg: "var(--cz-seat-std-bg)",
+    border: "var(--cz-seat-std-stroke)",
+    text: "var(--cz-seat-std-text)",
+  },
+  VIP: {
+    bg: "var(--cz-seat-vip-bg)",
+    border: "var(--cz-seat-vip-stroke)",
+    text: "var(--cz-seat-vip-text)",
+  },
+  COUPLE: {
+    bg: "var(--cz-seat-couple-bg)",
+    border: "var(--cz-seat-couple-stroke)",
+    text: "var(--cz-seat-couple-text)",
+  },
 };
 
 const seatLabels: Record<SeatType, string> = {
@@ -150,7 +156,7 @@ export default function SeatLayoutBuilder({
   }, [rows]);
 
   return (
-    <Box className={roboto.className}>
+    <Box>
       <Box
         sx={{
           display: "flex",
@@ -159,8 +165,8 @@ export default function SeatLayoutBuilder({
           justifyContent: "space-between",
           gap: 0.75,
           borderRadius: "10px",
-          border: "1px solid #e8edf3",
-          backgroundColor: "#ffffff",
+          border: "1px solid var(--cz-border)",
+          backgroundColor: "var(--cz-window)",
           px: 1,
           py: 1,
         }}
@@ -182,7 +188,7 @@ export default function SeatLayoutBuilder({
                 fontWeight: 900,
                 textTransform: "uppercase",
                 letterSpacing: "0.16em",
-                color: "#9ca3af",
+                color: "var(--cz-text-subtle)",
               }}
             >
               Layout
@@ -195,12 +201,13 @@ export default function SeatLayoutBuilder({
               fullWidth
               sx={{
                 borderRadius: "10px",
-                backgroundColor: "#ffffff",
+                backgroundColor: "var(--cz-elevated)",
+                color: "var(--cz-text)",
                 fontWeight: 800,
                 minHeight: 34,
                 fontSize: 13,
                 "& .MuiOutlinedInput-notchedOutline": {
-                  borderColor: "#e5e7eb",
+                  borderColor: "var(--cz-border)",
                 },
                 "& .MuiSelect-select": {
                   py: 0.8,
@@ -223,19 +230,19 @@ export default function SeatLayoutBuilder({
               onClick={addRow}
               sx={{
                 minHeight: 34,
-                borderRadius: "10px",
-                backgroundColor: "#ec131e",
-                boxShadow: "0 8px 18px rgba(236,19,30,0.12)",
-                fontWeight: 900,
-                fontSize: 11,
-                px: 1.25,
+                borderRadius: "8px",
+                backgroundColor: "var(--cz-accent)",
+                boxShadow: "none",
+                fontWeight: 800,
+                fontSize: 12,
+                px: 1.5,
                 "&:hover": {
-                  backgroundColor: "#d6111b",
+                  backgroundColor: "var(--cz-accent-hover)",
                 },
               }}
             >
               <AddRounded sx={{ mr: 0.5, fontSize: 18 }} />
-              Thêm
+              Thêm hàng
             </Button>
         </Box>
 
@@ -257,8 +264,8 @@ export default function SeatLayoutBuilder({
               sx={{
                 minWidth: 64,
                 borderRadius: "10px",
-                border: "1px solid #e8edf3",
-                backgroundColor: "#fbfcfd",
+                border: "1px solid var(--cz-border)",
+                backgroundColor: "var(--cz-elevated)",
                 px: 0.85,
                 py: 0.65,
               }}
@@ -269,7 +276,7 @@ export default function SeatLayoutBuilder({
                   fontWeight: 900,
                   textTransform: "uppercase",
                   letterSpacing: "0.16em",
-                  color: "#9ca3af",
+                  color: "var(--cz-text-subtle)",
                 }}
               >
                 {item.label}
@@ -280,7 +287,7 @@ export default function SeatLayoutBuilder({
                   fontSize: 14,
                   fontWeight: 900,
                   lineHeight: 1,
-                  color: "#111827",
+                  color: "var(--cz-text)",
                 }}
               >
                 {item.value}
@@ -294,8 +301,8 @@ export default function SeatLayoutBuilder({
         sx={{
           mt: 1.25,
           borderRadius: "10px",
-          border: "1px solid #e8edf3",
-          backgroundColor: "#fcfdff",
+          border: "1px solid var(--cz-border)",
+          backgroundColor: "var(--cz-canvas)",
           p: { xs: 1, lg: 1.15 },
         }}
       >
@@ -310,21 +317,21 @@ export default function SeatLayoutBuilder({
             justifyContent: "center",
             gap: 0.85,
             borderRadius: "8px",
-            border: "1px solid #f1d2d2",
-            backgroundColor: "#fff7f7",
+            border: "1px solid var(--cz-accent)",
+            backgroundColor: "var(--cz-accent-soft)",
             px: 2,
             py: 0.65,
             textAlign: "center",
           }}
         >
-          <ViewWeekRounded sx={{ fontSize: 18, color: "#ef4444" }} />
+          <ViewWeekRounded sx={{ fontSize: 18, color: "var(--cz-accent)" }} />
           <Typography
             sx={{
               fontSize: 12,
               letterSpacing: "0.2em",
               fontWeight: 900,
               textTransform: "uppercase",
-              color: "#dc2626",
+              color: "var(--cz-accent)",
             }}
           >
             Screen
@@ -344,8 +351,8 @@ export default function SeatLayoutBuilder({
                 },
                 alignItems: { xl: "center" },
                 borderRadius: "10px",
-                border: "1px solid #e8edf3",
-                backgroundColor: "#ffffff",
+                border: "1px solid var(--cz-border)",
+                backgroundColor: "var(--cz-window)",
                 px: { xs: 0.85, lg: 1 },
                 py: { xs: 0.85, lg: 0.95 },
               }}
@@ -365,11 +372,11 @@ export default function SeatLayoutBuilder({
                     alignItems: "center",
                     justifyContent: "center",
                     borderRadius: "8px",
-                    border: "1px solid #f1d2d2",
-                    backgroundColor: "#fff8f8",
+                    border: "1px solid var(--cz-accent)",
+                    backgroundColor: "var(--cz-accent-soft)",
                     fontSize: 14,
                     fontWeight: 900,
-                    color: "#dc2626",
+                    color: "var(--cz-accent)",
                   }}
                 >
                   {row.row}
@@ -378,7 +385,7 @@ export default function SeatLayoutBuilder({
                   sx={{
                     fontSize: 11,
                     fontWeight: 800,
-                    color: "#6b7280",
+                    color: "var(--cz-text-muted)",
                   }}
                 >
                   {row.seats.length} ghế
@@ -391,7 +398,8 @@ export default function SeatLayoutBuilder({
                 onChange={(e) => changeRowType(rowIndex, e.target.value as SeatType)}
                 sx={{
                   borderRadius: "10px",
-                  backgroundColor: "#ffffff",
+                  backgroundColor: "var(--cz-elevated)",
+                  color: "var(--cz-text)",
                   fontWeight: 800,
                   minWidth: 0,
                   fontSize: 12,
@@ -399,7 +407,7 @@ export default function SeatLayoutBuilder({
                     py: 0.8,
                   },
                   "& .MuiOutlinedInput-notchedOutline": {
-                    borderColor: "#e5e7eb",
+                    borderColor: "var(--cz-border)",
                   },
                 }}
               >
@@ -468,12 +476,15 @@ export default function SeatLayoutBuilder({
                     width: 28,
                     minHeight: 28,
                     borderRadius: "8px",
-                    border: "1px solid #e5e7eb",
-                    backgroundColor: "#ffffff",
+                    border: "1px solid var(--cz-border)",
+                    backgroundColor: "var(--cz-elevated)",
                     px: 0,
                     py: 0,
                     fontWeight: 900,
-                    color: "#374151",
+                    color: "var(--cz-text)",
+                    "&:hover": {
+                      backgroundColor: "var(--cz-subtle)",
+                    },
                   }}
                 >
                   <AddRounded sx={{ fontSize: 17 }} />
@@ -487,12 +498,15 @@ export default function SeatLayoutBuilder({
                     width: 28,
                     minHeight: 28,
                     borderRadius: "8px",
-                    border: "1px solid #e5e7eb",
-                    backgroundColor: "#ffffff",
+                    border: "1px solid var(--cz-border)",
+                    backgroundColor: "var(--cz-elevated)",
                     px: 0,
                     py: 0,
                     fontWeight: 900,
-                    color: "#374151",
+                    color: "var(--cz-text)",
+                    "&:hover": {
+                      backgroundColor: "var(--cz-subtle)",
+                    },
                   }}
                 >
                   <RemoveRounded sx={{ fontSize: 17 }} />
@@ -506,12 +520,12 @@ export default function SeatLayoutBuilder({
                     width: 28,
                     minHeight: 28,
                     borderRadius: "8px",
-                    border: "1px solid #ffd8d8",
-                    backgroundColor: "#fff7f7",
+                    border: "1px solid var(--cz-danger)",
+                    backgroundColor: "var(--cz-danger-soft)",
                     px: 0,
                     py: 0,
                     fontWeight: 900,
-                    color: "#dc2626",
+                    color: "var(--cz-danger)",
                   }}
                 >
                   <DeleteOutlineRounded sx={{ fontSize: 17 }} />
@@ -524,8 +538,8 @@ export default function SeatLayoutBuilder({
             <Box
               sx={{
                 borderRadius: "10px",
-                border: "1px dashed #f3c6c6",
-                backgroundColor: "#fffafa",
+                border: "1px dashed var(--cz-border-strong)",
+                backgroundColor: "var(--cz-elevated)",
                 px: 3,
                 py: 5,
                 textAlign: "center",
@@ -535,7 +549,7 @@ export default function SeatLayoutBuilder({
                 sx={{
                   fontSize: 17,
                   fontWeight: 900,
-                  color: "#111827",
+                  color: "var(--cz-text)",
                 }}
               >
                 Chưa có sơ đồ ghế
@@ -546,7 +560,7 @@ export default function SeatLayoutBuilder({
                   fontSize: 13,
                   fontWeight: 500,
                   lineHeight: 1.7,
-                  color: "#6b7280",
+                  color: "var(--cz-text-muted)",
                 }}
               >
                 Chọn một layout mẫu hoặc thêm hàng đầu tiên để bắt đầu thiết kế phòng chiếu.

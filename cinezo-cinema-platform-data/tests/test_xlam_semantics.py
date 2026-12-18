@@ -24,7 +24,11 @@ def real_record(record_id: int) -> dict[str, Any]:
 
 def sensitive_rule(settings: Settings | None = None) -> SensitiveCredentials:
     settings = settings or Settings()
-    return SensitiveCredentials(settings.sensitive_parameter_segments, settings.sensitive_parameter_exact)
+    return SensitiveCredentials(
+        settings.sensitive_parameter_segments,
+        settings.sensitive_parameter_exact,
+        settings.sensitive_parameter_allowlist,
+    )
 
 
 def test_xlam_3_meaningful_defaults_are_not_required() -> None:
@@ -82,7 +86,7 @@ def test_sensitive_name_does_not_use_substrings(name: str) -> None:
     assert sensitive_rule().check(sample).passed
 
 
-@pytest.mark.parametrize("name", ["api_key", "card_number", "apiKey", "userOTP", "page_token"])
+@pytest.mark.parametrize("name", ["api_key", "card_number", "apiKey", "userOTP"])
 def test_sensitive_complete_segments_and_names(name: str) -> None:
     raw = real_record(41345)
     tools = json.loads(raw["tools"])
@@ -93,6 +97,21 @@ def test_sensitive_complete_segments_and_names(name: str) -> None:
     sample = XlamAdapter(None).parse(raw).sample
     assert sample is not None
     assert not sensitive_rule().check(sample).passed
+
+
+def test_sensitive_parameter_allowlist() -> None:
+    raw = real_record(41345)
+    tools = json.loads(raw["tools"])
+    loginuser = next(tool for tool in tools if tool["name"] == "loginuser")
+    parameters = (*Settings().sensitive_parameter_allowlist, "nextPageToken", "password")
+    loginuser["parameters"] = {name: {"type": "str", "description": "A value"} for name in parameters}
+    raw["tools"] = json.dumps([loginuser])
+    raw["answers"] = json.dumps([{"name": "loginuser", "arguments": {name: "x" for name in parameters}}])
+    sample = XlamAdapter(None).parse(raw).sample
+    assert sample is not None
+    result = sensitive_rule().check(sample)
+    assert not result.passed
+    assert result.message == "loginuser.password"
 
 
 class FakeTokenizer:

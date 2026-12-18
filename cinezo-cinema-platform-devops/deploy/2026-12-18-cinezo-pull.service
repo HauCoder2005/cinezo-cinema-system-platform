@@ -1,0 +1,20 @@
+[Unit]
+Description=Cinezo public GHCR pull deployment
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+ConditionPathExists=/opt/cinezo/.env.prod
+ConditionPathExists=/opt/cinezo/.ready-for-deploy
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+SupplementaryGroups=docker
+WorkingDirectory=/opt/cinezo
+Environment=CINEZO_ROOT=/opt/cinezo
+ExecStart=/opt/cinezo/deploy/pull-deploy.sh
+TimeoutStartSec=30min
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+

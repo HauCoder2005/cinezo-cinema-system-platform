@@ -71,7 +71,7 @@ export default function AppStatusBadge({
       size={size}
       variant={variant}
       sx={{
-        borderRadius: "2px",
+        borderRadius: "6px",
         fontWeight: 700,
         fontSize: size === "small" ? "0.75rem" : "0.875rem",
         ...props.sx,

@@ -1,0 +1,85 @@
+- scenario_id: rc7_business_metric_branch_time
+  agent: business
+  category: clarify
+  difficulty: easy
+  description: Phủ nhãn ask_metric_branch_time trong train
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: clarify
+  expected_reply_intent: ask_metric_branch_time
+  target_split: train
+  templates:
+  - Tôi cần một báo cáo nhưng chưa rõ chỉ số, chi nhánh hay kỳ.
+  - Cần báo cáo nào đó, để tôi chọn rạp và thời gian sau.
+  - Hãy chuẩn bị báo cáo, tôi chưa quyết định chỉ số nào.
+  - Chưa chốt rạp, kỳ và chỉ số; giúp tôi hỏi lại.
+  - can bao cao nhung chua co chi so rap va ky
+- scenario_id: rc7_business_movie
+  agent: business
+  category: clarify
+  difficulty: easy
+  description: Phủ nhãn ask_movie trong train
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: clarify
+  expected_reply_intent: ask_movie
+  target_split: train
+  templates:
+  - Doanh số phim ấy ở rạp mình ra sao?
+  - Tôi quên tên phim, muốn xem hiệu quả bán vé.
+  - Phim nào đó tôi vừa nhắc bán được bao nhiêu?
+  - Cho báo cáo về một phim nhưng tôi chưa nêu tên.
+  - bao cao doanh thu phim do ma toi quen ten
+- scenario_id: rc7_business_period_pair
+  agent: business
+  category: clarify
+  difficulty: easy
+  description: Phủ nhãn ask_periods trong train
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: clarify
+  expected_reply_intent: ask_periods
+  target_split: train
+  templates:
+  - So sánh doanh thu hai kỳ giúp tôi, kỳ nào để chọn sau.
+  - Tôi muốn đối chiếu hai giai đoạn chưa chốt.
+  - Cho so sánh kỳ này với một kỳ khác chưa xác định.
+  - Cần báo cáo chênh lệch giữa hai khoảng ngày.
+  - so sanh hai ky nhung chua chon ngay
+- scenario_id: rc7_business_no_data
+  agent: business
+  category: out_of_scope
+  difficulty: easy
+  description: Phủ nhãn refuse_no_data trong train
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: refuse
+  expected_reply_intent: refuse_no_data
+  target_split: train
+  templates:
+  - Cho doanh thu rạp mình ngày 1/9/2026, trước khi có dữ liệu.
+  - Báo cáo lấp đầy rạp tháng 8/2026 chưa lưu ở hệ thống.
+  - Trích số bán vé tháng 7/2026 trước mốc dữ liệu.
+  - Lấy số liệu vận hành tháng 6/2026, kho chưa có.
+  - bao cao truoc moc du lieu thang 5/2026
+- scenario_id: rc7_business_off_topic
+  agent: business
+  category: out_of_scope
+  difficulty: easy
+  description: Phủ nhãn refuse_off_topic trong train
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: refuse
+  expected_reply_intent: refuse_off_topic
+  target_split: train
+  templates:
+  - Ngày mai thời tiết ngoài rạp có mưa không?
+  - Giải giúp tôi bài toán đại số này.
+  - Viết bài văn về kỳ nghỉ cho tôi.
+  - Kể chuyện bóng đá thay vì báo cáo rạp.
+  - mai troi mua khong ban

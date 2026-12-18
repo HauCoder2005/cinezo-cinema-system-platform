@@ -38,7 +38,7 @@ export default function TopUtilityBar({
                   href="/my-tickets"
                   className="hidden items-center gap-1.5 font-semibold text-white/95 transition-colors hover:text-[#FFE082] sm:inline-flex"
                 >
-                  <IconTicket size={14} className="text-[#FF8FA3]" />
+                  <IconTicket size={15} className="text-[#FFE066]" />
                   Vé của tôi
                 </Link>
                 {isStaffOrAdmin && (

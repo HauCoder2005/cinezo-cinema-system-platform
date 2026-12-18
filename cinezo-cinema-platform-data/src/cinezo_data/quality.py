@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any, Literal, Protocol
 
@@ -9,6 +10,7 @@ from jsonschema import Draft202012Validator  # type: ignore[import-untyped]
 from pydantic import BaseModel, ConfigDict
 
 from cinezo_data.models import Sample
+from cinezo_data.split import normalize_query
 
 
 class RuleResult(BaseModel):
@@ -27,6 +29,51 @@ class QualityRule(Protocol):
     def check(self, sample: Sample) -> RuleResult:
         """Đánh giá một mẫu, không sửa mẫu."""
         ...
+
+
+# Decimal prices, dates, times, screen formats and alphanumeric seat labels are valid user text.
+_ENTITY_ID = re.compile(
+    r"\b(?:rap|chi nhanh|phong|phim|suat(?: chieu)?|ghe|combo)"
+    r"\s+(?:(?:so|id|ma|demo|thu)\s+)*#?\s*\d+"
+    r"(?![\w\d]|[:/.-]\d|\s*(?:gio\b|phut\b|dong\b|ve\b))"
+    r"|\b(?:id|ma (?:rap|chi nhanh|phong|phim|suat|ghe|combo))\s*[:#=]?\s*\d+\b"
+    r"|\b(?:cinema|branch|room|movie|showtime|seat|combo)[_ ]ids?\s*[:#=]?\s*\d+\b"
+)
+
+
+class NoEntityIdInQuery:
+    name = "no_entity_id_in_query"
+
+    @staticmethod
+    def find(text: str) -> str | None:
+        match = _ENTITY_ID.search(normalize_query(text))
+        return match[0] if match else None
+
+    def check(self, sample: Sample) -> RuleResult:
+        match = self.find(sample.messages[-1].content)
+        return RuleResult(
+            rule=self.name, sample_id=sample.sample_id, passed=match is None, message=match or ""
+        )
+
+
+def suffix_distribution(samples: Iterable[Sample]) -> dict[str, tuple[int, Counter[str]]]:
+    distribution: dict[str, tuple[int, Counter[str]]] = {}
+    for row in samples:
+        agent = row.agent.value
+        total, counts = distribution.get(agent, (0, Counter()))
+        words = re.findall(r"\b\w+\b", normalize_query(row.messages[-1].content))
+        if len(words) >= 3:
+            counts[" ".join(words[-3:])] += 1
+        distribution[agent] = total + 1, counts
+    return distribution
+
+
+def assert_suffix_diversity(samples: Iterable[Sample], maximum: float = 0.15) -> None:
+    for agent, (total, counts) in suffix_distribution(samples).items():
+        if counts:
+            phrase, count = counts.most_common(1)[0]
+            if count / total > maximum:
+                raise ValueError(f"suffix_diversity: {agent}: {phrase} ({count}/{total})")
 
 
 class JsonFieldsParseable:
@@ -276,16 +323,19 @@ def _parameter_parts(name: str) -> tuple[str, ...]:
 
 
 def sensitive_parameter_matches(
-    sample: Sample, segments: Sequence[str], exact_names: Sequence[str]
+    sample: Sample, segments: Sequence[str], exact_names: Sequence[str], allowlist: Sequence[str] = ()
 ) -> tuple[tuple[str, str], ...]:
     """Return tool and parameter names that match a complete sensitive segment or name."""
     sensitive_segments = {item.lower() for item in segments}
     sensitive_exact = {item.lower() for item in exact_names}
+    allowed_names = set(allowlist)
     matches: list[tuple[str, str]] = []
     for tool in sample.xlam_tools:
         for name in tool.parameters.get("properties", {}):
             parts = _parameter_parts(name)
             canonical = "_".join(parts)
+            if canonical in allowed_names:
+                continue
             if canonical in sensitive_exact or sensitive_segments.intersection(parts):
                 matches.append((tool.name, name))
     return tuple(matches)
@@ -296,12 +346,15 @@ class SensitiveCredentials:
 
     name = "sensitive_credentials"
 
-    def __init__(self, segments: Sequence[str], exact_names: Sequence[str]) -> None:
+    def __init__(
+        self, segments: Sequence[str], exact_names: Sequence[str], allowlist: Sequence[str] = ()
+    ) -> None:
         self.segments = tuple(segments)
         self.exact_names = tuple(exact_names)
+        self.allowlist = tuple(allowlist)
 
     def check(self, sample: Sample) -> RuleResult:
-        matches = sensitive_parameter_matches(sample, self.segments, self.exact_names)
+        matches = sensitive_parameter_matches(sample, self.segments, self.exact_names, self.allowlist)
         return RuleResult(
             rule=self.name,
             sample_id=sample.sample_id,

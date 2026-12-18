@@ -1,20 +1,50 @@
 /* eslint-disable react-hooks/incompatible-library */
-/* eslint-disable @next/next/no-html-link-for-pages */
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { LayoutDashboard, ChevronRight, ArrowLeft, FileText, Image, Film, Play, Link2, UploadCloud, ChevronDown, Trash2 } from "lucide-react";
+import Link from "next/link";
+import Box from "@mui/material/Box";
+import Grid from "@mui/material/Grid";
+import Typography from "@mui/material/Typography";
+import {
+  ArrowLeft,
+  FileText,
+  Film,
+  Image as ImageIcon,
+  Link2,
+  Play,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import dayjs from "dayjs";
-import { Movie, MovieFormData, MovieGenreList, useUpdateMovieMutation } from "@/types/data/movie";
+
+import {
+  Movie,
+  MovieFormData,
+  MovieGenreList,
+  useUpdateMovieMutation,
+} from "@/types/data/movie";
 import { useNotification } from "@/hooks/useNotification";
 import { resolveMediaUrl } from "@/utils/media";
+import AppPageHeader from "@/components/common/AppPageHeader";
+import AppButton from "@/components/common/AppButton";
+import AppInput from "@/components/common/AppInput";
+import AppSelect from "@/components/common/AppSelect";
+import AppIconButton from "@/components/common/AppIconButton";
+import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 
 interface EditMovieDetailProps {
   movieId: string;
 }
+
+const STATUS_OPTIONS = [
+  { value: "NOW_SHOWING", label: "Đang chiếu" },
+  { value: "COMING_SOON", label: "Sắp chiếu" },
+  { value: "ENDED", label: "Ngừng chiếu" },
+];
 
 export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
   const id = movieId;
@@ -22,7 +52,7 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
     ...Movie.getMoviesDetail(Number(id)),
   });
   const n = useNotification();
-  const { mutate: updateMovie } = useUpdateMovieMutation();
+  const { mutate: updateMovie, isPending: isUpdating } = useUpdateMovieMutation();
   const [previews, setPreviews] = useState<{
     poster: string | null;
     banner: string | null;
@@ -31,28 +61,21 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
     banner: null,
   });
 
-  // Hàm chuyển đổi YouTube URL thành embed URL
   const getYouTubeEmbedUrl = (url: string | undefined): string | null => {
     if (!url) return null;
-
-    // Các pattern YouTube URL
     const patterns = [
       /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
       /youtube\.com\/watch\?.*v=([^&\n?#]+)/,
     ];
-
     for (const pattern of patterns) {
       const match = url.match(pattern);
       if (match && match[1]) {
         return `https://www.youtube.com/embed/${match[1]}`;
       }
     }
-
-    // Nếu đã là embed URL
-    if (url.includes('youtube.com/embed/')) {
+    if (url.includes("youtube.com/embed/")) {
       return url;
     }
-
     return null;
   };
 
@@ -78,42 +101,38 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
     },
     mode: "onChange",
   });
+
   useEffect(() => {
+    if (!movieData?.data) return;
     method.reset({
-      title: movieData?.data.title,
-      director: movieData?.data.director,
-      durationMinutes: movieData?.data.durationMinutes,
-      cast: movieData?.data.cast,
-      genre: movieData?.data.genre,
-      language: movieData?.data.language,
-      format: movieData?.data.format,
-      status: movieData?.data.status,
-      shortDescription: movieData?.data.shortDescription,
-      releaseDate: movieData?.data.releaseDate
+      title: movieData.data.title,
+      director: movieData.data.director,
+      durationMinutes: movieData.data.durationMinutes,
+      cast: movieData.data.cast,
+      genre: movieData.data.genre,
+      language: movieData.data.language,
+      format: movieData.data.format,
+      status: movieData.data.status,
+      shortDescription: movieData.data.shortDescription,
+      releaseDate: movieData.data.releaseDate
         ? dayjs(movieData.data.releaseDate).format("YYYY-MM-DD")
         : "",
-      endDate: movieData?.data.endDate
+      endDate: movieData.data.endDate
         ? dayjs(movieData.data.endDate).format("YYYY-MM-DD")
         : "",
       posterFile: null,
       bannerFile: null,
-      posterUrl: movieData?.data.posterUrl || "",
-      bannerUrl: movieData?.data.bannerUrl || "",
-      trailerUrl: movieData?.data.trailerUrl,
-      description: movieData?.data.description,
+      posterUrl: movieData.data.posterUrl || "",
+      bannerUrl: movieData.data.bannerUrl || "",
+      trailerUrl: movieData.data.trailerUrl,
+      description: movieData.data.description,
     });
   }, [id, method, movieData]);
+
   const onSubmit = (data: MovieFormData) => {
-    const payload = {
-      ...data,
-    };
     const formData = new FormData();
-    Object.entries(payload).forEach(([key, value]) => {
-      if (
-        key === "posterFile" &&
-        value instanceof FileList &&
-        value.length > 0
-      ) {
+    Object.entries(data).forEach(([key, value]) => {
+      if (key === "posterFile" && value instanceof FileList && value.length > 0) {
         formData.append("posterFile", value[0]);
       } else if (
         key === "bannerFile" &&
@@ -131,6 +150,7 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
     });
     formData.delete("posterUrl");
     formData.delete("bannerUrl");
+
     updateMovie(
       { id: Number(id), payload: formData },
       {
@@ -148,30 +168,23 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
   const trailerUrl = method.watch("trailerUrl") || movieData?.data.trailerUrl;
   const embedUrl = getYouTubeEmbedUrl(trailerUrl);
 
-  const inputClass =
-    "w-full bg-[var(--cz-window)] border border-[var(--cz-border-strong)] rounded-xl px-4 py-3 text-[var(--cz-text)] focus:ring-2 focus:ring-red-500/20 focus:border-red-600 transition-all duration-200 outline-none placeholder:text-gray-400";
-
-  const labelClass =
-    "block text-xs font-bold text-[var(--cz-text-muted)] uppercase tracking-widest mb-2 px-1";
-
   const handleFileChange = (
     e: React.ChangeEvent<HTMLInputElement>,
     fieldName: "posterFile" | "bannerFile"
   ) => {
     const file = e.target.files;
-    if (file) {
+    if (file && file[0]) {
       const url = URL.createObjectURL(file[0]);
       setPreviews((prev) => ({
         ...prev,
         [fieldName === "posterFile" ? "poster" : "banner"]: url,
       }));
-      // Lưu file vào form
       method.setValue(fieldName, file);
     }
   };
 
   const removeImage = (
-    e: React.MouseEvent,
+    e: React.MouseEvent<HTMLButtonElement>,
     fieldName: "posterFile" | "bannerFile"
   ) => {
     e.preventDefault();
@@ -183,7 +196,6 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
     (method.setValue as any)(fieldName, null);
   };
 
-  // Cleanup preview URLs
   useEffect(() => {
     return () => {
       if (previews.poster) URL.revokeObjectURL(previews.poster);
@@ -191,347 +203,447 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
     };
   }, [previews]);
 
+  const genreOptions = MovieGenreList.map((item) => ({
+    value: item.value,
+    label: item.label,
+  }));
 
-  // State giả lập
   return (
-    <div className="min-h-screen  font-sans text-[var(--cz-text)]">
-      {/* HEADER BREADCRUMB (Thay thế Header cũ) */}
-      <div className="bg-[var(--cz-window)] border-b border-[var(--cz-border)] py-4 mb-8">
-        <div className="flex items-center gap-2 text-sm text-[var(--cz-text-muted)]">
-          <span className="hover:text-red-600 cursor-pointer flex items-center gap-1">
-            <LayoutDashboard size={16} /> Dashboard
-          </span>
-          <ChevronRight size={16} />
-          <span className="hover:text-red-600 cursor-pointer">Phim</span>
-          <ChevronRight size={16} />
-          <span className="text-[var(--cz-text)] font-semibold">
-            Chi tiết & Chỉnh sửa
-          </span>
-        </div>
-      </div>
+    <Box
+      component="form"
+      onSubmit={method.handleSubmit(onSubmit)}
+      sx={{ pb: 5, width: "100%" }}
+    >
+      <AppPageHeader
+        title={movieData?.data.title || "Chỉnh sửa chi tiết phim"}
+        subtitle="Cập nhật thông tin nội dung, lịch khởi chiếu, poster, banner và đường dẫn trailer."
+        breadcrumbs={[
+          { label: "Quản lý phim", href: "/admin/movies" },
+          { label: "Chỉnh sửa chi tiết" },
+        ]}
+        actions={
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25 }}>
+            <AppButton
+              component={Link}
+              href="/admin/movies"
+              variantType="outline"
+              startIcon={<ArrowLeft size={16} />}
+            >
+              Quay lại
+            </AppButton>
+            <AppButton
+              type="button"
+              variantType="ghost"
+              onClick={() => method.reset()}
+              disabled={isUpdating}
+            >
+              Hoàn tác
+            </AppButton>
+            <AppButton type="submit" variantType="primary" loading={isUpdating}>
+              Lưu thay đổi
+            </AppButton>
+          </Box>
+        }
+      />
 
-      {/* MAIN CONTENT */}
-      <div className="pb-10">
-        <form className="w-full" onSubmit={method.handleSubmit(onSubmit)}>
-          {/* TITLE & ACTIONS */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
-            <div className="flex items-center gap-5">
-              <a
-                href="/admin/movies"
-                className="size-12 rounded-xl bg-[var(--cz-window)] border border-[var(--cz-border)] flex items-center justify-center hover:bg-[var(--cz-subtle)] transition-colors text-[var(--cz-text-muted)]"
-              >
-                <ArrowLeft size={20} />
-              </a>
-              <div>
-                <h2 className="text-3xl font-black text-[var(--cz-text)] tracking-tight">
-                  Tên phim:{" "}
-                  <span className="text-red-600">
-                    {movieData?.data.title}
-                  </span>
-                </h2>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => method.reset()}
-                className="cursor-pointer px-8 py-3 rounded-xl border border-[var(--cz-border-strong)] text-[var(--cz-text)] font-bold hover:bg-[var(--cz-subtle)] transition-all bg-[var(--cz-window)]"
-              >
-                Hủy bỏ
-              </button>
-              <button type="submit" className="cursor-pointer px-8 py-3 rounded-xl bg-[var(--cz-accent)] text-white font-bold shadow-lg shadow-red-500/30 hover:bg-[var(--cz-accent-hover)] hover:scale-[1.02] transition-all">
-                Lưu thay đổi
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-10">
-            {/* LEFT COLUMN: FORM */}
-            <div className="xl:col-span-8 space-y-8">
-              <div className="bg-[var(--cz-window)] border border-[var(--cz-border)] rounded-2xl p-8 shadow-sm">
-                <h3 className="text-xl font-bold mb-8 flex items-center gap-2.5 text-[var(--cz-text)]">
-                  <FileText size={20} className="shrink-0 text-[var(--cz-accent)]" />
+      <Grid container spacing={3} alignItems="start">
+        {/* LEFT: DETAILS FORM */}
+        <Grid size={{ xs: 12, xl: 8 }}>
+          <AdminSection>
+            <AdminSectionBlock sx={{ py: 1.75 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+                <Box
+                  sx={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: "6px",
+                    bgcolor: "var(--cz-accent-soft)",
+                    color: "primary.main",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <FileText size={17} />
+                </Box>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                   Thông tin chi tiết
-                </h3>
+                </Typography>
+              </Box>
+            </AdminSectionBlock>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="md:col-span-2">
-                    <label className={labelClass}>Tên phim chính thức</label>
-                    <input
-                      {...method.register("title")}
-                      className={inputClass}
-                      type="text"
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Đạo diễn</label>
-                    <input
-                      {...method.register("director")}
-                      className={inputClass}
-                      type="text"
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Thời lượng (phút)</label>
-                    <input
-                      {...method.register("durationMinutes")}
-                      className={inputClass}
-                      type="number"
-                    />
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className={labelClass}>Dàn diễn viên</label>
-                    <input
-                      {...method.register("cast")}
-                      className={inputClass}
-                      type="text"
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Thể loại</label>
-                    <div className="relative">
-                      <select
-                        className={`${inputClass} appearance-none cursor-pointer`}
-                        {...method.register("genre")}
-                      >
-                        <option value="">Chọn thể loại</option>
-                        {MovieGenreList.map((item) => (
-                          <option key={item.value} value={item.value}>
-                            {item.label}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--cz-text-muted)]">
-                        <ChevronDown size={18} />
-                      </span>
-                    </div>
-                  </div>
-                  <div>
-                    <label className={labelClass}>Trạng thái phát hành</label>
-                    <div className="relative">
-                      <select
-                        className={`${inputClass} appearance-none cursor-pointer font-medium ${method.watch("status") === "NOW_SHOWING"
-                            ? "text-green-600"
-                            : method.watch("status") === "COMING_SOON"
-                              ? "text-orange-500"
-                              : "text-[var(--cz-text-muted)]"
-                          }`}
-                        {...method.register("status")}
-                        defaultValue={movieData?.data.status}
-                      >
-                        <option value="NOW_SHOWING" className="text-green-600">
-                          Đang chiếu
-                        </option>
-                        <option value="COMING_SOON" className="text-orange-500">
-                          Sắp chiếu
-                        </option>
-                        <option value="ENDED" className="text-[var(--cz-text-muted)]">
-                          Ngừng chiếu
-                        </option>
-                      </select>
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--cz-text-muted)]">
-                        <ChevronDown size={18} />
-                      </span>
-                    </div>
-                  </div>
-                  <div>
-                    <label className={labelClass}>Ngày khởi chiếu</label>
-                    <input
-                      {...method.register("releaseDate")}
-                      className={inputClass}
-                      type="date"
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>
-                      Ngày kết thúc (Dự kiến)
-                    </label>
-                    <input
-                      {...method.register("endDate")}
-                      className={inputClass}
-                      type="date"
-                    />
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className={labelClass}>Nội dung tóm tắt</label>
-                    <textarea
-                      className={`${inputClass} min-h-[160px] resize-none`}
-                      rows={5}
-                      {...method.register("shortDescription")}
-                    ></textarea>
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className={labelClass}>Nội dung chi tiết</label>
-                    <textarea
-                      className={`${inputClass} min-h-[160px] resize-none`}
-                      rows={5}
-                      {...method.register("description")}
-                    ></textarea>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <AdminSectionBlock noBorder>
+              <Grid container spacing={2.5}>
+                <Grid size={{ xs: 12 }}>
+                  <AppInput
+                    size="small"
+                    label="Tên phim chính thức"
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("title")}
+                  />
+                </Grid>
 
-            {/* RIGHT COLUMN: MEDIA */}
-            <div className="xl:col-span-4 space-y-8">
-              {/* Poster Card */}
-              <div className="bg-[var(--cz-window)] border border-[var(--cz-border)] rounded-2xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-bold flex items-center gap-2 text-[var(--cz-text)]">
-                    <span className="text-[var(--cz-text-muted)]">
-                      <Image size={18} />
-                    </span>
-                    Poster Phim
-                  </h3>
-                </div>
-                <div className="relative group aspect-2/3 w-full max-w-[280px] mx-auto rounded-2xl overflow-hidden border-2 border-dashed border-[var(--cz-border-strong)] hover:border-red-500 transition-all cursor-pointer bg-[var(--cz-elevated)]">
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <AppInput
+                    size="small"
+                    label="Đạo diễn"
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("director")}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <AppInput
+                    size="small"
+                    label="Thời lượng (phút)"
+                    type="number"
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("durationMinutes")}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                  <AppInput
+                    size="small"
+                    label="Dàn diễn viên"
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("cast")}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <Controller
+                    name="genre"
+                    control={method.control}
+                    render={({ field }) => (
+                      <AppSelect
+                        size="small"
+                        label="Thể loại"
+                        placeholder="Chọn thể loại"
+                        options={genreOptions}
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <Controller
+                    name="status"
+                    control={method.control}
+                    render={({ field }) => (
+                      <AppSelect
+                        size="small"
+                        label="Trạng thái phát hành"
+                        options={STATUS_OPTIONS}
+                        value={field.value ?? "COMING_SOON"}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <AppInput
+                    size="small"
+                    label="Ngày khởi chiếu"
+                    type="date"
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("releaseDate")}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <AppInput
+                    size="small"
+                    label="Ngày kết thúc (dự kiến)"
+                    type="date"
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("endDate")}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                  <AppInput
+                    size="small"
+                    label="Nội dung tóm tắt"
+                    multiline
+                    rows={4}
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("shortDescription")}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                  <AppInput
+                    size="small"
+                    label="Nội dung chi tiết"
+                    multiline
+                    rows={5}
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("description")}
+                  />
+                </Grid>
+              </Grid>
+            </AdminSectionBlock>
+          </AdminSection>
+        </Grid>
+
+        {/* RIGHT: MEDIA */}
+        <Grid size={{ xs: 12, xl: 4 }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+            {/* Poster */}
+            <AdminSection>
+              <AdminSectionBlock sx={{ py: 1.5 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <ImageIcon size={17} color="var(--cz-accent)" />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    Poster phim
+                  </Typography>
+                </Box>
+              </AdminSectionBlock>
+              <AdminSectionBlock noBorder>
+                <Box
+                  sx={{
+                    position: "relative",
+                    aspectRatio: "2 / 3",
+                    width: "100%",
+                    maxWidth: 260,
+                    mx: "auto",
+                    borderRadius: "8px",
+                    overflow: "hidden",
+                    border: "1px dashed",
+                    borderColor: "divider",
+                    bgcolor: "background.default",
+                  }}
+                >
                   {previews.poster ? (
-                    <div className="relative w-full h-full">
+                    <>
                       <img
-                        alt="Poster Preview"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                        alt="Xem trước poster"
                         src={previews.poster}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
                       />
-                      <button
-                        onClick={(e) => removeImage(e, "posterFile")}
-                        className="absolute top-2 right-2 bg-white/90 p-1.5 rounded-full text-red-600 hover:bg-[var(--cz-accent-soft)] shadow-sm transition-all"
-                        title="Xóa ảnh"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
+                      <Box sx={{ position: "absolute", top: 8, right: 8 }}>
+                        <AppIconButton
+                          type="button"
+                          title="Xóa ảnh mới chọn"
+                          color="error"
+                          onClick={(e) => removeImage(e, "posterFile")}
+                          sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
+                        >
+                          <Trash2 size={16} />
+                        </AppIconButton>
+                      </Box>
+                    </>
                   ) : (
-                    <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
+                    <Box
+                      component="label"
+                      sx={{
+                        display: "block",
+                        width: "100%",
+                        height: "100%",
+                        cursor: "pointer",
+                        position: "relative",
+                        "&:hover .poster-overlay": { opacity: 1 },
+                      }}
+                    >
                       <img
-                        alt="Poster"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                        src={resolveMediaUrl(movieData?.data.posterUrl, "/poster/placeholder.jpg")}
+                        alt="Poster phim"
+                        src={resolveMediaUrl(movieData?.data.posterUrl, "/poster/poster.jpg")}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
                       />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-all duration-300">
-                        <span className="text-white mb-2">
-                          <UploadCloud size={32} />
-                        </span>
-                        <span className="text-sm font-bold text-white uppercase tracking-tighter">
-                          Tải ảnh mới
-                        </span>
-                      </div>
+                      <Box
+                        className="poster-overlay"
+                        sx={{
+                          position: "absolute",
+                          inset: 0,
+                          bgcolor: "rgba(0,0,0,0.55)",
+                          color: "#fff",
+                          opacity: 0,
+                          transition: "opacity 200ms ease",
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 0.75,
+                        }}
+                      >
+                        <UploadCloud size={26} />
+                        <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                          Tải poster mới
+                        </Typography>
+                      </Box>
                       <input
                         type="file"
                         accept="image/*"
-                        className="hidden"
+                        hidden
                         onChange={(e) => handleFileChange(e, "posterFile")}
                       />
-                    </label>
+                    </Box>
                   )}
-                </div>
-                <p className="text-[11px] text-[var(--cz-text-subtle)] text-center mt-4 italic">
+                </Box>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: "block", textAlign: "center", mt: 1.5 }}
+                >
                   Định dạng 2:3 (1000x1500px), JPG/PNG
-                </p>
-              </div>
+                </Typography>
+              </AdminSectionBlock>
+            </AdminSection>
 
-              {/* Banner Card */}
-              <div className="bg-[var(--cz-window)] border border-[var(--cz-border)] rounded-2xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-bold flex items-center gap-2 text-[var(--cz-text)]">
-                    <span className="text-[var(--cz-text-muted)]">
-                      <Film size={18} />
-                    </span>
-                    Banner Ngang
-                  </h3>
-                </div>
-                <div className="relative group aspect-video w-full rounded-2xl overflow-hidden border-2 border-dashed border-[var(--cz-border-strong)] hover:border-red-500 transition-all cursor-pointer bg-[var(--cz-elevated)]">
+            {/* Banner */}
+            <AdminSection>
+              <AdminSectionBlock sx={{ py: 1.5 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Film size={17} color="var(--cz-accent)" />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    Banner ngang
+                  </Typography>
+                </Box>
+              </AdminSectionBlock>
+              <AdminSectionBlock noBorder>
+                <Box
+                  sx={{
+                    position: "relative",
+                    aspectRatio: "16 / 9",
+                    width: "100%",
+                    borderRadius: "8px",
+                    overflow: "hidden",
+                    border: "1px dashed",
+                    borderColor: "divider",
+                    bgcolor: "background.default",
+                  }}
+                >
                   {previews.banner ? (
-                    <div className="relative w-full h-full">
+                    <>
                       <img
-                        alt="Banner Preview"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        alt="Xem trước banner"
                         src={previews.banner}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
                       />
-                      <button
-                        onClick={(e) => removeImage(e, "bannerFile")}
-                        className="absolute top-2 right-2 bg-white/90 p-1.5 rounded-full text-red-600 hover:bg-[var(--cz-accent-soft)] shadow-sm transition-all"
-                        title="Xóa ảnh"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
+                      <Box sx={{ position: "absolute", top: 8, right: 8 }}>
+                        <AppIconButton
+                          type="button"
+                          title="Xóa ảnh mới chọn"
+                          color="error"
+                          onClick={(e) => removeImage(e, "bannerFile")}
+                          sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
+                        >
+                          <Trash2 size={16} />
+                        </AppIconButton>
+                      </Box>
+                    </>
                   ) : (
-                    <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer">
+                    <Box
+                      component="label"
+                      sx={{
+                        display: "block",
+                        width: "100%",
+                        height: "100%",
+                        cursor: "pointer",
+                        position: "relative",
+                        "&:hover .banner-overlay": { opacity: 1 },
+                      }}
+                    >
                       <img
-                        alt="Banner"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        src={resolveMediaUrl(movieData?.data.bannerUrl, "/poster/placeholder.jpg")}
+                        alt="Banner phim"
+                        src={resolveMediaUrl(movieData?.data.bannerUrl, "/poster/poster.jpg")}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
                       />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-all duration-300">
-                        <span className="text-white mb-1">
-                          <UploadCloud size={32} />
-                        </span>
-                        <span className="text-xs font-bold text-white uppercase">
+                      <Box
+                        className="banner-overlay"
+                        sx={{
+                          position: "absolute",
+                          inset: 0,
+                          bgcolor: "rgba(0,0,0,0.55)",
+                          color: "#fff",
+                          opacity: 0,
+                          transition: "opacity 200ms ease",
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 0.75,
+                        }}
+                      >
+                        <UploadCloud size={26} />
+                        <Typography variant="caption" sx={{ fontWeight: 700 }}>
                           Tải banner mới
-                        </span>
-                      </div>
+                        </Typography>
+                      </Box>
                       <input
                         type="file"
                         accept="image/*"
-                        className="hidden"
+                        hidden
                         onChange={(e) => handleFileChange(e, "bannerFile")}
                       />
-                    </label>
+                    </Box>
                   )}
-                </div>
-              </div>
+                </Box>
+              </AdminSectionBlock>
+            </AdminSection>
 
-              {/* Trailer Card */}
-              <div className="bg-[var(--cz-window)] border border-[var(--cz-border)] rounded-2xl p-6 shadow-sm">
-                <h3 className="text-lg font-bold mb-6 flex items-center gap-2 text-[var(--cz-text)]">
-                  <span className="text-[var(--cz-text-muted)]">
-                    <Play size={18} />
-                  </span>
-                  Link Trailer
-                </h3>
-                <div className="space-y-4">
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--cz-text-subtle)]">
-                      <Link2 size={16} />
-                    </span>
-                    <input
-                      className={`${inputClass} pl-10 text-sm py-2.5`}
-                      type="text"
-                      {...method.register("trailerUrl")}
-                    />
-                  </div>
-                  <div className="aspect-video w-full rounded-xl bg-gray-900 border border-[var(--cz-border)] relative overflow-hidden">
+            {/* Trailer */}
+            <AdminSection>
+              <AdminSectionBlock sx={{ py: 1.5 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Play size={17} color="var(--cz-accent)" />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    Link Trailer
+                  </Typography>
+                </Box>
+              </AdminSectionBlock>
+              <AdminSectionBlock noBorder>
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  <AppInput
+                    size="small"
+                    label="URL YouTube"
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    startAdornment={<Link2 size={15} />}
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("trailerUrl")}
+                  />
+
+                  <Box
+                    sx={{
+                      aspectRatio: "16 / 9",
+                      width: "100%",
+                      borderRadius: "8px",
+                      border: "1px solid",
+                      borderColor: "divider",
+                      bgcolor: "background.default",
+                      overflow: "hidden",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
                     {embedUrl ? (
                       <iframe
                         src={embedUrl}
-                        className="w-full h-full rounded-xl"
+                        style={{ width: "100%", height: "100%", border: 0 }}
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
                         title="Movie Trailer"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <div className="flex flex-col items-center gap-3 text-[var(--cz-text-subtle)]">
-                          <Play size={32} />
-                          <p className="text-sm font-medium">
-                            {trailerUrl
-                              ? "URL không hợp lệ"
-                              : "Chưa có trailer"}
-                          </p>
-                          <p className="text-xs text-[var(--cz-text-muted)]">
-                            Vui lòng nhập link YouTube hợp lệ
-                          </p>
-                        </div>
-                      </div>
+                      <Box sx={{ textAlign: "center", color: "text.secondary" }}>
+                        <Play size={28} />
+                        <Typography variant="caption" sx={{ display: "block", mt: 0.75 }}>
+                          {trailerUrl ? "URL YouTube không hợp lệ" : "Chưa có trailer"}
+                        </Typography>
+                      </Box>
                     )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
+                  </Box>
+                </Box>
+              </AdminSectionBlock>
+            </AdminSection>
+          </Box>
+        </Grid>
+      </Grid>
+    </Box>
   );
-};
-
+}

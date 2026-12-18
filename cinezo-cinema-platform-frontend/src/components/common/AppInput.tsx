@@ -10,10 +10,10 @@ export type AppInputProps = Omit<TextFieldProps, "variant"> & {
 };
 
 const AppInput = forwardRef<HTMLInputElement, AppInputProps>(
-  ({ startAdornment, endAdornment, InputProps, ...props }, ref) => {
+  ({ startAdornment, endAdornment, InputProps, inputRef, ...props }, ref) => {
     return (
       <TextField
-        ref={ref}
+        inputRef={inputRef ?? ref}
         variant="outlined"
         fullWidth
         size="medium"

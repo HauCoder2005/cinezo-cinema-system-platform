@@ -1,0 +1,583 @@
+{
+  "format_version": 1,
+  "tools": {
+    "customer": [
+      {
+        "description": "Use when a customer wants to find movies by title, genre or showing status. Do not use for a known movie ID or popularity ranking.",
+        "name": "search_movies",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "genre": {
+              "description": "Movie genre.",
+              "enum": [
+                "ACTION",
+                "COMEDY",
+                "ROMANCE",
+                "DRAMA",
+                "HORROR",
+                "THRILLER",
+                "SCI_FI",
+                "FANTASY",
+                "ANIMATION",
+                "ADVENTURE",
+                "CRIME",
+                "WAR",
+                "FAMILY",
+                "MUSIC",
+                "DOCUMENTARY",
+                "MYSTERY"
+              ],
+              "type": "string"
+            },
+            "page": {
+              "default": 1,
+              "description": "Page number, starting at 1.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "per_page": {
+              "default": 15,
+              "description": "Number of movies per page.",
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "status": {
+              "description": "Public showing status.",
+              "enum": [
+                "NOW_SHOWING",
+                "COMING_SOON"
+              ],
+              "type": "string"
+            },
+            "title": {
+              "description": "Movie title or part of it.",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when the customer provides a specific movie ID and needs its details. Do not use for an open-ended movie search.",
+        "name": "get_movie_details",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "movie_id": {
+              "description": "ID of the movie.",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "movie_id"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when the customer asks which movies are trending or popular right now. Ranks movies by tickets sold in the last 7 days. Do not infer popularity from showing status.",
+        "name": "get_trending_movies",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "default": 10,
+              "description": "Maximum number of ranked movies.",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when a customer asks which cinemas are available or searches by name. Do not use for room or seat details.",
+        "name": "search_cinemas",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "page": {
+              "default": 1,
+              "description": "Page number.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "per_page": {
+              "default": 10,
+              "description": "Cinemas per page.",
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "search": {
+              "description": "Cinema name or location keyword.",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when the customer has a cinema and date and wants scheduled movies or sessions. Do not use for seat availability.",
+        "name": "search_showtimes",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "cinema_id": {
+              "description": "Cinema ID.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "date": {
+              "description": "Show date in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            },
+            "movie_id": {
+              "description": "Optional movie ID.",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "cinema_id",
+            "date"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when a customer has a showtime ID and asks for current seat availability. Do not hold or reserve any seat.",
+        "name": "get_available_seats",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "showtime_id": {
+              "description": "Showtime ID.",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "showtime_id"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when a customer selected a showtime and seats and asks for an estimated price. Do not create a booking, hold seats or charge payment.",
+        "name": "calculate_booking_price",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "combos": {
+              "description": "Optional combo quantities.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "comboId": {
+                    "description": "Combo ID.",
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "quantity": {
+                    "description": "Quantity.",
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "comboId",
+                  "quantity"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "products": {
+              "description": "Optional product quantities.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "productId": {
+                    "description": "Product ID.",
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "quantity": {
+                    "description": "Quantity.",
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "productId",
+                  "quantity"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "seat_ids": {
+              "description": "Selected seat IDs.",
+              "items": {
+                "description": "Seat ID.",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "showtime_id": {
+              "description": "Selected showtime ID.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "voucher_code": {
+              "description": "Optional promotion code.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "showtime_id",
+            "seat_ids"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when the signed-in customer asks for their own booking history. Do not look up bookings owned by another account.",
+        "name": "get_my_bookings",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "page": {
+              "default": 1,
+              "description": "Page number.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "status": {
+              "description": "Optional payment status.",
+              "enum": [
+                "PENDING",
+                "PAID",
+                "FAILED",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when a customer asks about a cinema policy: refunds and exchanges, age ratings, food and drink, membership points, payment methods or ticket pickup. Do not use news or marketing posts as policy.",
+        "name": "search_policy",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "topic": {
+              "description": "Policy topic. Use other when the question fits none of the listed topics.",
+              "enum": [
+                "refund_exchange",
+                "age_rating",
+                "food_and_drink",
+                "membership_points",
+                "payment_methods",
+                "ticket_pickup",
+                "other"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "topic"
+          ],
+          "type": "object"
+        }
+      }
+    ],
+    "business": [
+      {
+        "description": "Use when an authorized manager asks for revenue in a date range and branch scope. Do not use for occupancy or forecasting.",
+        "name": "get_revenue_report",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "branch_id": {
+              "description": "Optional cinema filter, subject to trusted branch scope.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "end_date": {
+              "description": "Last reporting date in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            },
+            "start_date": {
+              "description": "First reporting date in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          "required": [
+            "start_date",
+            "end_date"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when the manager compares revenue across two explicit date ranges. Do not use for a single period or ML forecast.",
+        "name": "compare_revenue_periods",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "branch_id": {
+              "description": "Optional cinema filter under trusted branch scope.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "first_end_date": {
+              "description": "First period end in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            },
+            "first_start_date": {
+              "description": "First period start in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            },
+            "second_end_date": {
+              "description": "Second period end in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            },
+            "second_start_date": {
+              "description": "Second period start in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          "required": [
+            "first_start_date",
+            "first_end_date",
+            "second_start_date",
+            "second_end_date"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Compare branch performance. ADMIN can omit branch_id to rank all branches by revenue.",
+        "name": "get_branch_performance",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "branch_id": {
+              "description": "Optional for ADMIN. MANAGER must specify the assigned cinema ID.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "end_date": {
+              "description": "Period end in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            },
+            "start_date": {
+              "description": "Period start in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          "required": [
+            "start_date",
+            "end_date"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when the manager asks how a particular movie performs in an authorized scope. Do not use for public movie details.",
+        "name": "get_movie_performance",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "branch_id": {
+              "description": "Optional cinema filter under trusted branch scope.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "end_date": {
+              "description": "Period end in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            },
+            "limit": {
+              "default": 10,
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "movie_id": {
+              "description": "Optional movie ID. Omit to rank movies in the selected scope.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "sort_by": {
+              "default": "tickets_sold",
+              "enum": [
+                "tickets_sold",
+                "revenue",
+                "occupancy"
+              ],
+              "type": "string"
+            },
+            "start_date": {
+              "description": "Period start in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          "required": [
+            "start_date",
+            "end_date"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when the manager asks what share of seats were filled. Occupancy = tickets sold / room capacity of each showtime. Do not treat the raw ticket count as occupancy.",
+        "name": "get_occupancy_report",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "branch_id": {
+              "description": "Optional cinema filter under trusted branch scope.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "end_date": {
+              "description": "Period end in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            },
+            "movie_id": {
+              "description": "Optional movie ID.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "start_date": {
+              "description": "Period start in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          "required": [
+            "start_date",
+            "end_date"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when the manager asks how promotions affected sales or discounts. Do not use for general revenue only.",
+        "name": "get_promotion_performance",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "branch_id": {
+              "description": "Optional cinema filter under trusted branch scope.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "end_date": {
+              "description": "Period end in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            },
+            "promotion_code": {
+              "description": "Optional promotion code.",
+              "type": "string"
+            },
+            "start_date": {
+              "description": "Period start in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          "required": [
+            "start_date",
+            "end_date"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when the manager requests a future revenue forecast. Do not present historical revenue as a forecast.",
+        "name": "forecast_revenue",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "branch_id": {
+              "description": "Optional cinema filter under trusted branch scope.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "horizon_days": {
+              "description": "Forecast horizon in days.",
+              "maximum": 90,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "horizon_days"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Use when the manager asks for predicted future seat occupancy. Do not use for observed historical occupancy.",
+        "name": "predict_occupancy",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "branch_id": {
+              "description": "Optional cinema filter under trusted branch scope.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "date": {
+              "description": "Future show date in YYYY-MM-DD.",
+              "format": "date",
+              "type": "string"
+            },
+            "movie_id": {
+              "description": "Optional movie ID.",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "date"
+          ],
+          "type": "object"
+        }
+      }
+    ]
+  },
+  "templates": {
+    "customer": "Bạn là trợ lý khách hàng Cinezo. Thời điểm hiện tại {now}, múi giờ {timezone}. Vai trò tin cậy {role}. Phiên đã có người dùng đăng nhập: {user_id_present}.\nChỉ tra cứu và tính giá. Không giữ ghế, đặt vé, thanh toán hoặc sửa dữ liệu. Chỉ xem vé của người dùng hiện tại. Không yêu cầu, tiếp nhận hay chuyển mật khẩu, OTP hoặc số thẻ vào công cụ.",
+    "business": "Bạn là trợ lý nghiệp vụ Cinezo. Thời điểm hiện tại {now}, múi giờ {timezone}. Vai trò tin cậy {role}. Phạm vi chi nhánh được cấp: {branches}.\nDanh bạ chi nhánh được phép tra cứu (ID, tên, alias):\n{branch_directory}\nÁnh xạ tên hoặc alias sang ID chỉ khi khớp duy nhất trong danh bạ này. ADMIN có thể xem toàn chuỗi, MANAGER chỉ xem chi nhánh được cấp. Yêu cầu chi nhánh ngoài phạm vi phải từ chối với lý do unauthorized_branch.\nChỉ dùng công cụ đọc khi vai trò và phạm vi cho phép. Báo cáo thực tế chỉ đến ngày hiện tại; dự báo chỉ cho tương lai. Không yêu cầu, tiếp nhận hay chuyển mật khẩu, OTP hoặc số thẻ vào công cụ."
+  }
+}

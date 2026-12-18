@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import ThemeToggle from "@/components/common/ThemeToggle";
-import { useThemeMode } from "@/providers/AppThemeProvider";
 import { PageContainer } from "@/components/ui/SectionWindow";
 import { IconClose, IconMenu, IconTicket } from "@/components/icons/CinezoIcons";
 import TopUtilityBar from "@/components/layout/header/TopUtilityBar";
@@ -26,7 +24,6 @@ export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isAuthenticated, logout } = useAuth();
-  const { mode } = useThemeMode();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isStaffOrAdmin =
@@ -67,23 +64,27 @@ export default function Header() {
       <div className="border-b border-[var(--cz-border)] bg-[var(--cz-window)]">
         <PageContainer>
           <div className="flex h-[74px] items-center justify-between gap-4 lg:h-[82px]">
-            {/* Left: Cinezo Logo */}
+            {/* Left: Cinezo Logo (CSS theme switch avoids dark-mode hydration flash) */}
             <Link
               href="/"
               className="flex items-center no-underline"
               aria-label="Cinezo Trang chủ"
             >
-              <Image
-                src={
-                  mode === "dark"
-                    ? "/brand/cinezo-logo-dark-bg.svg"
-                    : "/brand/cinezo-logo-light-bg.svg"
-                }
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/cinezo-logo-light-bg.svg"
                 alt="Cinezo"
                 width={138}
                 height={40}
-                priority
-                className="h-10 w-auto shrink-0 select-none"
+                className="cz-show-light h-10 w-auto shrink-0 select-none"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/cinezo-logo-dark-bg.svg"
+                alt="Cinezo"
+                width={138}
+                height={40}
+                className="cz-show-dark h-10 w-auto shrink-0 select-none"
               />
             </Link>
 
@@ -129,7 +130,7 @@ export default function Header() {
                   href="/movies"
                   className="hidden items-center gap-2 rounded-[6px] bg-[linear-gradient(90deg,#0A64A7_0%,#258DCF_55%,#3DB1F3_100%)] px-5 py-2.5 text-sm font-bold uppercase tracking-wide text-white shadow-sm transition-all hover:brightness-105 sm:inline-flex lg:px-6"
                 >
-                  <IconTicket size={18} className="-rotate-12 text-[#FFB3C1]" />
+                  <IconTicket size={18} className="-rotate-12 text-[#FFE066]" />
                   Mua vé
                 </Link>
               )}

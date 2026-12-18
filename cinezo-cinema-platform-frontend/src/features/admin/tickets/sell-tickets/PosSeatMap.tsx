@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Armchair, RotateCcw } from "lucide-react";
+import { IconReset, IconSeat } from "@/components/icons/CinezoIcons";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -18,7 +18,7 @@ interface PosSeatMapProps {
   seatMapData?: ISeatMap;
   isLoading: boolean;
   selectedSeats: string[];
-  onToggleSeat: (seatCode: string) => void;
+  onToggleSeat: (_seatCode: string) => void;
   onClearSeats: () => void;
 }
 
@@ -77,7 +77,9 @@ export default function PosSeatMap({
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Armchair size={18} />
+          <Box sx={{ color: "var(--cz-brand-blue)", display: "inline-flex" }}>
+            <IconSeat size={18} />
+          </Box>
           <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
             Sơ Đồ Ghế
             {selectedContext ? ` · ${selectedContext.showtime.roomName}` : ""}
@@ -106,7 +108,7 @@ export default function PosSeatMap({
             <AppButton
               size="small"
               variantType="outline"
-              startIcon={<RotateCcw size={13} />}
+              startIcon={<IconReset size={13} />}
               onClick={onClearSeats}
               sx={{ height: 28, px: 1.25, fontSize: "0.75rem" }}
             >

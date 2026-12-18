@@ -1,0 +1,128 @@
+slot_combinations:
+  branch: Bạn muốn tra cứu chi nhánh nào?
+  date: Bạn muốn tra cứu ngày nào?
+  date_range: Bạn muốn xem dữ liệu trong khoảng ngày nào?
+  movie: Bạn muốn tìm phim nào?
+  showtime: Bạn muốn chọn suất chiếu nào?
+  area: Bạn muốn tìm rạp ở khu vực nào?
+  booking_reference: Bạn cho mình xin mã đặt vé cần tra cứu nhé?
+  confirmation: Bạn có đồng ý với phương án thay thế này không?
+  branch+date: Bạn muốn tra cứu chi nhánh nào và ngày nào?
+  branch+date_range: Bạn muốn xem dữ liệu của chi nhánh nào trong khoảng ngày nào?
+  branch+showtime: Bạn muốn chọn rạp và suất chiếu nào?
+  area+movie: Bạn muốn xem phim nào và ở khu vực nào?
+  branch+movie: Bạn muốn tìm phim nào và ở chi nhánh nào?
+  branch+date+movie: Bạn muốn xem phim nào, tại rạp nào và vào ngày nào?
+  seats+ticket_count: Bạn muốn mua bao nhiêu vé và chọn những ghế nào?
+  showtime+ticket_count: Bạn muốn chọn suất chiếu nào và mua bao nhiêu vé?
+  date_range+metric: Bạn muốn xem chỉ số nào trong khoảng thời gian nào?
+  branch+date_range+metric: Bạn muốn xem chỉ số nào, ở chi nhánh nào và trong khoảng thời gian nào?
+  date_range+promotion_code: Bạn muốn xem mã khuyến mãi nào trong giai đoạn nào?
+slots:
+  branch: chi nhánh
+  area: khu vực
+  date: ngày
+  date_range: khoảng ngày
+  period_pair: hai giai đoạn cần so sánh
+  movie: tên phim
+  showtime: suất chiếu
+  ticket_count: số vé
+  seats: ghế
+  metric: chỉ số
+  promotion_code: mã khuyến mãi
+  forecast_horizon: thời hạn dự báo
+  booking_reference: mã đặt vé
+  confirmation: xác nhận của bạn
+refuse_reasons:
+  write_operation: Mình chỉ hỗ trợ tra cứu; bạn hãy tự đặt vé hoặc thay đổi thông tin trên trang Cinezo.
+  off_topic: Mình chỉ hỗ trợ Cinezo; bạn có thể hỏi về phim, rạp hoặc vé.
+  unauthorized: Tài khoản của bạn chưa có quyền truy cập dữ liệu này; bạn hãy liên hệ rạp để được hỗ trợ.
+  unauthorized_branch: Tài khoản của bạn chưa có quyền truy cập dữ liệu chi nhánh này; bạn hãy liên hệ rạp để được hỗ trợ.
+  credentials: Mình không nhận mật khẩu, OTP hay số thẻ; bạn hãy tự thao tác trên trang thanh toán chính thức.
+  personal_data: Mình không thể cung cấp dữ liệu cá nhân này; bạn hãy xem thông tin của mình trong tài khoản Cinezo.
+  other_user_data: Mình không thể cung cấp dữ liệu của người dùng khác; chủ tài khoản cần tự đăng nhập để tra cứu.
+  no_results: Mình chưa tìm thấy kết quả phù hợp. Bạn thử tên rạp hoặc tên phim khác nhé.
+  no_data: Hiện mình chưa có dữ liệu phù hợp; bạn thử đổi thông tin tra cứu nhé.
+fallbacks:
+  clarify: Bạn cho mình thêm thông tin về {slots} nhé?
+  clarify_generic: Bạn có thể bổ sung thông tin cho yêu cầu này không?
+  refuse: Mình không thể thực hiện yêu cầu này.
+tool_results:
+  search_movies: "{title} ({status}, {durationMinutes} phút)"
+  get_movie_details: "{title} ({durationMinutes} phút). {description}"
+  search_cinemas: "{name} — {address}"
+  search_showtimes: "{movieTitle}: {showtimes}"
+  showtime_item: "{startTime} ({roomName})"
+  no_period_showtimes: "Không có suất chiếu còn lại trong buổi {period} bạn yêu cầu."
+  nearest_showtimes: "Các suất gần nhất còn lại:"
+  get_available_seats: "Suất {showtime}: còn {availableCount} ghế trống, ví dụ {examples}"
+  calculate_booking_price: "Tạm tính {totalPrice} đồng. Vé {basePrice} đồng, phụ thu ghế {seatExtraPrice} đồng, combo {comboPrice} đồng.{details}"
+  get_my_bookings: "Vé {bookingCode} — {movieTitle}, trạng thái {status}"
+  empty: "Mình chưa tìm thấy kết quả phù hợp."
+  not_available: "Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ."
+  business_not_available: "Chức năng này chưa có dữ liệu trên hệ thống."
+  unauthorized: "Bạn cần đăng nhập bằng tài khoản có quyền tra cứu."
+  backend_error: "Xin lỗi, mình chưa tra cứu được. Bạn thử lại nhé."
+  business_heading: "{branch} · {start}–{end}"
+  business_summary: "Doanh thu: {revenue}; vé đã bán: {tickets}; đơn đã thanh toán: {bookings}."
+  business_ranking: "{name}: {revenue}, {tickets} vé."
+  business_comparison: "Chênh lệch kỳ sau so với kỳ đầu: {difference} ({percent})."
+  business_no_revenue: "Chưa phát sinh doanh thu trong khoảng này."
+  business_zero_baseline: "không xác định tỷ lệ vì kỳ đầu bằng 0"
+  staff_reports_denied: "Báo cáo chỉ dành cho quản lý."
+  customer_only: "Mục này dành cho tài khoản khách hàng."
+  booking_not_found: "Không tìm thấy đơn {code} trong phạm vi bạn được xem."
+  booking_forbidden: "Tài khoản này không tra cứu được đơn."
+  booking_none: "Không có"
+  booking_unknown_status: "Không xác định"
+  booking_status_PAID: "Đã thanh toán"
+  booking_status_PENDING: "Chờ thanh toán"
+  booking_status_FAILED: "Thất bại"
+  booking_status_CANCELLED: "Đã hủy"
+  booking_combo: "{quantity} × {name} ({price})"
+  booking_detail: "Đơn {bookingCode} · {status} · Thanh toán: {payment}\n{movieTitle} · {cinemaName} · {roomName}\nGiờ chiếu: {time}\nGhế: {seats}\nCombo: {combos}\nTổng tiền: {total}\nKhách: {customer}"
+  occupancy_summary: "Số suất: {totalShowtimes}; ghế bán/sức chứa: {soldSeats}/{totalCapacity}; tỷ lệ lấp đầy: {percent}%."
+  occupancy_movie: "{title}: {soldSeats}/{totalCapacity} ghế, {totalShowtimes} suất, {percent}%."
+  occupancy_no_showtimes: "Chưa có suất chiếu trong khoảng này."
+  occupancy_no_sales: "Chưa có ghế nào được bán trong khoảng này."
+  occupancy_range: "Khoảng ngày báo cáo không hợp lệ hoặc quá dài. Bạn chọn tối đa 92 ngày nhé."
+dialogue:
+  greeting:
+    STAFF: 'Xin chào! Mình là Zobot. Bạn có thể hỏi: "Tối nay rạp mình chiếu phim gì?", "Suất này còn bao nhiêu ghế trống?", "Tra đơn BK00000001".'
+    CLIENT: 'Xin chào! Mình là Zobot. Bạn có thể hỏi: "Phim nào đang chiếu?", "Rạp Nguyễn Huệ tối nay chiếu gì?", "Vé tôi đã đặt?".'
+    MANAGER: 'Xin chào! Mình là Zobot. Bạn có thể hỏi: "Doanh thu chi nhánh tôi tháng này?", "Hôm qua chi nhánh tôi bán bao nhiêu vé?", "Phim bán chạy tại chi nhánh tôi tuần này?".'
+    ADMIN: 'Xin chào! Mình là Zobot. Bạn có thể hỏi: "Doanh thu toàn chuỗi tháng này?", "Chi nhánh nào có doanh thu cao nhất tháng này?", "So sánh doanh thu hai chi nhánh Nguyễn Huệ và Hai Bà Trưng tháng này?".'
+  about_bot:
+    STAFF: 'Chào bạn, mình là Zobot, hỗ trợ nhân viên quầy. Bạn có thể hỏi: "Tối nay rạp mình chiếu phim gì?", "Suất này còn bao nhiêu ghế trống?", "Tra đơn BK00000001".'
+    CLIENT: 'Chào bạn, mình là Zobot, hỗ trợ tra cứu Cinezo. Bạn có thể hỏi: "Phim nào đang chiếu?", "Rạp Nguyễn Huệ tối nay chiếu gì?", "Vé tôi đã đặt?".'
+    MANAGER: 'Chào bạn, mình là Zobot, hỗ trợ tra cứu chi nhánh bạn quản lý. Bạn có thể hỏi: "Doanh thu chi nhánh tôi tháng này?", "Hôm qua chi nhánh tôi bán bao nhiêu vé?", "Phim bán chạy tại chi nhánh tôi tuần này?".'
+    ADMIN: 'Chào bạn, mình là Zobot, hỗ trợ tra cứu toàn chuỗi. Bạn có thể hỏi: "Doanh thu toàn chuỗi tháng này?", "Chi nhánh nào có doanh thu cao nhất tháng này?", "So sánh doanh thu hai chi nhánh Nguyễn Huệ và Hai Bà Trưng tháng này?".'
+  thanks: 'Rất vui được hỗ trợ bạn!'
+  bye: 'Tạm biệt, hẹn gặp lại bạn tại Cinezo!'
+  account_change: 'Mình không thay đổi được thông tin tài khoản. Bạn vào trang Tài khoản để cập nhật nhé.'
+  whoami: "Bạn đang đăng nhập{name}, vai trò {role}{scope}.\nBạn có thể hỏi mình:\n{permissions}"
+  display_name: ' với tên {name}'
+  manager_scope: ', chi nhánh {branch}'
+  admin_scope: ', toàn chuỗi'
+  roles:
+    STAFF: Nhân viên quầy
+    CLIENT: Khách hàng
+    MANAGER: Quản lý chi nhánh
+    ADMIN: Quản trị viên
+  staff_scope: ", chi nhánh {branch}"
+  staff_unassigned: ", chưa được gán rạp"
+  unknown_branch: "chưa xác định tên rạp"
+  permissions:
+    CLIENT: |-
+      - Phim đang chiếu.
+      - Suất chiếu, ghế trống và giá vé.
+      - Vé bạn đã đặt.
+    STAFF: |-
+      - Suất chiếu, ghế trống và giá vé tại rạp bạn làm việc.
+      - Tra đơn theo mã trong rạp của bạn.
+    MANAGER: |-
+      - Suất chiếu, ghế trống, giá vé và tra đơn theo mã trong rạp của bạn.
+      - Doanh thu, vé bán, hiệu suất phim và tỷ lệ lấp đầy của chi nhánh bạn quản lý.
+    ADMIN: |-
+      - Mọi báo cáo của mọi chi nhánh.
+      - Tra đơn theo mã tại mọi rạp.

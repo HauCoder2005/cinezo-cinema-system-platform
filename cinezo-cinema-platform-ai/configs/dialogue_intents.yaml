@@ -1,0 +1,18 @@
+intents:
+  account_change: [đổi mật khẩu, quên mật khẩu, đổi email, đổi số điện thoại, xoá tài khoản]
+  whoami: [tôi là ai, tài khoản của tôi, tôi đăng nhập bằng tài khoản nào, quyền của tôi, tôi quản lý chi nhánh nào, chi nhánh của tôi là gì]
+  about_bot: [bạn là ai, bạn làm được gì, giúp được gì, hướng dẫn]
+  greeting: [xin chào, chào, hello, hi, alo]
+  thanks: [cảm ơn, thanks]
+  bye: [tạm biệt, bye]
+fillers: [bạn, zobot, mình, tôi, em, anh, chị, ơi, nhé, nha, ạ, với]
+self_info:
+  subjects: [toi, minh, em, tui, tao]
+  topics: [la ai, ten gi, ten la gi, ten toi, ai vay, dang nhap, tai khoan, vai tro, chuc vu, quyen, quyen han, quyen hang, phan quyen, role, duoc lam gi, lam duoc gi, quan ly rap nao, quan ly chi nhanh nao, thuoc rap nao, lam o rap nao, chi nhanh cua toi]
+  fillers: [ban, co, biet, phai, chu, khong, nhi, vay, a, cua, la, gi, nao, oi, nhe, nha, voi, zobot, chua, sao, bang]
+  blocked: [doanh thu, phim, suat, ghe, gia ve, ve, ma don, booking, so dien thoai, email, token, mat khau, otp, cua ban toi, ban toi, nguoi khac, khach]
+  fallback_refusals: [personal_data, other_user_data]
+  blocked_patterns:
+    - '\S+@\S+'
+    - '\bBK\d{8}\b'
+    - '\+?\d[\d\s().-]{6,}\d'

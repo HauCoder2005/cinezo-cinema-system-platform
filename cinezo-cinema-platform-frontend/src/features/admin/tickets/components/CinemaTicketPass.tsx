@@ -113,7 +113,7 @@ export default function CinemaTicketPass({ invoice }: CinemaTicketPassProps) {
                   className="aspect-[2/3] w-full object-cover"
                   src={resolveMediaUrl(
                     invoice.posterUrl,
-                    "/poster/placeholder.jpg",
+                    "/poster/poster.jpg",
                   )}
                 />
               </div>
