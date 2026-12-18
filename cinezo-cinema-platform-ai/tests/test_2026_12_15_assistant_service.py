@@ -24,6 +24,8 @@ INTERNAL = "internal-credential"
 
 
 def test_exact_rc9_prompt():
+    if not (RC9 / "test.jsonl").is_file():
+        pytest.skip("RC9 dataset is not installed")
     with (RC9 / "test.jsonl").open() as stream:
         samples = list(islice(stream, 5))
     assert len(samples) == 5
@@ -200,7 +202,10 @@ def test_api(tmp_path):
         messages=[dict(role="user", content="cũ"), dict(role="user", content="mới")],
     )
     with TestClient(create_app(assistant)) as client:
-        assert client.get("/health").json() == dict(loaded=True, executor="mock")
+        assert client.get("/health").status_code == 401
+        assert client.get("/health", headers={"X-Cinezo-Internal-Token": INTERNAL}).json() == dict(
+            loaded=True, executor="mock"
+        )
         for headers in ({}, {"X-Cinezo-Internal-Token": "bad"}):
             assert client.post("/v1/chat", json=body, headers=headers).status_code == 401
         headers = {"X-Cinezo-Internal-Token": INTERNAL}

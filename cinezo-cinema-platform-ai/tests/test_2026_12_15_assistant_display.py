@@ -175,6 +175,7 @@ def test_refusal_and_clarification_templates():
         "personal_data": "tài khoản Cinezo",
         "other_user_data": "chủ tài khoản",
         "no_data": "chưa có dữ liệu",
+        "no_results": "Bạn thử tên rạp hoặc tên phim khác nhé.",
     }
     assert set(expected) == set(TEMPLATES.refuse_reasons)
     for reason, fragment in expected.items():

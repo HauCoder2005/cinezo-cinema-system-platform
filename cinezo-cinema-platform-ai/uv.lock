@@ -158,21 +158,41 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "accelerate" },
+    { name = "bitsandbytes" },
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "jinja2" },
     { name = "jsonschema" },
     { name = "mypy" },
     { name = "nbstripout" },
+    { name = "peft" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "torch", version = "2.10.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+    { name = "transformers" },
     { name = "types-pyyaml" },
     { name = "uvicorn" },
 ]
+inference = [
+    { name = "accelerate" },
+    { name = "bitsandbytes" },
+    { name = "jinja2" },
+    { name = "peft" },
+    { name = "torch", version = "2.10.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+    { name = "transformers" },
+]
 serve = [
+    { name = "accelerate" },
+    { name = "bitsandbytes" },
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "jinja2" },
     { name = "jsonschema" },
+    { name = "peft" },
+    { name = "torch", version = "2.10.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+    { name = "transformers" },
     { name = "uvicorn" },
 ]
 tokenizer = [
@@ -198,21 +218,41 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "accelerate", specifier = ">=1.12,<2" },
+    { name = "bitsandbytes", specifier = ">=0.51,<1" },
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "jinja2", specifier = ">=3.1.6,<4" },
     { name = "jsonschema" },
     { name = "mypy", specifier = ">=1.13" },
     { name = "nbstripout", specifier = ">=0.8" },
+    { name = "peft", specifier = ">=0.18.1,<1" },
     { name = "pre-commit", specifier = ">=4.0" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.8" },
+    { name = "torch", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'", specifier = "==2.10.0", index = "https://download.pytorch.org/whl/cu128" },
+    { name = "transformers", specifier = ">=5.27,<5.28" },
     { name = "types-pyyaml", specifier = ">=6.0" },
     { name = "uvicorn" },
 ]
+inference = [
+    { name = "accelerate", specifier = ">=1.12,<2" },
+    { name = "bitsandbytes", specifier = ">=0.51,<1" },
+    { name = "jinja2", specifier = ">=3.1.6,<4" },
+    { name = "peft", specifier = ">=0.18.1,<1" },
+    { name = "torch", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'", specifier = "==2.10.0", index = "https://download.pytorch.org/whl/cu128" },
+    { name = "transformers", specifier = ">=5.27,<5.28" },
+]
 serve = [
+    { name = "accelerate", specifier = ">=1.12,<2" },
+    { name = "bitsandbytes", specifier = ">=0.51,<1" },
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "jinja2", specifier = ">=3.1.6,<4" },
     { name = "jsonschema" },
+    { name = "peft", specifier = ">=0.18.1,<1" },
+    { name = "torch", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'", specifier = "==2.10.0", index = "https://download.pytorch.org/whl/cu128" },
+    { name = "transformers", specifier = ">=5.27,<5.28" },
     { name = "uvicorn" },
 ]
 tokenizer = [

@@ -61,3 +61,24 @@ HF_HUB_OFFLINE=1 UV_NO_SYNC=1 make lint test
 Mở [notebook huấn luyện](notebooks/2026-12-12-train-kaggle.ipynb), chọn GPU T4 và bật Internet để cài thư viện và tải checkpoint. Đính kèm ZIP chứa thư mục dữ liệu lượt đầu. Trên Kaggle, đặt `DATASET_INPUT` tới ZIP hoặc thư mục đã giải nén dưới `/kaggle/input`. Trên Colab, chạy ô chọn dữ liệu để tải lên ZIP. Notebook xác minh SHA-256 cả tám file, chạy dry-run, train QLoRA và chạy đánh giá base/LoRA. Ô cuối tạo ZIP chứa adapter và hai báo cáo.
 
 Sau khi chỉnh notebook, dùng `uv run nbstripout notebooks/2026-12-12-train-kaggle.ipynb` trước khi commit.
+
+## Xem report dạng biểu đồ
+
+Dashboard chính là app React trong `dashboard/` (hướng dẫn chi tiết ở `dashboard/README.md`). Trang `#/overview` tổng hợp các RC; trang `#/rc/YYYY-MM-DD` hiển thị báo cáo chi tiết với lựa chọn test hoặc benchmark:
+
+```bash
+cd dashboard && npm install && npm run build && cd ..   # build một lần, build lại khi đổi code
+uv run python -m cinezo_ai.report_html --watch 60        # mở http://127.0.0.1:8765/app/
+```
+
+Lệnh Python đọc `reports/` và log train (`~/Documents/cinezo-log/<ngày>-train.log`, đổi bằng `--log-dir`),
+ghi `reports/html/dashboard.json` cho app React và một trang HTML tự chứa `reports/html/index.html` làm bản
+dự phòng (mở bằng `--classic`, gửi người khác không cần Node). `--watch 60` dựng lại mỗi 60 giây; `--open` mở
+trang một lần. Trang mở qua localhost thay vì `file://` vì Firefox cài bằng Snap/Flatpak không đọc được
+`/data`. `reports/` nằm trong `.gitignore`, trang và bản build không vào Git.
+
+## Serving RC9: Modal và GPU local
+
+Snapshot không chứa mẫu train: `configs/serving/2026-12-18-rc9-serving-contract.json`.
+Xem [hướng dẫn triển khai và chuyển môi trường](docs/2026-12-18-modal-deploy.md) và [bản kê phát hành](docs/2026-12-18-release-rc9.md).
+Modal và Docker/GPU mới được chuẩn bị, chưa xác minh triển khai thật. `/health` và `/warmup` yêu cầu internal token.

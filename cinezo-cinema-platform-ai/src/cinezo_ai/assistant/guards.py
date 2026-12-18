@@ -39,7 +39,10 @@ def contains_phrase(phrase: str, text: str) -> bool:
 
 @cache
 def cinema_aliases() -> tuple[tuple[str, str], ...]:
-    with (DATA / "demo/catalog/v2/cinema_alias.csv").open(encoding="utf-8-sig", newline="") as stream:
+    path = DATA / "demo/catalog/v2/cinema_alias.csv"
+    if not path.is_file():
+        return ()
+    with path.open(encoding="utf-8-sig", newline="") as stream:
         return tuple((row["cinema_id"], cinema_name(row["alias"])) for row in csv.DictReader(stream))
 
 

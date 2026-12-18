@@ -92,6 +92,10 @@ class RecordingExecutor:
         self.calls.append(request)
         if request.name == "get_available_seats":
             payload = dict(availableCount=40, availableSeats=[dict(id=i, code=f"A{i}") for i in range(1, 7)])
+        elif request.name == "search_movies":
+            payload = dict(
+                data=[dict(id=103, title="Bản Đồ Lửa Bạc", durationMinutes=99, status="NOW_SHOWING")]
+            )
         elif request.name == "get_movie_details":
             payload = dict(data=dict(title="Bản Đồ Lửa Bạc", durationMinutes=99, description="Nội dung"))
         else:

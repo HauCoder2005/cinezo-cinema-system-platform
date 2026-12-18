@@ -23,6 +23,8 @@ INTERNAL = "private-internal-token"
 
 
 def test_rc9_business_prompt_exact():
+    if not (RC9.parent / "business/train.jsonl").is_file():
+        pytest.skip("RC9 dataset is not installed")
     seen = set()
     with (RC9.parent / "business/train.jsonl").open() as stream:
         for line in stream:
@@ -62,7 +64,12 @@ def test_agent_role_matrix(agent, role):
         access_token=TOKEN,
         messages=[dict(role="user", content="Báo cáo")],
     )
-    if (agent, role) in {("customer", "CLIENT"), ("business", "ADMIN"), ("business", "MANAGER")}:
+    if (agent, role) in {
+        ("customer", "CLIENT"),
+        ("business", "ADMIN"),
+        ("business", "MANAGER"),
+        ("business", "STAFF"),
+    }:
         assert endpoint(body).reply == "OK"
         assert (received[0].agent, received[0].branch_id) == (agent, 1)
     else:
@@ -203,7 +210,6 @@ def test_admin_named_branch_live_lookup(tmp_path, matches):
 @pytest.mark.parametrize(
     ("name", "args"),
     [
-        ("get_occupancy_report", DATES),
         ("get_promotion_performance", DATES),
         ("forecast_revenue", {"horizon_days": 7}),
         ("predict_occupancy", {"date": "2026-12-20"}),
@@ -269,7 +275,7 @@ def test_bad_metrics_rejected(value):
         business_report(raw, DATES["start_date"], DATES["end_date"], 1, None)
 
 
-def test_repeat_and_redaction(tmp_path):
+def test_terminal_report_and_redaction(tmp_path):
     one = call("get_revenue_report", DATES)
     with httpx.Client(
         base_url="http://backend", transport=httpx.MockTransport(lambda _: httpx.Response(200, json=report()))
@@ -277,10 +283,10 @@ def test_repeat_and_redaction(tmp_path):
         answer = service(tmp_path, http, [one, one], steps=3).chat(
             "Doanh thu " + TOKEN + " " + INTERNAL, context()
         )
-    assert len(answer.tool_calls) == 1 and answer.steps == 2
+    assert len(answer.tool_calls) == 1 and answer.steps == 1
     text = next(tmp_path.glob("*.jsonl")).read_text()
     assert TOKEN not in text and INTERNAL not in text
-    assert json.loads(text)["guards"][-1]["guard"] == "repeated_call"
+    assert not json.loads(text)["guards"]
 
 
 def test_business_call_limits(tmp_path):

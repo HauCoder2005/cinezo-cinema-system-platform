@@ -10,16 +10,16 @@ dependencies = [
 ]
 
 [dependency-groups]
-serve = ["fastapi", "uvicorn", "httpx", "jsonschema"]
+serve = [{ include-group = "inference" }, "fastapi", "uvicorn", "httpx", "jsonschema"]
 tokenizer = ["transformers>=5.27,<5.28", "jinja2>=3.1.6,<4"]
-train = [
+inference = [
     { include-group = "tokenizer" },
     "torch==2.10.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "peft>=0.18.1,<1",
-    "trl>=0.29,<2",
     "bitsandbytes>=0.51,<1",
     "accelerate>=1.12,<2",
 ]
+train = [{ include-group = "inference" }, "trl>=0.29,<2"]
 dev = [
     { include-group = "serve" },
     "ruff>=0.8",

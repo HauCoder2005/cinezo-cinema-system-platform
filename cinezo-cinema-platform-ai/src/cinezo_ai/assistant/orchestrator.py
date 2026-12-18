@@ -295,13 +295,20 @@ class Assistant:
             if deterministic
             else (
                 prompt.business_system(
-                    now, self.settings.timezone, context.role, context.branch_id, catalogue
+                    now,
+                    self.settings.timezone,
+                    context.role,
+                    context.branch_id,
+                    catalogue,
+                    self.settings.serving_contract,
                 )
                 if business
-                else prompt.system(now, self.settings.timezone, context.user_id_present)
+                else prompt.system(
+                    now, self.settings.timezone, context.user_id_present, self.settings.serving_contract
+                )
             )
         )
-        selected_tools = [] if deterministic else prompt.tools(context.agent)
+        selected_tools = [] if deterministic else prompt.tools(context.agent, self.settings.serving_contract)
         mentioned, branch_search = (
             business_branch_hints(question, catalogue) if business and not deterministic else (set(), None)
         )
@@ -576,6 +583,21 @@ class Assistant:
             behavior=behavior,
             latency_ms=round((perf_counter() - start) * 1000),
         )
+        if not self.settings.trace_content:
+            record = {
+                key: record[key]
+                for key in (
+                    "trace_id",
+                    "agent",
+                    "pipeline_agent",
+                    "route",
+                    "intent",
+                    "role",
+                    "behavior",
+                    "latency_ms",
+                )
+            }
+            record["steps"] = len(events)
         secrets = [self.settings.internal_token.get_secret_value(), context.access_token]
 
         def redact(value: Any) -> Any:

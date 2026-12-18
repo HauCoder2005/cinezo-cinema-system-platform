@@ -7,17 +7,28 @@ import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, SecretStr
 
+from cinezo_ai.assistant import prompt
 from cinezo_ai.assistant.model import LocalQwenClient
 from cinezo_ai.assistant.orchestrator import Answer, Assistant
-from cinezo_ai.assistant.settings import CONFIG, DATA, Settings
+from cinezo_ai.assistant.settings import CONFIG, Settings
 from cinezo_ai.assistant.tools import BackendToolExecutor, Context, Executor
-from cinezo_ai.mock_tools import MockToolExecutor, load_catalogue
+from cinezo_ai.mock_tools import MockToolExecutor, ToolDefinition
 from cinezo_ai.reply_renderer import ReplyTemplates
 
 
 @contextmanager
 def runtime(settings: Settings) -> Iterator[Assistant]:
-    catalogue = load_catalogue(DATA / "contracts/tools.yaml")
+    catalogue = tuple(
+        ToolDefinition(
+            name=tool["name"],
+            agent=agent,
+            description=tool["description"],
+            parameters=tool["parameters"],
+            allowed_roles=("CLIENT",) if agent == "customer" else ("ADMIN", "MANAGER"),
+        )
+        for agent in ("customer", "business")
+        for tool in prompt.tools(agent, settings.serving_contract)
+    )
     with httpx.Client(
         base_url=settings.backend_url, timeout=settings.http_timeout_s, trust_env=False
     ) as http:
@@ -86,9 +97,13 @@ def create_app(service: Assistant | None = None) -> FastAPI:
         ):
             raise HTTPException(401, "Không có quyền truy cập")
 
-    @api.get("/health")
+    @api.get("/health", dependencies=[Depends(authorize)])
     def health() -> dict[str, bool | str | None]:
         return {"loaded": active is not None, "executor": active.settings.executor if active else None}
+
+    @api.post("/warmup", dependencies=[Depends(authorize)])
+    def warmup() -> dict[str, bool]:
+        return {"loaded": active is not None}
 
     @api.post("/v1/chat", dependencies=[Depends(authorize)])
     def chat(body: Request) -> Answer:

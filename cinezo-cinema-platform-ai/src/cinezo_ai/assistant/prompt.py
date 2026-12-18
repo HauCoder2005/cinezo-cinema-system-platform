@@ -2,26 +2,31 @@ import csv
 import json
 from datetime import datetime
 from functools import cache
+from pathlib import Path
 from typing import Any, cast
 from zoneinfo import ZoneInfo
 
-from cinezo_ai.assistant.settings import DATA, RC9
+from cinezo_ai.assistant.settings import DATA, SERVING_CONTRACT
 from cinezo_ai.llm import ChatMessage
 
 
 @cache
-def tools(agent: str = "customer") -> list[dict[str, Any]]:
-    with (RC9.parent / agent / "train.jsonl").open() as stream:
-        return cast(list[dict[str, Any]], json.loads(next(stream))["tools"])
+def contract(path: Path = SERVING_CONTRACT) -> dict[str, Any]:
+    return cast(dict[str, Any], json.loads(path.read_text()))
 
 
 @cache
-def template() -> str:
-    return (DATA / "contracts/system_prompts/customer.v1.md").read_text().strip()
+def tools(agent: str = "customer", path: Path = SERVING_CONTRACT) -> list[dict[str, Any]]:
+    return cast(list[dict[str, Any]], contract(path)["tools"][agent])
 
 
-def system(now: datetime, timezone: str, signed_in: bool) -> ChatMessage:
-    content = template().format(
+@cache
+def template(path: Path = SERVING_CONTRACT) -> str:
+    return str(contract(path)["templates"]["customer"])
+
+
+def system(now: datetime, timezone: str, signed_in: bool, path: Path = SERVING_CONTRACT) -> ChatMessage:
+    content = template(path).format(
         now=now.astimezone(ZoneInfo(timezone)).isoformat(timespec="seconds"),
         timezone=timezone,
         role="CLIENT",
@@ -46,8 +51,8 @@ def branch_catalogue() -> tuple[tuple[int, str, tuple[str, ...]], ...]:
 
 
 @cache
-def business_template() -> str:
-    return (DATA / "contracts/system_prompts/2026-12-13-business-v2.md").read_text().strip()
+def business_template(path: Path = SERVING_CONTRACT) -> str:
+    return str(contract(path)["templates"]["business"])
 
 
 def business_system(
@@ -56,6 +61,7 @@ def business_system(
     role: str,
     branch_id: int | None,
     catalogue: tuple[tuple[int, str, tuple[str, ...]], ...] | None = None,
+    path: Path = SERVING_CONTRACT,
 ) -> ChatMessage:
     visible = {branch_id} if role == "MANAGER" and branch_id is not None else set()
     branches = str(branch_id) if visible else ("toàn chuỗi" if role == "ADMIN" else "không có")
@@ -66,7 +72,7 @@ def business_system(
     )
     return ChatMessage(
         role="system",
-        content=business_template().format(
+        content=business_template(path).format(
             now=now.astimezone(ZoneInfo(timezone)).isoformat(),
             timezone=timezone,
             role=role,
