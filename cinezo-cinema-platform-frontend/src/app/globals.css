@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
+:root {
+  --next-font-heading: "Mali", system-ui, sans-serif;
+  --next-font-body: "Quicksand Variable", system-ui, sans-serif;
+  --next-font-admin-inter: "Inter Variable", system-ui, sans-serif;
+  --next-font-admin-roboto: "Roboto Variable", system-ui, sans-serif;
+  --next-font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
 /*
  * Cinezo Design Tokens — Friendly Beta-Inspired Light & Cozy Navy Dark System
  * Harmonized Palette: Beta Royal Blue (#015198) + Cinezo Coral-Pink (#FF4D5E / #FF8FA3) + Warm Amber (#FFB547)
