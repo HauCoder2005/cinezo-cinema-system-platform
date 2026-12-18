@@ -1,5 +1,11 @@
 import React from "react";
-import { Mali, Quicksand, Inter, Roboto, JetBrains_Mono } from "next/font/google";
+import "@fontsource/mali/500.css";
+import "@fontsource/mali/600.css";
+import "@fontsource/mali/700.css";
+import "@fontsource-variable/quicksand";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/roboto";
+import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { Toaster as SonnerToaster } from "sonner";
 import ClientLayoutWrapper from "@/components/layout/ClientLayoutWrapper";
@@ -8,41 +14,6 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import AppThemeProvider from "@/providers/AppThemeProvider";
 import { GlobalRouteGuard } from "@/guards";
 import { Metadata } from "next";
-
-const maliHeading = Mali({
-  variable: "--next-font-heading",
-  display: "swap",
-  subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700"],
-});
-
-const quicksandBody = Quicksand({
-  variable: "--next-font-body",
-  display: "swap",
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const interAdmin = Inter({
-  variable: "--next-font-admin-inter",
-  display: "swap",
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const robotoAdmin = Roboto({
-  variable: "--next-font-admin-roboto",
-  display: "swap",
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "700"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--next-font-mono",
-  display: "swap",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-});
 
 export const metadata: Metadata = {
   title: "Cinezo",
@@ -71,11 +42,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="vi"
-      suppressHydrationWarning
-      className={`${maliHeading.variable} ${quicksandBody.variable} ${interAdmin.variable} ${robotoAdmin.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="vi" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
