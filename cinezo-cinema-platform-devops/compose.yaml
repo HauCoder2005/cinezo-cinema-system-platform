@@ -79,13 +79,13 @@ services:
       CINEZO_ASSISTANT_TRACE_CONTENT: ${CINEZO_ASSISTANT_TRACE_CONTENT:-false}
     volumes:
       - type: bind
-        source: ${HOME}/.cache/huggingface
+        source: ${CINEZO_ASSISTANT_HF_CACHE_DIR:-${HOME}/.cache/huggingface}
         target: /models/huggingface
         read_only: true
         bind:
           create_host_path: false
       - type: bind
-        source: ${HOME}/cinezo-models/2026-12-15-qwen35-4b-first-turn-lora
+        source: ${CINEZO_ASSISTANT_ADAPTER_HOST_DIR:-${HOME}/cinezo-models/2026-12-15-qwen35-4b-first-turn-lora}
         target: /models/adapters
         read_only: true
         bind:

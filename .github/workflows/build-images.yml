@@ -1,4 +1,4 @@
-name: Build ARM64 images
+name: Build images
 on:
   push:
     branches: [main]
@@ -47,11 +47,14 @@ jobs:
     uses: ./.github/workflows/ci.yml
   build:
     needs: verify
-    runs-on: ubuntu-24.04-arm
+    runs-on: ${{ matrix.target.runner }}
     strategy:
       fail-fast: true
       matrix:
         module: [backend, frontend]
+        target:
+          - {arch: amd64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -67,23 +70,67 @@ jobs:
           MODULE: ${{ matrix.module }}
         run: echo "repository=ghcr.io/${OWNER,,}/cinezo-$MODULE" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
+        id: build
         with:
           context: cinezo-cinema-platform-${{ matrix.module }}
-          platforms: linux/arm64
-          push: true
-          tags: ${{ steps.image.outputs.repository }}:${{ github.sha }}
-          annotations: index:org.opencontainers.image.revision=${{ github.sha }}
+          platforms: linux/${{ matrix.target.arch }}
+          outputs: type=image,name=${{ steps.image.outputs.repository }},push-by-digest=true,name-canonical=true,push=true
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
           build-args: |
             PUBLIC_BASE_URL=${{ vars.PUBLIC_BASE_URL }}
           provenance: mode=min
-          cache-from: type=gha,scope=${{ matrix.module }}-arm64
-          cache-to: type=gha,mode=max,scope=${{ matrix.module }}-arm64
-  promote:
+          cache-from: type=gha,scope=${{ matrix.module }}-${{ matrix.target.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.module }}-${{ matrix.target.arch }}
+      - name: Export immutable digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          test "$DIGEST" != ""
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ matrix.module }}-${{ matrix.target.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+  merge:
     needs: build
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        module: [backend, frontend]
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-${{ matrix.module }}-*
+          merge-multiple: true
+      - name: Publish one multi-arch index for this revision
+        env:
+          OWNER: ${{ github.repository_owner }}
+          MODULE: ${{ matrix.module }}
+          REVISION: ${{ github.sha }}
+        run: |
+          repository="ghcr.io/${OWNER,,}/cinezo-$MODULE"
+          sources=()
+          for digest in "$RUNNER_TEMP"/digests/*; do
+            sources+=("$repository@sha256:$(basename "$digest")")
+          done
+          test "${#sources[@]}" -eq 2
+          docker buildx imagetools create --annotation "index:org.opencontainers.image.revision=$REVISION" --tag "$repository:$REVISION" "${sources[@]}"
+          docker buildx imagetools inspect "$repository:$REVISION"
+  promote:
+    needs: merge
+    runs-on: ubuntu-24.04
     steps:
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3

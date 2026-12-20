@@ -135,13 +135,15 @@ jobs:
           CINEZO_ASSISTANT_INTERNAL_TOKEN: validation-only
           TS_AUTHKEY: validation-only
           PUBLIC_BASE_URL: https://cinezo.example.invalid
-        run: docker compose --env-file /dev/null -f cinezo-cinema-platform-devops/compose.prod.yaml config --quiet
+        run: |
+          docker compose --env-file /dev/null -f cinezo-cinema-platform-devops/compose.prod.yaml config --quiet
+          COMPOSE_PROFILES=ai-local docker compose --env-file /dev/null -f cinezo-cinema-platform-devops/compose.prod.yaml config --quiet
       - run: |
           for script in cinezo-cinema-platform-devops/deploy/*.sh; do
             bash -n "$script"
           done
       - run: shellcheck cinezo-cinema-platform-devops/deploy/*.sh
-      - run: python3 -m unittest discover -s cinezo-cinema-platform-devops/tests -p 'test_2026_12_18_*.py' -v
+      - run: python3 -m unittest discover -s cinezo-cinema-platform-devops/tests -p 'test_2026_12_*.py' -v
   gitleaks:
     name: Gitleaks
     runs-on: ubuntu-24.04

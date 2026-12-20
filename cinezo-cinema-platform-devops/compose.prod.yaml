@@ -9,7 +9,6 @@ x-logging: &logging
 services:
   postgres:
     image: postgres:16.16
-    platform: linux/arm64
     mem_limit: 1g
     environment:
       POSTGRES_DB: cinezo
@@ -29,7 +28,6 @@ services:
 
   backend:
     image: ${BACKEND_IMAGE_REPOSITORY:-ghcr.io/haucoder2005/cinezo-backend}:${IMAGE_TAG:-main}
-    platform: linux/arm64
     mem_limit: 1536m
     environment:
       SPRING_PROFILES_ACTIVE: prod,postgres
@@ -67,7 +65,7 @@ services:
       MOMO_IPN_URL: ${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL}/api/payment/momo/ipn
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       RESEND_EMAIL_FROM: ${RESEND_EMAIL_FROM:-}
-      CINEZO_ASSISTANT_BASE_URL: ${CINEZO_ASSISTANT_BASE_URL:?Set Modal ASGI URL}
+      CINEZO_ASSISTANT_BASE_URL: ${CINEZO_ASSISTANT_BASE_URL:?Set assistant URL (Modal HTTPS or http://assistant:8000 for ai-local)}
       CINEZO_ASSISTANT_INTERNAL_TOKEN: ${CINEZO_ASSISTANT_INTERNAL_TOKEN:?Set internal token}
       CINEZO_ASSISTANT_READ_TIMEOUT: 170s
       TZ: Asia/Ho_Chi_Minh
@@ -93,7 +91,6 @@ services:
 
   frontend:
     image: ${FRONTEND_IMAGE_REPOSITORY:-ghcr.io/haucoder2005/cinezo-frontend}:${IMAGE_TAG:-main}
-    platform: linux/arm64
     mem_limit: 512m
     environment:
       NODE_ENV: production
@@ -117,7 +114,6 @@ services:
   tailscale:
     image: tailscale/tailscale:v1.106.7
     hostname: cinezo
-    platform: linux/arm64
     mem_limit: 128m
     environment:
       TS_AUTHKEY: ${TS_AUTHKEY:?Set a tagged non-ephemeral TS_AUTHKEY}
@@ -147,6 +143,59 @@ services:
     logging: *logging
     restart: unless-stopped
 
+  assistant:
+    profiles: [ai-local]
+    image: cinezo-assistant-gpu:local
+    pull_policy: never
+    mem_limit: 8g
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    environment:
+      HOME: /tmp
+      XDG_CACHE_HOME: /tmp/.cache
+      TRITON_CACHE_DIR: /tmp/.triton
+      HF_HOME: /models/huggingface
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      CINEZO_ASSISTANT_PORT: "8000"
+      CINEZO_ASSISTANT_BACKEND_URL: http://backend:8080
+      CINEZO_ASSISTANT_INTERNAL_TOKEN: ${CINEZO_ASSISTANT_INTERNAL_TOKEN:?Set internal token}
+      CINEZO_ASSISTANT_ADAPTER_DIR: /models/adapters/checkpoint-145
+      CINEZO_ASSISTANT_PRECISION: qlora
+      CINEZO_ASSISTANT_EXECUTOR: backend
+      CINEZO_ASSISTANT_TRACE_CONTENT: "false"
+    volumes:
+      - type: bind
+        source: ${CINEZO_ASSISTANT_HF_CACHE_DIR:-/opt/cinezo/models/huggingface}
+        target: /models/huggingface
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${CINEZO_ASSISTANT_ADAPTER_HOST_DIR:-/opt/cinezo/models/adapters}
+        target: /models/adapters
+        read_only: true
+        bind:
+          create_host_path: false
+      - assistant_traces:/var/log/cinezo-assistant
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    healthcheck:
+      test: [CMD, python, -c, "import os,urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/health',headers={'X-Cinezo-Internal-Token':os.environ['CINEZO_ASSISTANT_INTERNAL_TOKEN']}),timeout=5).close()"]
+      start_period: 120s
+      interval: 10s
+      timeout: 6s
+      retries: 6
+    networks: [application]
+    logging: *logging
+    restart: unless-stopped
+
 networks:
   database:
     internal: true
@@ -158,3 +207,4 @@ volumes:
   postgres_data:
   backend_uploads:
   tailscale_state:
+  assistant_traces:

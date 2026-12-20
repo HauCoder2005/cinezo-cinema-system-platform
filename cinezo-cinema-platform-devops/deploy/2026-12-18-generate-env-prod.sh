@@ -22,9 +22,9 @@ template = Path(sys.argv[1]).resolve()
 args = parser.parse_args(sys.argv[2:])
 
 guidance = {
-    'IMAGE_TAG': 'GitHub Actions Build ARM64 images: SHA 40 ky tu da build ca backend va frontend.',
+    'IMAGE_TAG': 'GitHub Actions Build images: SHA 40 ky tu co index amd64/arm64 cho ca backend va frontend.',
     'TS_AUTHKEY': 'Tailscale admin console > Settings > Keys: tag:cinezo, Ephemeral OFF.',
-    'CINEZO_ASSISTANT_BASE_URL': 'URL ASGI HTTPS thuc duoc in boi modal deploy deploy/modal_app.py.',
+    'CINEZO_ASSISTANT_BASE_URL': 'URL Modal ASGI HTTPS, hoac http://assistant:8000 voi COMPOSE_PROFILES=ai-local.',
     'VNPAY_TMN_CODE': 'VNPay sandbox: merchant/test account do VNPay cung cap.',
     'VNPAY_HASH_SECRET': 'VNPay sandbox: Hash Secret cua cung merchant/test account.',
     'VNPAY_PAY_URL': 'VNPay sandbox: Payment URL trong tai lieu/tai khoan tich hop sandbox.',
