@@ -111,7 +111,8 @@ class HomeDeploymentTest(unittest.TestCase):
         for target in ("/models/huggingface", "/models/adapters"):
             volume = next(v for v in assistant["volumes"] if v["target"] == target)
             self.assertTrue(volume["read_only"])
-            self.assertFalse(volume["bind"]["create_host_path"])
+            # Older Compose omits create_host_path when it is false (the long-syntax default).
+            self.assertFalse(volume.get("bind", {}).get("create_host_path", False))
         self.assertIn("8000/health", assistant["healthcheck"]["test"][-1])
 
     def test_profile_from_env_file_is_seen_by_pull_engine(self):
