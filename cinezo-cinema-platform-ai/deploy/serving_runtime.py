@@ -53,7 +53,7 @@ def configure() -> None:
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 
-if __name__ == "__main__":
+def main() -> None:
     import sys
 
     configure()
@@ -67,8 +67,12 @@ if __name__ == "__main__":
             "--host",
             "0.0.0.0",
             "--port",
-            "8090",
+            os.environ.get("CINEZO_ASSISTANT_PORT", "8090"),
             "--workers",
             "1",
         ],
     )
+
+
+if __name__ == "__main__":
+    main()

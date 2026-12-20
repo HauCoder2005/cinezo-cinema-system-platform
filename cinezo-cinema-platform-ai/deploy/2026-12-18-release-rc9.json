@@ -7,7 +7,7 @@
   },
   "serving_contract_sha256": "b510d2445a2a0ec80a906c55d6c6c3ea8ceb33af87d298fe7ed37ee91e152fba",
   "uv_lock_sha256": "d215008891833430759089b4b3ddc57061c5bbe390fd5091c76730d9c41fd0ba",
-  "git_commit": "9307cdd7d00fff5783f1ddd1e46ca274e40cfa77",
+  "git_commit": "32beee34beb36c6dacf78024cf18bbf14b830215",
   "source_sha256": {
     "pyproject.toml": "0e565983ad8b4f483ac55ae41f8828931176de0513d281b07451c57d7bcb02ef",
     "uv.lock": "d215008891833430759089b4b3ddc57061c5bbe390fd5091c76730d9c41fd0ba",
@@ -40,7 +40,7 @@
     "configs/serving/2026-12-18-rc9-serving-contract.json": "b510d2445a2a0ec80a906c55d6c6c3ea8ceb33af87d298fe7ed37ee91e152fba",
     "deploy/export_serving_contract.py": "2a3d11992d4cbc7b7b9101eac72c727b0f93f6a9d5603fa562ca8e13002a64d6",
     "deploy/modal_app.py": "90e313682fbe0e45d52dd4e3530c53f35cba05baa6fc5fc891fd247b62d418c7",
-    "deploy/serving_runtime.py": "1a9b8a910b3f3f8dff49bf08b88ed9f056f5c3a4ff83e503e01ad6bc54e9e84c",
+    "deploy/serving_runtime.py": "cfa5fa29cfac841965b3fcccc270090230c5147c8d8a2a581a73b2b7d357a704",
     "deploy/write_release_manifest.py": "1baaa96134cb5d02acb2b41ebb283846ed8775aa5973dad7c8d3f1a84cfe3481"
   },
   "generation": {
