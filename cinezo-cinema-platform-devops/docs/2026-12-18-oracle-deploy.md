@@ -4,6 +4,8 @@ Ngày 18/12/2026. Mục tiêu: Ubuntu 24.04 ARM64, 2 OCPU/12 GB, URL HTTPS duy n
 
 ## 1. Cấu hình và dữ liệu thực tế
 
+Máy Ubuntu tại nhà dùng [2026-12-20-home-deploy.md](2026-12-20-home-deploy.md) và bootstrap riêng; không chạy bootstrap Oracle trên máy đang phát triển. Web image hiện là index chung amd64/arm64, Compose tự chọn kiến trúc host; Oracle vẫn chọn arm64. Profile AI local mặc định tắt, Oracle tiếp tục dùng Modal.
+
 | Thành phần | Cấu hình production |
 |---|---|
 | PostgreSQL | 16.16, volume `cinezo-prod_postgres_data`, RAM 1 GB, không publish cổng |

@@ -1,9 +1,10 @@
-"""Pull public ARM64 app digests, back up before migration, and recover interrupted deploys."""
+"""Pull native app digests, back up before migration, and recover interrupted deploys."""
 
 import fcntl
 import json
 import logging
 import os
+import platform
 import re
 import subprocess
 import sys
@@ -13,6 +14,20 @@ from pathlib import Path
 APPS = ("backend", "frontend")
 SERVICES = ("postgres", "backend", "frontend", "tailscale")
 LOGGER = logging.getLogger(__name__)
+
+
+def required_platform():
+    override = os.environ.get("CINEZO_PLATFORM", "")
+    if override:
+        value = override if override.startswith("linux/") else "linux/" + override
+    else:
+        architecture = {"x86_64": "amd64", "aarch64": "arm64"}.get(platform.machine())
+        value = "linux/" + architecture if architecture else ""
+    if value not in {"linux/amd64", "linux/arm64"}:
+        raise DeployError(
+            "Unsupported host platform; set CINEZO_PLATFORM=linux/amd64 or linux/arm64"
+        )
+    return value
 
 
 class DeployError(Exception):
@@ -58,6 +73,7 @@ class Deployment:
         self.state = root / "state"
         self.state.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.active = self.state / "active-images.json"
+        self.services = SERVICES
         self.base = [
             "docker",
             "compose",
@@ -89,6 +105,9 @@ class Deployment:
 
     def repositories(self):
         config = json.loads(self.compose("config", "--format", "json"))
+        self.services = SERVICES + (
+            ("assistant",) if "assistant" in config["services"] else ()
+        )
         result = {}
         for service in APPS:
             image = config["services"][service]["image"]
@@ -103,6 +122,8 @@ class Deployment:
         return result
 
     def resolve(self, repositories, tag):
+        target_platform = required_platform()
+        target_os, target_arch = target_platform.split("/")
         images = {}
         revisions = set()
         for service, repository in repositories.items():
@@ -135,11 +156,11 @@ class Deployment:
                     "Image index is missing its source revision annotation"
                 )
             if not any(
-                item.get("platform", {}).get("architecture") == "arm64"
-                and item.get("platform", {}).get("os") == "linux"
+                item.get("platform", {}).get("architecture") == target_arch
+                and item.get("platform", {}).get("os") == target_os
                 for item in manifest.get("manifests", [])
             ):
-                raise DeployError("Registry index has no linux/arm64 image")
+                raise DeployError(f"Registry index has no {target_platform} image")
             revisions.add(revision)
         if len(revisions) != 1 or (tag != "main" and revisions != {tag}):
             raise DeployError(
@@ -185,7 +206,8 @@ class Deployment:
             )
         return images
 
-    def wait_healthy(self, services=SERVICES, timeout=180):
+    def wait_healthy(self, services=None, timeout=180):
+        services = self.services if services is None else services
         deadline = time.monotonic() + timeout
 
         def remaining():
@@ -227,7 +249,14 @@ class Deployment:
     def start(self, images):
         override = self.override(images, "candidate-images.json")
         self.compose(
-            "up", "-d", "--pull", "never", "--no-deps", *SERVICES, override=override
+            "up",
+            "-d",
+            "--pull",
+            "never",
+            "--no-build",
+            "--no-deps",
+            *self.services,
+            override=override,
         )
         self.wait_healthy()
 
@@ -331,6 +360,17 @@ class Deployment:
         if command != "auto":
             (self.state / "auto.disabled").touch()
         if target == previous and (self.state / "current.json").exists():
+            if "assistant" in self.services:
+                self.compose(
+                    "up",
+                    "-d",
+                    "--pull",
+                    "never",
+                    "--no-build",
+                    "--no-deps",
+                    "assistant",
+                )
+                self.wait_healthy(("assistant",))
             LOGGER.info("App digests unchanged")
             return
         if (

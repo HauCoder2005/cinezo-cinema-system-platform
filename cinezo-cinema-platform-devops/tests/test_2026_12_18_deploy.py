@@ -158,7 +158,7 @@ class DeployTest(unittest.TestCase):
         change.assert_called_once_with(OLD, NEW)
         self.assertTrue((self.app.state / "auto.disabled").exists())
 
-    def test_registry_rejects_mixed_commit_pair_and_non_arm64(self):
+    def test_registry_rejects_mixed_commit_pair_and_missing_required_platform(self):
         repositories = {name: f"ghcr.io/test/cinezo-{name}" for name in deploy.APPS}
         for revisions, architecture in [
             (["a" * 40, "b" * 40], "arm64"),
@@ -188,6 +188,7 @@ class DeployTest(unittest.TestCase):
                 )
             with (
                 self.subTest(architecture=architecture),
+                patch.object(deploy, "required_platform", return_value="linux/arm64"),
                 patch.object(deploy, "run", side_effect=outputs),
                 self.assertRaises(deploy.DeployError),
             ):
@@ -258,7 +259,10 @@ class DeployTest(unittest.TestCase):
 
 class ComposeTest(unittest.TestCase):
     def config(
-        self, public_url="https://cinezo.demo-tailnet.ts.net", env_file="/dev/null"
+        self,
+        public_url="https://cinezo.demo-tailnet.ts.net",
+        env_file="/dev/null",
+        profiles="",
     ):
         env = {
             **os.environ,
@@ -277,6 +281,7 @@ class ComposeTest(unittest.TestCase):
             ),
         }
         env["PUBLIC_BASE_URL"] = public_url
+        env["COMPOSE_PROFILES"] = profiles
         env.pop("PAYMENT_ALLOW_LIVE", None)
         result = subprocess.run(
             [
@@ -311,7 +316,7 @@ class ComposeTest(unittest.TestCase):
         ):
             self.assertFalse(services[name].get("ports"))
             self.assertEqual(int(services[name]["mem_limit"]), limit)
-            self.assertEqual(services[name]["platform"], "linux/arm64")
+            self.assertNotIn("platform", services[name])
             self.assertTrue(services[name]["healthcheck"]["test"])
         backend = services["backend"]["environment"]
         self.assertEqual(backend["SPRING_PROFILES_ACTIVE"], "prod,postgres")
