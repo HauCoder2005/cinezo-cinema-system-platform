@@ -25,6 +25,7 @@ class ToolName(TextEnum):
     GET_CONCESSION_PERFORMANCE = "get_concession_performance"
     GET_MARKETING_BRIEF = "get_marketing_brief"
     DRAFT_MARKETING_COPY = "draft_marketing_copy"
+    GET_STAFF_ON_SHIFT = "get_staff_on_shift"
     LOOKUP_BOOKING = "lookup_booking"
 
 

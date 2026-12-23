@@ -188,6 +188,7 @@ def create_app(service: Assistant | None = None) -> FastAPI:
                 templates.tool_results[k] for k in ("clarify_report_period", "clarify_weeks")
             }
             clarifications |= period_clarifications
+            clarifications.add(templates.tool_results["clarify_staff_branch"])
             last_user = max(i for i, turn in enumerate(body.messages) if turn.role == "user")
             if (
                 last_user > 0

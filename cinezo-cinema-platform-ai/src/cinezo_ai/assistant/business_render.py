@@ -95,6 +95,10 @@ def render(result: ToolResult, templates: dict[str, str]) -> str:
     if not result.ok or result.payload is None:
         return templates.get(result.error or ToolError.BACKEND_ERROR, templates["backend_error"])
     data = result.payload
+    if result.name == ToolName.GET_STAFF_ON_SHIFT:
+        from cinezo_ai.assistant.staff_roster import render as render_staff
+
+        return render_staff(data)
     target = data["brief"] if result.name == ToolName.DRAFT_MARKETING_COPY else data
     heading = "" if result.name == ToolName.DRAFT_MARKETING_COPY else period(target)
     if heading and data.get("branchName"):

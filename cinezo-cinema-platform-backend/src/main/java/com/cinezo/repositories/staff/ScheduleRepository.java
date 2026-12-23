@@ -4,12 +4,16 @@ package com.cinezo.repositories.staff;
 
 import java.sql.PreparedStatement;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -31,6 +35,37 @@ public class ScheduleRepository {
             @Value("${spring.flyway.enabled:false}") boolean flywayEnabled) {
         this.jdbcTemplate = jdbcTemplate;
         this.flywayEnabled = flywayEnabled;
+    }
+
+    public record StaffOnShiftRow(long totalStaff, Integer shiftId, String shiftName,
+            LocalTime startTime, LocalTime endTime, String fullName, String position) {}
+
+    /** One bulk query, including active employees without an assigned shift in totalStaff. */
+    public List<StaffOnShiftRow> findStaffOnShift(int cinemaId, LocalDate date, Set<String> employeeRoles) {
+        String sql = """
+                WITH employees AS (
+                    SELECT u.id, u.full_name, u.position
+                    FROM "user" u JOIN role r ON r.id = u.role_id
+                    WHERE u.cinema_id = :cinemaId AND u.is_active = 1 AND r.name IN (:roles)
+                ), roster AS (
+                    SELECT DISTINCT s.shift_id, w.name, w.start_time, w.end_time,
+                                    e.id, e.full_name, e.position
+                    FROM staff_schedule s
+                    JOIN employees e ON e.id = s.staff_id
+                    JOIN work_shift w ON w.id = s.shift_id
+                    WHERE s.work_date = :date AND s.status <> 'CANCELLED'
+                )
+                SELECT totals.total_staff, roster.*
+                FROM (SELECT COUNT(*) AS total_staff FROM employees) totals
+                LEFT JOIN roster ON 1 = 1
+                ORDER BY roster.start_time, roster.shift_id, roster.full_name, roster.id
+                """;
+        var parameters = new MapSqlParameterSource().addValue("cinemaId", cinemaId)
+                .addValue("date", date).addValue("roles", employeeRoles);
+        return new NamedParameterJdbcTemplate(jdbcTemplate).query(sql, parameters, (rs, row) ->
+                new StaffOnShiftRow(rs.getLong("total_staff"), rs.getObject("shift_id", Integer.class),
+                        rs.getString("name"), rs.getObject("start_time", LocalTime.class),
+                        rs.getObject("end_time", LocalTime.class), rs.getString("full_name"), rs.getString("position")));
     }
 
     @PostConstruct

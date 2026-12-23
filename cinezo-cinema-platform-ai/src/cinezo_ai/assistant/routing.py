@@ -28,6 +28,7 @@ def booking_code(question: str) -> str | None:
 
 
 BUSINESS_ROUTES = {
+    "staff_on_shift": ToolName.GET_STAFF_ON_SHIFT,
     "low_occupancy": ToolName.GET_LOW_OCCUPANCY_SHOWTIMES,
     "showtime_optimisation": ToolName.RECOMMEND_SHOWTIME_CHANGES,
     "promotion_suggestions": ToolName.SUGGEST_PROMOTIONS,

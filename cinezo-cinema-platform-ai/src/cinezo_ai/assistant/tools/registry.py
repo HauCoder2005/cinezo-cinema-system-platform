@@ -21,6 +21,8 @@ from cinezo_ai.assistant.tools.reports import handler as reports
 from cinezo_ai.assistant.tools.reports.paths import REPORT_PATHS
 from cinezo_ai.assistant.tools.showtimes import handler as showtimes
 from cinezo_ai.assistant.tools.showtimes import schemas as showtime_data
+from cinezo_ai.assistant.tools.staff import handler as staff
+from cinezo_ai.assistant.tools.staff.paths import STAFF_PATHS
 from cinezo_ai.llm import ToolCallRequest
 from cinezo_ai.mock_tools import ToolResult
 
@@ -49,13 +51,14 @@ EXTENDED_HANDLERS: dict[str, Handler] = {
     **dict.fromkeys(INSIGHT_PATHS, insights.read),
     ToolName.GET_MARKETING_BRIEF: marketing.brief,
     ToolName.DRAFT_MARKETING_COPY: marketing.draft,
+    ToolName.GET_STAFF_ON_SHIFT: staff.read,
 }
 HANDLERS: dict[str, dict[str, Handler]] = {
     Agent.CUSTOMER: CUSTOMER_HANDLERS,
     Agent.BUSINESS: REVENUE_HANDLERS | EXTENDED_HANDLERS,
 }
 
-EXTENDED_PATHS = REPORT_PATHS | INSIGHT_PATHS | MARKETING_PATHS
+EXTENDED_PATHS = REPORT_PATHS | INSIGHT_PATHS | MARKETING_PATHS | STAFF_PATHS
 BUSINESS_REPORTS = frozenset(REVENUE_HANDLERS)
 BUSINESS_TOOLS = BUSINESS_REPORTS | frozenset(EXTENDED_HANDLERS)
 

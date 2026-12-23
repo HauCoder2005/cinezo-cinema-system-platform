@@ -22,6 +22,11 @@ chain_scope: [toan chuoi, toan he thong, cac rap, tat ca, cac chi nhanh, chi nha
 # Each rule requires an intent/verb group and an object group, in either order.
 # excludes: skip the rule; ignore: compound words removed before matching ("hiệu suất" is not a showtime).
 routes:
+  # Phrases only: without accents "ai", "ca" and "lam" also mean AI, cả and other work.
+  staff_on_shift:
+    verbs: [ai, nhan vien, nhan su, lich lam, lich truc]
+    objects: [dang lam, di lam, trong ca, ca nay, ca sang, ca trua, ca chieu, ca toi, ca dem, ca hom nay, ca ngay mai, ai lam, ai truc, dang truc, truc ca, truc hom nay, truc ngay mai, lam hom nay, lam ngay mai, lam bay gio, lich lam, lich truc, nhung nhan vien nao, cac nhan vien nao, co nhan vien nao, bao nhieu nhan vien, may nhan vien, danh sach nhan vien]
+    excludes: [doanh so, doanh thu, luong, thu nhap, tien cong, thuong, tuyen, ung vien, so dien thoai, dien thoai, so dt, sdt, email, lien he, lien lac, zalo, dao dien, dien vien, phim, nhac, khach, truc tuyen, truc tiep, nhieu nhat, nhieu ve, it nhat, di tre, lam tre, den tre, di muon, lam muon, den muon, xin nghi, nghi ca, nghi lam, doi ca, xin, xep, phan ca, them, xoa, huy, sua, tao, chuyen, cap nhat, bai dang, cham cong, lam duoc, lam bao cao, co lam]
   marketing_draft:
     verbs: [viet, soan, lam, tao]
     objects: [bai dang, bai viet, caption, content, slogan, poster, sms, quang cao, quang ba, marketing, facebook]

@@ -752,6 +752,27 @@
             "channel"
           ]
         }
+      },
+      {
+        "name": "get_staff_on_shift",
+        "description": "Read the assigned staff shifts for one cinema and work date. Management only; no personal contact details.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "branch_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "branch_id"
+          ]
+        }
       }
     ]
   },

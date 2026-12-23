@@ -51,6 +51,8 @@ def brief():
 
 
 def args(name):
+    if name == "get_staff_on_shift":
+        return {"date": "2026-12-23"}
     if name == "forecast_revenue":
         return {"horizon_days": 7}
     if name == "predict_occupancy":

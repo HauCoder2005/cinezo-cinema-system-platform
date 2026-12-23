@@ -69,6 +69,8 @@ tool_results:
   business_comparison: "Chênh lệch kỳ sau so với kỳ đầu: {difference} ({percent})."
   business_no_revenue: "Chưa phát sinh doanh thu trong khoảng này."
   business_zero_baseline: "không xác định tỷ lệ vì kỳ đầu bằng 0"
+  clarify_staff_branch: "Bạn muốn xem lịch nhân viên của rạp nào?"
+  clarify_staff_date: "Bạn muốn xem lịch làm ngày nào? Hãy cho một ngày cụ thể nhé."
   staff_reports_denied: "Báo cáo chỉ dành cho quản lý."
   customer_only: "Mục này dành cho tài khoản khách hàng."
   booking_not_found: "Không tìm thấy đơn {code} trong phạm vi bạn được xem."

@@ -8,6 +8,8 @@ from cinezo_ai.assistant.enums import ToolName
 
 def payload(name: str, args: dict[str, Any]) -> dict[str, Any]:
     branch = args.get("branch_id")
+    if name == ToolName.GET_STAFF_ON_SHIFT:
+        return dict(cinemaId=branch, date=args.get("date", date.today().isoformat()), totalStaff=0, shifts=[])
     period = dict(
         startDate=args.get("start_date", "2026-12-01"),
         endDate=args.get("end_date", "2026-12-14"),

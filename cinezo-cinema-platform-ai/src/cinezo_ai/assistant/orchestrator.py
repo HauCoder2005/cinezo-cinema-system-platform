@@ -337,8 +337,11 @@ class Assistant:
         code = None
         provider = getattr(self.executor, "branch_catalogue", None)
         catalogue = None
+        requested_extension = routing.business_route(question) if not intent else None
         business_extension = (
-            routing.business_route(question) if context.agent == Agent.BUSINESS and not intent else None
+            requested_extension
+            if context.agent == Agent.BUSINESS or requested_extension == ToolName.GET_STAFF_ON_SHIFT
+            else None
         )
         extension_reply = None
         if business_extension:

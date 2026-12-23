@@ -15,6 +15,7 @@ NAMES = frozenset(
         ToolName.GET_CONCESSION_PERFORMANCE,
         ToolName.GET_MARKETING_BRIEF,
         ToolName.DRAFT_MARKETING_COPY,
+        ToolName.GET_STAFF_ON_SHIFT,
     ]
 )
 

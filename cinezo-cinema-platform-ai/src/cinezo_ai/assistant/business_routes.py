@@ -23,8 +23,11 @@ def execute(
         return templates["staff_reports_denied"], Behavior.REFUSE, [], []
     provider = getattr(executor, "branch_catalogue", None)
     directory = provider() if provider else ()
-    mentioned, branch_search = business_branch_hints(question, directory)
     plain = " ".join(normalized_words(question))
+    branch_question = question
+    if name == ToolName.GET_STAFF_ON_SHIFT:
+        branch_question = re.sub(r"\b(?:chi nhanh|rap) (?:cua (?:minh|toi)|nay|minh|toi)\b", "", plain)
+    mentioned, branch_search = business_branch_hints(branch_question, directory)
     if context.role == Role.MANAGER and (
         context.branch_id is None
         or any(b != context.branch_id for b in mentioned)
@@ -33,12 +36,19 @@ def execute(
         metrics.guard("unauthorized_branch")
         return templates["unauthorized_branch"], Behavior.REFUSE, [], []
     if len(mentioned) > 1 or (branch_search and not mentioned and branch_search not in {"minh", "toi"}):
-        return templates["clarify_business_branch"], Behavior.CLARIFY, [], []
+        key = "clarify_staff_branch" if name == ToolName.GET_STAFF_ON_SHIFT else "clarify_business_branch"
+        return templates[key], Behavior.CLARIFY, [], []
     args: dict[str, Any] = {}
     if context.role == Role.MANAGER:
         args["branch_id"] = context.branch_id
     elif mentioned:
         args["branch_id"] = next(iter(mentioned))
+    if name == ToolName.GET_STAFF_ON_SHIFT:
+        from cinezo_ai.assistant import staff_roster
+
+        if "branch_id" not in args:
+            return templates["clarify_staff_branch"], Behavior.CLARIFY, [], []
+        return staff_roster.execute(question, context, executor, now, args["branch_id"], directory, templates)
     if name in {ToolName.GET_MARKETING_BRIEF, ToolName.DRAFT_MARKETING_COPY}:
         provider = getattr(executor, "movie_catalogue", None)
         movies = provider() if provider else ()
