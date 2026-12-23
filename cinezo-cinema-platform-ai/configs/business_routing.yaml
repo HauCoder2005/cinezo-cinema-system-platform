@@ -19,3 +19,27 @@ reports:
   - ty le ghe
 occupancy: [lap day, cong suat, kin cho, ty le ghe, occupancy]
 chain_scope: [toan chuoi, toan he thong, cac rap, tat ca, cac chi nhanh, chi nhanh nao]
+# Each rule requires an intent/verb group and an object group, in either order.
+# excludes: skip the rule; ignore: compound words removed before matching ("hiệu suất" is not a showtime).
+routes:
+  marketing_draft:
+    verbs: [viet, soan, lam, tao]
+    objects: [bai dang, bai viet, caption, content, slogan, poster, sms, quang cao, quang ba, marketing, facebook]
+    excludes: [lam sao, lam the nao, bao cao]
+  marketing_brief:
+    verbs: [brief, tom tat, thong tin, lay, xem]
+    objects: [brief, marketing, tiep thi]
+  promotion_suggestions:
+    verbs: [nen, goi y, de xuat, tu van, khung gio nao]
+    objects: [khuyen mai, uu dai]
+  showtime_optimisation:
+    verbs: [toi uu, de xuat, bo bot, cat bot, nen bo, nen cat, nen them, nen mo them, giam, gop, tang]
+    objects: [lich chieu, suat chieu, suat]
+    ignore: [hieu suat, cong suat, nang suat]
+    excludes: [toi nay, giam gia, tang gia, gia ve, doanh thu]
+  low_occupancy:
+    verbs: [nao, xem, bao cao, thong ke, suat vang, lap day thap, cong suat thap, low occupancy]
+    objects: [vang, vang khach, it khach, lap day thap, cong suat thap, ghe trong nhieu, low occupancy]
+  concessions:
+    verbs: [ban bao nhieu, ban duoc, ban chay, doanh thu, bao cao, hieu qua, concession]
+    objects: [bap nuoc, combo, concession]

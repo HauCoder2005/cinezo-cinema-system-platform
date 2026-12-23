@@ -41,7 +41,7 @@ def generate(adapter: Path, cache: Path) -> dict:
             ROOT / "configs" / name
             for name in ("reply_templates.yaml", "dialogue_intents.yaml", "business_routing.yaml")
         ),
-        CONTRACT,
+        *sorted((ROOT / "configs/serving").glob("*.json")),
         *sorted((ROOT / "deploy").glob("*.py")),
     ]
     return dict(

@@ -64,7 +64,6 @@ def test_api_merges_stateless_and_traces_original(tmp_path):
     [
         ("tại sao", "booking_reference"),
         ("đang hỏi chiếu gì liên quan gì tới vé", "confirmation"),
-        ("Phim nào đang chiếu?", "confirmation"),
     ],
 )
 def test_unsupported_clarification_guides_customer(tmp_path, question, slot):

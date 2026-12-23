@@ -10,7 +10,14 @@ dependencies = [
 ]
 
 [dependency-groups]
-serve = [{ include-group = "inference" }, "fastapi", "uvicorn", "httpx", "jsonschema"]
+serve = [
+    { include-group = "inference" },
+    "fastapi",
+    "uvicorn",
+    "httpx",
+    "jsonschema",
+    "prometheus-client>=0.26.0",
+]
 tokenizer = ["transformers>=5.27,<5.28", "jinja2>=3.1.6,<4"]
 inference = [
     { include-group = "tokenizer" },

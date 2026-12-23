@@ -210,9 +210,6 @@ def test_admin_named_branch_live_lookup(tmp_path, matches):
 @pytest.mark.parametrize(
     ("name", "args"),
     [
-        ("get_promotion_performance", DATES),
-        ("forecast_revenue", {"horizon_days": 7}),
-        ("predict_occupancy", {"date": "2026-12-20"}),
         ("get_movie_performance", DATES | {"sort_by": "occupancy"}),
     ],
 )

@@ -56,7 +56,7 @@ tool_results:
   no_period_showtimes: "Không có suất chiếu còn lại trong buổi {period} bạn yêu cầu."
   nearest_showtimes: "Các suất gần nhất còn lại:"
   get_available_seats: "Suất {showtime}: còn {availableCount} ghế trống, ví dụ {examples}"
-  calculate_booking_price: "Tạm tính {totalPrice} đồng. Vé {basePrice} đồng, phụ thu ghế {seatExtraPrice} đồng, combo {comboPrice} đồng.{details}"
+  calculate_booking_price: "Tạm tính {totalPrice}. Vé {basePrice}, phụ thu ghế {seatExtraPrice}, combo {comboPrice}.{details}"
   get_my_bookings: "Vé {bookingCode} — {movieTitle}, trạng thái {status}"
   empty: "Mình chưa tìm thấy kết quả phù hợp."
   not_available: "Tính năng này đang được phát triển, bạn có thể liên hệ rạp để được hỗ trợ."
@@ -85,18 +85,42 @@ tool_results:
   occupancy_movie: "{title}: {soldSeats}/{totalCapacity} ghế, {totalShowtimes} suất, {percent}%."
   occupancy_no_showtimes: "Chưa có suất chiếu trong khoảng này."
   occupancy_no_sales: "Chưa có ghế nào được bán trong khoảng này."
+  promotion_observation: "Quan sát lịch sử: {promotionBookings} đơn ưu đãi, thực thu trung bình {promotionAverageNet}; {otherBookings} đơn khác, trung bình {otherAverageNet}. Không phải tác động nhân quả. Phương pháp {method}."
+  window_result: "{title} · {weekdayLabel} · {timeSlot}: {tickets}/{capacity} ghế ({occupancy}), {showtimes} suất"
+  recommendation_result: "{action}: {reason}. {window}; độ tin cậy {confidence}{band}."
+  timeout: "Yêu cầu mất quá nhiều thời gian. Bạn vui lòng thử lại sau."
+  policy_unpublished: "Chính sách chính thức cho chủ đề này chưa được công bố. Bạn vui lòng liên hệ quầy rạp để được hướng dẫn."
+  clarify_report_period: "Mình chưa xác định được kỳ báo cáo hợp lệ. Bạn cho ngày bắt đầu và kết thúc, tối đa 92 ngày và đến hôm nay nhé?"
+  clarify_weeks: "Bạn muốn phân tích bao nhiêu tuần hoàn tất? Hãy chọn từ 2 đến 8 tuần."
+  forecast_result: "Ước tính: {value}; khoảng {low}–{high}; phương pháp {method}; {weeks} tuần dữ liệu."
+  insufficient_history: "Chưa đủ lịch sử (dưới hai tuần); ước tính cần được thận trọng khi sử dụng."
+  promotion_result: "Đơn có ưu đãi: {promotedBookings}/{paidBookings}; tỷ lệ {promotionShare}; giảm {totalDiscount}; thực thu toàn kỳ {netRevenue}."
+  concession_result: "Bắp nước: doanh thu {revenue}; đơn kèm bắp nước {ordersWithConcessions}/{ticketOrders}; tỷ lệ {attachRate}."
+  brief_result: "{title}: {tickets} vé, thực thu {revenue}; {upcoming} suất sắp tới."
+  draft_notice: "Bản nháp — cần duyệt trước khi đăng"
+  clarify_marketing_movie: "Bạn muốn dùng phim nào? Phim trong danh mục hiện tại: {options}"
+  clarify_business_branch: "Bạn muốn xem chi nhánh nào? Hãy chọn một tên rạp hoặc toàn chuỗi."
+  invalid_arguments: "Tham số không hợp lệ. Khoảng báo cáo tối đa 92 ngày; dự báo doanh thu 1–90 ngày, lấp đầy trong 30 ngày tới."
+  rate_limit: "Bạn đã đạt giới hạn bản nháp trong giờ này. Hãy thử lại sau."
+  unauthorized_branch: "Bạn chỉ được xem dữ liệu chi nhánh được phân công."
+  PERSISTENT_LOW: "Ít nhất 60% mẫu có lấp đầy dưới 30%"
+  PERSISTENT_HIGH: "Ít nhất 60% mẫu có lấp đầy từ 80%"
+  LOW_WITH_DEMAND_ELSEWHERE: "Cửa sổ vắng nhưng phim có nhu cầu cao ở khung khác"
+  REDUCE_OR_MERGE: "Cân nhắc giảm hoặc gộp suất"
+  ADD_OR_MOVE: "Cân nhắc thêm hoặc chuyển suất"
+  SUGGEST_DISCOUNT_WINDOW: "Cân nhắc ưu đãi theo khung giờ"
   occupancy_range: "Khoảng ngày báo cáo không hợp lệ hoặc quá dài. Bạn chọn tối đa 92 ngày nhé."
 dialogue:
   greeting:
     STAFF: 'Xin chào! Mình là Zobot. Bạn có thể hỏi: "Tối nay rạp mình chiếu phim gì?", "Suất này còn bao nhiêu ghế trống?", "Tra đơn BK00000001".'
     CLIENT: 'Xin chào! Mình là Zobot. Bạn có thể hỏi: "Phim nào đang chiếu?", "Rạp Nguyễn Huệ tối nay chiếu gì?", "Vé tôi đã đặt?".'
-    MANAGER: 'Xin chào! Mình là Zobot. Bạn có thể hỏi: "Doanh thu chi nhánh tôi tháng này?", "Hôm qua chi nhánh tôi bán bao nhiêu vé?", "Phim bán chạy tại chi nhánh tôi tuần này?".'
-    ADMIN: 'Xin chào! Mình là Zobot. Bạn có thể hỏi: "Doanh thu toàn chuỗi tháng này?", "Chi nhánh nào có doanh thu cao nhất tháng này?", "So sánh doanh thu hai chi nhánh Nguyễn Huệ và Hai Bà Trưng tháng này?".'
+    MANAGER: 'Xin chào! Mình là Zobot, hỗ trợ chi nhánh bạn quản lý: báo cáo, dự báo, tối ưu lịch, gợi ý khuyến mãi, bắp nước và bản nháp quảng cáo. Ví dụ: "Khung giờ nào vắng khách tháng trước?", "Bắp nước bán được bao nhiêu?", "Viết bài đăng Facebook cho phim Mai".'
+    ADMIN: 'Xin chào! Mình là Zobot, hỗ trợ toàn chuỗi hoặc từng rạp: báo cáo, dự báo, tối ưu lịch, khuyến mãi và marketing. Ví dụ: "Tối ưu lịch chiếu toàn chuỗi", "Nên khuyến mãi khung giờ nào?", "Viết nội dung poster cho phim Mai".'
   about_bot:
     STAFF: 'Chào bạn, mình là Zobot, hỗ trợ nhân viên quầy. Bạn có thể hỏi: "Tối nay rạp mình chiếu phim gì?", "Suất này còn bao nhiêu ghế trống?", "Tra đơn BK00000001".'
     CLIENT: 'Chào bạn, mình là Zobot, hỗ trợ tra cứu Cinezo. Bạn có thể hỏi: "Phim nào đang chiếu?", "Rạp Nguyễn Huệ tối nay chiếu gì?", "Vé tôi đã đặt?".'
-    MANAGER: 'Chào bạn, mình là Zobot, hỗ trợ tra cứu chi nhánh bạn quản lý. Bạn có thể hỏi: "Doanh thu chi nhánh tôi tháng này?", "Hôm qua chi nhánh tôi bán bao nhiêu vé?", "Phim bán chạy tại chi nhánh tôi tuần này?".'
-    ADMIN: 'Chào bạn, mình là Zobot, hỗ trợ tra cứu toàn chuỗi. Bạn có thể hỏi: "Doanh thu toàn chuỗi tháng này?", "Chi nhánh nào có doanh thu cao nhất tháng này?", "So sánh doanh thu hai chi nhánh Nguyễn Huệ và Hai Bà Trưng tháng này?".'
+    MANAGER: 'Xin chào! Mình là Zobot, hỗ trợ chi nhánh bạn quản lý: báo cáo, dự báo, tối ưu lịch, gợi ý khuyến mãi, bắp nước và bản nháp quảng cáo. Ví dụ: "Khung giờ nào vắng khách tháng trước?", "Bắp nước bán được bao nhiêu?", "Viết bài đăng Facebook cho phim Mai".'
+    ADMIN: 'Xin chào! Mình là Zobot, hỗ trợ toàn chuỗi hoặc từng rạp: báo cáo, dự báo, tối ưu lịch, khuyến mãi và marketing. Ví dụ: "Tối ưu lịch chiếu toàn chuỗi", "Nên khuyến mãi khung giờ nào?", "Viết nội dung poster cho phim Mai".'
   thanks: 'Rất vui được hỗ trợ bạn!'
   bye: 'Tạm biệt, hẹn gặp lại bạn tại Cinezo!'
   account_change: 'Mình không thay đổi được thông tin tài khoản. Bạn vào trang Tài khoản để cập nhật nhé.'
@@ -123,6 +147,10 @@ dialogue:
     MANAGER: |-
       - Suất chiếu, ghế trống, giá vé và tra đơn theo mã trong rạp của bạn.
       - Doanh thu, vé bán, hiệu suất phim và tỷ lệ lấp đầy của chi nhánh bạn quản lý.
+      - Dự báo, tối ưu lịch, gợi ý ưu đãi và báo cáo bắp nước trong chi nhánh.
+      - Brief và bản nháp marketing; ví dụ "Bắp nước bán được bao nhiêu tháng trước?", "Làm poster phim Mai".
     ADMIN: |-
       - Mọi báo cáo của mọi chi nhánh.
+      - Dự báo doanh thu, tối ưu lịch chiếu, gợi ý ưu đãi và hiệu quả bắp nước.
+      - Brief và bản nháp quảng cáo, ví dụ "Viết caption cho phim Mai"; bản nháp cần duyệt.
       - Tra đơn theo mã tại mọi rạp.

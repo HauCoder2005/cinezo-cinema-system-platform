@@ -119,8 +119,8 @@ def test_http(name, args, path, params, body, raw):
         ("search_movies", {}, Context("ADMIN", True), "unauthorized"),
         ("get_my_bookings", {"status": "SUCCESS"}, USER, "invalid_arguments"),
         ("get_my_bookings", {}, Context("CLIENT", False), "unauthorized"),
-        ("get_trending_movies", {}, USER, "not_available"),
-        ("search_policy", {"topic": "age_rating"}, USER, "not_available"),
+        ("get_trending_movies", {"limit": 21}, USER, "invalid_arguments"),
+        ("search_policy", {"topic": "bad"}, USER, "invalid_arguments"),
     ],
 )
 def test_no_http(name, args, context, error):
@@ -176,7 +176,7 @@ def service(tmp_path, outputs):
             2,
             "Đêm Gương Không Bóng",
         ),
-        ([call("get_trending_movies")], "tool", 1, "đang được phát triển"),
+        ([call("get_trending_movies"), ""], "tool", 1, "chưa tìm thấy"),
         (["<tool_call>broken"], "invalid", 0, "bổ sung"),
         ([call("search_cinemas"), call("search_movies")], "tool", 2, "phút"),
     ],

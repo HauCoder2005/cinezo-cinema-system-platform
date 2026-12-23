@@ -1,19 +1,36 @@
 import secrets
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
+from datetime import datetime
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field, SecretStr
 
-from cinezo_ai.assistant import prompt
+from cinezo_ai.assistant import metrics, prompt
+from cinezo_ai.assistant.marketing import DraftRequest, generate
 from cinezo_ai.assistant.model import LocalQwenClient
 from cinezo_ai.assistant.orchestrator import Answer, Assistant
 from cinezo_ai.assistant.settings import CONFIG, Settings
 from cinezo_ai.assistant.tools import BackendToolExecutor, Context, Executor
+from cinezo_ai.llm import ChatMessage
 from cinezo_ai.mock_tools import MockToolExecutor, ToolDefinition
 from cinezo_ai.reply_renderer import ReplyTemplates
+
+
+def warm_up(client: LocalQwenClient, settings: Settings) -> None:
+    """Compile GPU kernels before /health passes: the first customer must not wait, and a broken GPU
+    runtime must stop startup instead of answering 500."""
+    system = prompt.system(
+        datetime.now(ZoneInfo(settings.timezone)), settings.timezone, True, settings.serving_contract
+    )
+    client.chat(
+        [system, ChatMessage(role="user", content="Phim nào đang chiếu?")],
+        prompt.tools("customer", settings.serving_contract),
+    )
 
 
 @contextmanager
@@ -36,8 +53,13 @@ def runtime(settings: Settings) -> Iterator[Assistant]:
         if settings.executor == "mock":
             executor = MockToolExecutor(catalogue)
         else:
-            executor = BackendToolExecutor(catalogue, http)
-        yield Assistant(settings, LocalQwenClient(settings), executor)
+            executor = BackendToolExecutor(catalogue, http, draft_timeout_s=settings.draft_timeout_s)
+        try:
+            client = LocalQwenClient(settings)
+            warm_up(client, settings)
+            yield Assistant(settings, client, executor)
+        finally:
+            metrics.model_loaded.set(0)
 
 
 class Turn(BaseModel):
@@ -97,6 +119,19 @@ def create_app(service: Assistant | None = None) -> FastAPI:
         ):
             raise HTTPException(401, "Không có quyền truy cập")
 
+    def authorize_metrics(
+        x_cinezo_internal_token: Annotated[str | None, Header()] = None,
+        authorization: Annotated[str | None, Header()] = None,
+    ) -> None:
+        token = x_cinezo_internal_token
+        if token is None and authorization and authorization.startswith("Bearer "):
+            token = authorization.removeprefix("Bearer ")
+        authorize(token)
+
+    @api.get("/metrics", dependencies=[Depends(authorize_metrics)])
+    def prometheus_metrics() -> Response:
+        return Response(generate_latest(metrics.REGISTRY), headers={"Content-Type": CONTENT_TYPE_LATEST})
+
     @api.get("/health", dependencies=[Depends(authorize)])
     def health() -> dict[str, bool | str | None]:
         return {"loaded": active is not None, "executor": active.settings.executor if active else None}
@@ -104,6 +139,17 @@ def create_app(service: Assistant | None = None) -> FastAPI:
     @api.post("/warmup", dependencies=[Depends(authorize)])
     def warmup() -> dict[str, bool]:
         return {"loaded": active is not None}
+
+    @api.post("/v1/marketing/draft", dependencies=[Depends(authorize)])
+    def marketing_draft(body: DraftRequest) -> dict[str, object]:
+        if not active:
+            raise HTTPException(503, "Chưa sẵn sàng")
+        try:
+            with metrics.generation_duration.time():
+                drafts = generate(body, active.model, mock=active.settings.executor == "mock")
+            return drafts
+        except ValueError as exc:
+            raise HTTPException(422, "Brief không hợp lệ") from exc
 
     @api.post("/v1/chat", dependencies=[Depends(authorize)])
     def chat(body: Request) -> Answer:
@@ -122,6 +168,7 @@ def create_app(service: Assistant | None = None) -> FastAPI:
         if not active:
             raise HTTPException(503, "Chưa sẵn sàng")
         original = question
+        period_override = None
         if body.agent in {"customer", "business"}:
             templates = ReplyTemplates.load(CONFIG / "reply_templates.yaml")
             clarifications = {
@@ -129,7 +176,25 @@ def create_app(service: Assistant | None = None) -> FastAPI:
                 for key, text in templates.slot_combinations.items()
                 if "confirmation" not in key.split("+")
             } | {templates.fallbacks["clarify_generic"]}
+            clarifications |= {
+                turn.content
+                for turn in body.messages
+                if turn.role == "assistant" and turn.content.startswith("Bạn muốn dùng phim nào?")
+            }
+            period_clarifications = {
+                templates.tool_results[k] for k in ("clarify_report_period", "clarify_weeks")
+            }
+            clarifications |= period_clarifications
+            last_user = max(i for i, turn in enumerate(body.messages) if turn.role == "user")
+            if (
+                last_user > 0
+                and body.messages[last_user - 1].role == "assistant"
+                and body.messages[last_user - 1].content in period_clarifications
+            ):
+                period_override = original
             original, question = customer_question(body.messages, clarifications)
+        if original != question:
+            metrics.guard("context_stitch")
         extra = {"original_question": original} if original != question else {}
         return active.chat(
             question,
@@ -140,6 +205,7 @@ def create_app(service: Assistant | None = None) -> FastAPI:
                 body.agent,
                 body.branch_id,
                 body.display_name,
+                period_override=period_override,
             ),
             **extra,
         )

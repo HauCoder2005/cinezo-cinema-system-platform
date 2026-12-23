@@ -69,7 +69,66 @@ class MockToolExecutor:
         if isinstance(checked, ToolResult):
             return checked
         if context.agent == "business":
-            return ToolResult(name=call.name, ok=False, error="not_available")
+            from cinezo_ai.assistant.business_mock import payload
+
+            data = payload(checked.name, checked.arguments)
+            if checked.name in {"get_marketing_brief", "draft_marketing_copy"}:
+                from cinezo_ai.assistant.marketing import NOTICE, DraftRequest, fallback
+                from cinezo_ai.assistant.read_api import Brief
+
+                row = next(
+                    (r for r in self.rows["movie"] if int(r["id"]) == checked.arguments["movie_id"]), None
+                )
+                if row is None:
+                    return ToolResult(name=checked.name, ok=False, error="not_found")
+                brief = dict(
+                    cinemaId=checked.arguments.get("branch_id"),
+                    startDate=checked.arguments.get("start_date", "2026-12-01"),
+                    endDate=checked.arguments.get("end_date", "2026-12-14"),
+                    movie=dict(
+                        movieId=int(row["id"]),
+                        title=row["title"],
+                        genres=row.get("genre"),
+                        duration=int(row["duration_minutes"]),
+                        rating=row.get("agerating"),
+                        synopsis=row.get("description"),
+                        releaseDate=row.get("release_date") or None,
+                        status=row["status"],
+                    ),
+                    tickets=0,
+                    netRevenue=0.0,
+                    bestWindows=[],
+                    activePromotions=[],
+                    upcomingShowtimes=0,
+                )
+                data = brief
+                if checked.name == "draft_marketing_copy":
+                    request = DraftRequest(
+                        brief=Brief.model_validate(brief),
+                        channel=checked.arguments["channel"],
+                        tone=checked.arguments.get("tone", "friendly"),
+                    )
+                    data = dict(brief=brief, drafts=fallback(request), notice=NOTICE, source="template")
+            return ToolResult(
+                name=checked.name,
+                ok=bool(data),
+                payload=data or None,
+                error=None if data else "not_available",
+            )
+        if checked.name == "get_trending_movies":
+            # Ranking is intentionally empty: static movie fixtures have no sales evidence.
+            return ToolResult(name=checked.name, ok=True, payload={"data": []})
+        if checked.name == "search_policy":
+            return ToolResult(
+                name=checked.name,
+                ok=True,
+                payload={
+                    "version": "mock",
+                    "topic": checked.arguments["topic"],
+                    "status": "DRAFT",
+                    "text": "DRAFT — cần liên hệ rạp để xác minh chính sách.",
+                },
+            )
         a, n = checked.arguments, checked.name
 
         def find(table: str, ident: Any) -> dict[str, str]:
@@ -174,3 +233,10 @@ class MockToolExecutor:
             )
         except (StopIteration, ValueError):
             return ToolResult(name=n, ok=False, error="not_found")
+
+    def movie_catalogue(self) -> tuple[tuple[int, str], ...]:
+        return tuple(
+            (int(row["id"]), row["title"])
+            for row in self.rows["movie"]
+            if row["status"] in {"NOW_SHOWING", "COMING_SOON"}
+        )

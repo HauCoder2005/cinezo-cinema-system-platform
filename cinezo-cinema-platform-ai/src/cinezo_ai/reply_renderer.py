@@ -90,6 +90,7 @@ def render_business_result(result: Any, templates: dict[str, str]) -> str:
         )
         if all(summary[key] == 0 for key in ("totalRevenue", "totalTicketsSold", "totalPaidBookings")):
             lines.append(templates["business_no_revenue"])
+        lines.append("Cơ sở: doanh thu vé theo giá ghế, chưa trừ ưu đãi đơn hàng.")
         rows = report.get("movies", report.get("cinemas", []))
         for row in rows:
             lines.append(
@@ -101,7 +102,11 @@ def render_business_result(result: Any, templates: dict[str, str]) -> str:
             )
     if result.name == "compare_revenue_periods":
         first, second = (Decimal(str(r["summary"]["totalRevenue"])) for r in reports)
-        percent = f"{(second - first) / first * 100:.2f}%" if first else templates["business_zero_baseline"]
+        percent = (
+            (f"{(second - first) / first * 100:.2f}".replace(".", ",") + "%")
+            if first
+            else templates["business_zero_baseline"]
+        )
         lines.append(templates["business_comparison"].format(difference=vnd(second - first), percent=percent))
     return "\n".join(lines)
 
@@ -113,14 +118,20 @@ def render_occupancy(data: dict[str, Any], templates: dict[str, str]) -> str:
             start=date.fromisoformat(data["startDate"]).strftime("%d/%m/%Y"),
             end=date.fromisoformat(data["endDate"]).strftime("%d/%m/%Y"),
         ),
-        templates["occupancy_summary"].format(**data, percent=f"{data['occupancyPercent']:.1f}"),
+        templates["occupancy_summary"].format(
+            **data, percent=f"{data['occupancyPercent']:.1f}".rstrip("0").rstrip(".").replace(".", ",")
+        ),
     ]
     if data["totalShowtimes"] == 0:
         lines.append(templates["occupancy_no_showtimes"])
     if data["soldSeats"] == 0:
         lines.append(templates["occupancy_no_sales"])
     for movie in data["topMovies"][:5]:
-        lines.append(templates["occupancy_movie"].format(**movie, percent=f"{movie['occupancyPercent']:.1f}"))
+        lines.append(
+            templates["occupancy_movie"].format(
+                **movie, percent=f"{movie['occupancyPercent']:.1f}".rstrip("0").rstrip(".").replace(".", ",")
+            )
+        )
     return "\n".join(lines)
 
 

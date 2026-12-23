@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -29,7 +29,14 @@ class Settings(BaseSettings):
     max_calls_per_step: int = Field(default=3, ge=1)
     max_calls_total: int = Field(default=6, ge=1)
     max_new_tokens: int = Field(default=256, ge=1)
+    draft_timeout_s: float = Field(default=120, gt=0, lt=170)
     http_timeout_s: float = Field(default=8, gt=0)
     trace_dir: Path = Path.home() / "Documents/cinezo-log/assistant-traces"
     timezone: str = "Asia/Ho_Chi_Minh"
     executor: Literal["backend", "mock"] = "backend"
+
+    @model_validator(mode="after")
+    def compatible_adapter(self) -> "Settings":
+        if "rc10" in self.serving_contract.name.lower() and "rc10" not in str(self.adapter_dir).lower():
+            raise ValueError("RC10 serving contract requires an explicit RC10 adapter path")
+        return self

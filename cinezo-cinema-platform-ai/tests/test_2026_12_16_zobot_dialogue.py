@@ -67,8 +67,8 @@ def test_role_dialogue_no_model_or_tool(tmp_path, role, question, intent):
     if intent in {"greeting", "about_bot"}:
         suggestions = {
             "CLIENT": "Phim nào đang chiếu",
-            "MANAGER": "Doanh thu chi nhánh tôi",
-            "ADMIN": "Doanh thu toàn chuỗi",
+            "MANAGER": "Khung giờ nào vắng khách",
+            "ADMIN": "Tối ưu lịch chiếu toàn chuỗi",
         }
         assert suggestions[role] in answer.reply and "Zobot" in answer.reply
         assert answer.reply.count('"') == 6
@@ -88,7 +88,7 @@ def test_greeting_with_lookup_still_calls_model_without_display_name(tmp_path, r
     service, context, _ = assistant(
         tmp_path, role, outputs=['{"behavior":"clarify","missing_slots":["date"]}']
     )
-    answer = service.chat("chào bạn, phim nào đang chiếu?", context)
+    answer = service.chat("chào bạn, rạp Nguyễn Huệ chiếu gì?", context)
     assert len(service.model.history) == 1 and answer.behavior == "clarify"
     assert "Hồ Văn Dinh" not in str(service.model.history)
 

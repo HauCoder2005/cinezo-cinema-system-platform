@@ -104,6 +104,32 @@ CUSTOMER_GUIDANCE = (
 )
 
 
+def movie_listing_status(question: str) -> str | None:
+    """Chain-wide "which movies are showing" needs no cinema; one named cinema still does."""
+    words = " ".join(normalized_words(question))
+    needs_context = (
+        "rap",
+        "chi nhanh",
+        "cinezo",
+        "quan",
+        "o",
+        "suat",
+        "ghe",
+        "ve",
+        "gia",
+        "toi nay",
+        "mai",
+        "luc",
+    )
+    if any(contains_phrase(p, words) for p in needs_context):
+        return None
+    if re.search(r"\bphim (?:nao|gi) (?:hien )?(?:dang|duoc) (?:duoc )?chieu\b|\bphim dang chieu\b", words):
+        return "NOW_SHOWING"
+    if re.search(r"\bphim (?:nao |gi )?sap (?:duoc )?(?:chieu|ra mat|ra rap)\b", words):
+        return "COMING_SOON"
+    return None
+
+
 def unsupported_customer_clarify(slots: frozenset[str], question: str) -> bool:
     words = set(normalized_words(question))
     return "confirmation" in slots or (

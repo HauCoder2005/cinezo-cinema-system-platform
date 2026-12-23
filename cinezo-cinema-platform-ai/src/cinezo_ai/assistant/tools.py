@@ -1,4 +1,3 @@
-import json
 import math
 import re
 from dataclasses import dataclass, field
@@ -10,7 +9,9 @@ from typing import Any, Protocol
 import httpx
 from jsonschema import Draft202012Validator, FormatChecker  # type: ignore[import-untyped]
 
-from cinezo_ai.assistant.read_api import booking_data, occupancy_data
+from cinezo_ai.assistant import metrics
+from cinezo_ai.assistant.business_catalogue import NAMES, definitions
+from cinezo_ai.assistant.read_api import Policy, Trending, booking_data, occupancy_data, report_data
 from cinezo_ai.eval_first_turn import _parameter_value
 from cinezo_ai.llm import ToolCallRequest
 from cinezo_ai.mock_tools import ToolDefinition, ToolResult
@@ -25,6 +26,7 @@ class Context:
     branch_id: int | None = None
     display_name: str | None = None
     routed_customer: bool = False
+    period_override: str | None = None
 
 
 class Executor(Protocol):
@@ -45,7 +47,9 @@ def coerce_call(call: ToolCallRequest, parameters: dict[str, Any]) -> ToolCallRe
 def validated(
     call: ToolCallRequest, context: Context, catalogue: tuple[ToolDefinition, ...]
 ) -> ToolCallRequest | ToolResult:
-    tool = next((t for t in catalogue if t.name == call.name and t.agent == context.agent), None)
+    tool = next(
+        (t for t in (*catalogue, *definitions()) if t.name == call.name and t.agent == context.agent), None
+    )
     error = None
     if tool is None:
         error = "unknown_tool"
@@ -74,8 +78,6 @@ def validated(
             args["branch_id"] = context.branch_id
         if not Draft202012Validator(tool.parameters, format_checker=FormatChecker()).is_valid(args):
             error = "invalid_arguments"
-        elif call.name in ("search_policy", "get_trending_movies"):
-            error = "not_available"
         else:
             return ToolCallRequest(name=call.name, arguments=args)
     return ToolResult(name=call.name, ok=False, error=error)
@@ -168,12 +170,16 @@ BUSINESS_REPORTS = {
     "get_occupancy_report",
 }
 
-BUSINESS_TOOLS = BUSINESS_REPORTS | {
-    "get_occupancy_report",
-    "get_promotion_performance",
-    "forecast_revenue",
-    "predict_occupancy",
-}
+BUSINESS_TOOLS = (
+    BUSINESS_REPORTS
+    | {
+        "get_occupancy_report",
+        "get_promotion_performance",
+        "forecast_revenue",
+        "predict_occupancy",
+    }
+    | NAMES
+)
 
 
 def business_metrics(row: dict[str, Any], labels: tuple[str, ...] = ()) -> dict[str, Any]:
@@ -220,9 +226,12 @@ def business_report(raw: Any, start: str, end: str, branch: int | None, movie: i
 
 
 class BackendToolExecutor:
-    def __init__(self, catalogue: tuple[ToolDefinition, ...], client: httpx.Client):
+    def __init__(
+        self, catalogue: tuple[ToolDefinition, ...], client: httpx.Client, *, draft_timeout_s: float = 120
+    ):
         self.catalogue = catalogue
         self.client = client
+        self.draft_timeout_s = draft_timeout_s
         self._branches: tuple[tuple[int, str, tuple[str, ...]], ...] = ()
         self._branches_expires = 0.0
         self._branches_lock = Lock()
@@ -239,6 +248,8 @@ class BackendToolExecutor:
             if context.routed_customer and context.access_token
             else {}
         )
+        if name in ("get_trending_movies", "search_policy"):
+            headers = {}
         if name in ("calculate_booking_price", "get_my_bookings"):
             if not context.user_id_present or not context.access_token:
                 return ToolResult(name=name, ok=False, error="unauthorized")
@@ -250,7 +261,11 @@ class BackendToolExecutor:
             "get_my_bookings": "/api/users/me/bookings",
             "calculate_booking_price": "/api/bookings/calculate",
         }
-        if name == "get_movie_details":
+        if name == "search_policy":
+            path = "/api/public/policies"
+        elif name == "get_trending_movies":
+            path = "/api/public/movies/trending"
+        elif name == "get_movie_details":
             path = f"/api/public/movie-detail/{args.pop('movie_id')}"
         elif name == "get_available_seats":
             path = f"/api/showtimes/{args.pop('showtime_id')}/seats"
@@ -274,16 +289,32 @@ class BackendToolExecutor:
             else:
                 request = self.client.build_request("GET", path, params=params, headers=headers)
             request.headers.pop("cookie", None)
+            if name in ("get_trending_movies", "search_policy"):
+                request.headers.pop("authorization", None)
             response = self.client.send(request, follow_redirects=False)
             response.raise_for_status()
+            if name == "get_trending_movies":
+                rows = [Trending.model_validate(row).model_dump() for row in response.json()["data"]]
+                return ToolResult(name=name, ok=True, payload={"data": rows})
+            if name == "search_policy":
+                policy = Policy.model_validate(response.json()["data"])
+                if policy.topic != args["topic"]:
+                    raise ValueError("policy mismatch")
+                return ToolResult(name=name, ok=True, payload=policy.model_dump())
             return result(name, response.json())
         except httpx.TimeoutException:
             error = "timeout"
         except httpx.HTTPStatusError as exc:
-            error = {401: "unauthorized", 403: "unauthorized", 404: "not_found"}.get(
-                exc.response.status_code, "backend_error"
-            )
-        except (httpx.HTTPError, json.JSONDecodeError, UnicodeError):
+            metrics.http_failure.set("client_error" if exc.response.status_code < 500 else "server_error")
+            error = {
+                400: "invalid_arguments",
+                401: "unauthorized",
+                403: "unauthorized",
+                404: "not_found",
+            }.get(exc.response.status_code, "backend_error")
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+            if isinstance(exc, httpx.HTTPError):
+                metrics.http_failure.set("exception")
             error = "backend_error"
         return ToolResult(name=name, ok=False, error=error)
 
@@ -335,6 +366,23 @@ class BackendToolExecutor:
         response.raise_for_status()
         return response.json()
 
+    def movie_catalogue(self) -> tuple[tuple[int, str], ...]:
+        try:
+            movies = []
+            for page in range(1, 11):
+                raw = self._business_get("/api/public/movies", {"page": page, "perPage": 50}, None)
+                rows = records(raw["data"])
+                for row in rows:
+                    if type(row["id"]) is not int or row["id"] < 1 or not isinstance(row["title"], str):
+                        raise ValueError("invalid movie")
+                    if row.get("status") in {"NOW_SHOWING", "COMING_SOON"}:
+                        movies.append((row["id"], row["title"]))
+                if len(rows) < 50:
+                    return tuple(movies)
+            return ()
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            return ()
+
     def lookup_booking(self, code: str, context: Context) -> ToolResult:
         name = "lookup_booking"
         if context.agent != "business" or context.role not in {"ADMIN", "MANAGER", "STAFF"}:
@@ -349,15 +397,20 @@ class BackendToolExecutor:
         except httpx.TimeoutException:
             error = "timeout"
         except httpx.HTTPStatusError as exc:
+            metrics.http_failure.set("client_error" if exc.response.status_code < 500 else "server_error")
             error = {404: "booking_not_found", 403: "booking_forbidden", 401: "booking_forbidden"}.get(
                 exc.response.status_code, "backend_error"
             )
-        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+            if isinstance(exc, httpx.HTTPError):
+                metrics.http_failure.set("exception")
             error = "backend_error"
         return ToolResult(name=name, ok=False, error=error)
 
     def business(self, call: ToolCallRequest, context: Context) -> ToolResult:
         name, args = call.name, call.arguments
+        if name in EXTENDED_PATHS:
+            return self.extended(call, context)
         if name not in BUSINESS_REPORTS or (
             name == "get_movie_performance" and args.get("sort_by") == "occupancy"
         ):
@@ -420,6 +473,7 @@ class BackendToolExecutor:
         except httpx.TimeoutException:
             error = "timeout"
         except httpx.HTTPStatusError as exc:
+            metrics.http_failure.set("client_error" if exc.response.status_code < 500 else "server_error")
             error = (
                 "occupancy_range"
                 if name == "get_occupancy_report" and exc.response.status_code == 400
@@ -427,6 +481,88 @@ class BackendToolExecutor:
                 if exc.response.status_code == 403
                 else "backend_error"
             )
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError) as exc:
+            if isinstance(exc, httpx.HTTPError):
+                metrics.http_failure.set("exception")
+            error = "backend_error"
+        return ToolResult(name=name, ok=False, error=error)
+
+    def extended(self, call: ToolCallRequest, context: Context) -> ToolResult:
+        checked = validated(call, context, self.catalogue)
+        if isinstance(checked, ToolResult):
+            return checked
+        name, args = checked.name, checked.arguments
+        if (
+            context.role not in {"ADMIN", "MANAGER"}
+            or not context.access_token
+            or not context.user_id_present
+        ):
+            return ToolResult(name=name, ok=False, error="unauthorized")
+        try:
+            if "start_date" in args and "end_date" in args:
+                span = (date.fromisoformat(args["end_date"]) - date.fromisoformat(args["start_date"])).days
+                if span < 0 or span >= 92:
+                    return ToolResult(name=name, ok=False, error="invalid_arguments")
+            keys = {
+                "branch_id": "cinemaId",
+                "movie_id": "movieId",
+                "start_date": "startDate",
+                "end_date": "endDate",
+                "promotion_code": "code",
+                "horizon_days": "horizonDays",
+            }
+            params = {keys.get(k, k): v for k, v in args.items()}
+            if name == "draft_marketing_copy":
+                request = self.client.build_request(
+                    "POST",
+                    EXTENDED_PATHS[name],
+                    timeout=self.draft_timeout_s,
+                    json=params,
+                    headers={"Authorization": "Bearer " + context.access_token},
+                )
+                request.headers.pop("cookie", None)
+                response = self.client.send(request, follow_redirects=False)
+                response.raise_for_status()
+                from cinezo_ai.assistant.marketing import MODELS, NOTICE
+                from cinezo_ai.assistant.read_api import Brief
+
+                raw = response.json()["data"]
+                brief = Brief.model_validate(raw["brief"])
+                if brief.cinemaId != args.get("branch_id") or brief.movie.movieId != args["movie_id"]:
+                    raise ValueError("draft scope mismatch")
+                draft = MODELS[args["channel"]].model_validate(raw["drafts"]).model_dump()
+                source = raw["source"]
+                if source not in {"model", "template"}:
+                    raise ValueError("invalid draft source")
+                payload = {"drafts": draft, "brief": brief.model_dump(), "notice": NOTICE, "source": source}
+            else:
+                raw = self._business_get(EXTENDED_PATHS[name], params, context.access_token)
+                payload = report_data(name, raw, args)
+            return ToolResult(name=name, ok=True, payload=payload)
+        except httpx.TimeoutException:
+            error = "timeout"
+        except httpx.HTTPStatusError as exc:
+            metrics.http_failure.set("client_error" if exc.response.status_code < 500 else "server_error")
+            error = {
+                400: "invalid_arguments",
+                403: "unauthorized_branch",
+                401: "unauthorized",
+                404: "not_found",
+                429: "rate_limit",
+            }.get(exc.response.status_code, "backend_error")
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError):
             error = "backend_error"
         return ToolResult(name=name, ok=False, error=error)
+
+
+EXTENDED_PATHS = {
+    "get_promotion_performance": "/api/admin/dashboard/reports/promotions",
+    "forecast_revenue": "/api/admin/dashboard/reports/revenue-forecast",
+    "predict_occupancy": "/api/admin/dashboard/reports/occupancy-forecast",
+    "get_low_occupancy_showtimes": "/api/admin/dashboard/insights/low-occupancy",
+    "recommend_showtime_changes": "/api/admin/dashboard/insights/showtime-recommendations",
+    "suggest_promotions": "/api/admin/dashboard/insights/promotion-suggestions",
+    "get_concession_performance": "/api/admin/dashboard/reports/concessions",
+    "get_marketing_brief": "/api/admin/marketing/brief",
+    "draft_marketing_copy": "/api/admin/marketing/drafts",
+}
