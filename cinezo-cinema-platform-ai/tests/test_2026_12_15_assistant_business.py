@@ -14,7 +14,8 @@ from cinezo_ai.assistant.app import Request, create_app
 from cinezo_ai.assistant.model import wire
 from cinezo_ai.assistant.orchestrator import Answer, Assistant
 from cinezo_ai.assistant.settings import RC9, Settings
-from cinezo_ai.assistant.tools import BackendToolExecutor, Context, business_report
+from cinezo_ai.assistant.tools import BackendToolExecutor, Context
+from cinezo_ai.assistant.tools.reports.schemas import business_report
 from cinezo_ai.llm import ToolCallRequest
 
 DATES = dict(start_date="2026-12-01", end_date="2026-12-15")
@@ -453,7 +454,7 @@ def test_catalogue_failure_preserves_scope(tmp_path, role, failure):
 def test_live_directory_cache_ttl_and_prompt(monkeypatch):
     clock = [100.0]
     requests = []
-    monkeypatch.setattr("cinezo_ai.assistant.tools.monotonic", lambda: clock[0])
+    monkeypatch.setattr("cinezo_ai.assistant.tools.cinemas.directory.monotonic", lambda: clock[0])
 
     def handle(request):
         requests.append(request)
@@ -483,7 +484,7 @@ def test_live_directory_cache_ttl_and_prompt(monkeypatch):
 def test_directory_pagination_and_failed_refresh(monkeypatch):
     clock = [0.0]
     requests = []
-    monkeypatch.setattr("cinezo_ai.assistant.tools.monotonic", lambda: clock[0])
+    monkeypatch.setattr("cinezo_ai.assistant.tools.cinemas.directory.monotonic", lambda: clock[0])
 
     def handle(request):
         requests.append(request)

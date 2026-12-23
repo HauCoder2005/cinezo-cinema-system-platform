@@ -15,9 +15,9 @@ from cinezo_ai.assistant.business_mock import payload
 from cinezo_ai.assistant.business_routes import execute
 from cinezo_ai.assistant.marketing import DraftRequest, checked, fallback, generate
 from cinezo_ai.assistant.orchestrator import Assistant
-from cinezo_ai.assistant.read_api import Brief
 from cinezo_ai.assistant.settings import CONFIG, Settings
 from cinezo_ai.assistant.tools import EXTENDED_PATHS, BackendToolExecutor, Context
+from cinezo_ai.assistant.tools.marketing.schemas import Brief
 from cinezo_ai.llm import ToolCallRequest
 from cinezo_ai.reply_renderer import ReplyTemplates
 

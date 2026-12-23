@@ -14,9 +14,9 @@ from cinezo_ai.assistant.business_mock import payload
 from cinezo_ai.assistant.business_render import percent, render
 from cinezo_ai.assistant.business_routes import execute
 from cinezo_ai.assistant.marketing import DraftRequest, checked, generate, prompt
-from cinezo_ai.assistant.read_api import Brief
 from cinezo_ai.assistant.settings import Settings
 from cinezo_ai.assistant.tools import BackendToolExecutor
+from cinezo_ai.assistant.tools.marketing.schemas import Brief
 from cinezo_ai.llm import ToolCallRequest
 from cinezo_ai.mock_tools import ToolResult
 
@@ -331,7 +331,7 @@ def test_scope_and_unknown_period_do_not_silently_use_default():
 
 
 def test_public_policy_whitelist_never_passes_draft_text_to_model():
-    from cinezo_ai.assistant.read_api import Policy
+    from cinezo_ai.assistant.tools.policies.schemas import Policy
 
     data = Policy.model_validate(dict(version="v1", topic="other", status="DRAFT", text="Unpublished draft"))
     assert data.text is None

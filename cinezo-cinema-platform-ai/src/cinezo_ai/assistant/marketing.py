@@ -7,13 +7,12 @@ import unicodedata
 from time import perf_counter
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from cinezo_ai.assistant import metrics
-from cinezo_ai.assistant.read_api import Brief
+from cinezo_ai.assistant.tools.marketing.schemas import MODELS, Brief, Facebook, Poster, Sms
 
 logger = logging.getLogger(__name__)
-NOTICE = "Bản nháp — cần duyệt trước khi đăng"
 
 
 class DraftRequest(BaseModel):
@@ -23,29 +22,6 @@ class DraftRequest(BaseModel):
     tone: Literal["friendly", "exciting", "premium"] = "friendly"
 
 
-class Poster(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    headline: str = Field(min_length=1, max_length=60)
-    subline: str = Field(min_length=1, max_length=90)
-    cta: str = Field(min_length=1, max_length=30)
-    layout_hint: str = Field(min_length=1, max_length=120)
-
-
-class Facebook(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    headline: str = Field(min_length=1, max_length=100)
-    tagline: str = Field(min_length=1, max_length=150)
-    body: str = Field(min_length=1, max_length=1000)
-    call_to_action: str = Field(min_length=1, max_length=60)
-    hashtags: list[str] = Field(max_length=5)
-
-
-class Sms(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    text: str = Field(min_length=1, max_length=160)
-
-
-MODELS: dict[str, type[BaseModel]] = {"poster": Poster, "facebook": Facebook, "sms": Sms}
 SAFE = (
     "Cùng Cinezo khám phá",
     "Khám phá tại Cinezo",

@@ -73,8 +73,8 @@ class MockToolExecutor:
 
             data = payload(checked.name, checked.arguments)
             if checked.name in {"get_marketing_brief", "draft_marketing_copy"}:
-                from cinezo_ai.assistant.marketing import NOTICE, DraftRequest, fallback
-                from cinezo_ai.assistant.read_api import Brief
+                from cinezo_ai.assistant.marketing import DraftRequest, fallback
+                from cinezo_ai.assistant.tools.marketing.schemas import NOTICE, Brief
 
                 row = next(
                     (r for r in self.rows["movie"] if int(r["id"]) == checked.arguments["movie_id"]), None
