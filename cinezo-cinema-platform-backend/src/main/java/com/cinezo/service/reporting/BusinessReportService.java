@@ -77,17 +77,15 @@ public class BusinessReportService {
         var daily = repository.dailyNet(start, end, id);
         Map<LocalDate, BigDecimal> values = new HashMap<>();
         daily.forEach(o -> values.put(o.date(), o.value()));
-        // Only count completed weeks since the first observed paid booking. Earlier unknown history
-        // is not zero.
+        // Days before the first paid booking are unknown, not zero, even inside its own week.
         LocalDate first =
                 daily.stream()
                         .map(Observation::date)
                         .min(LocalDate::compareTo)
                         .orElse(end.plusDays(1));
-        LocalDate firstWeek = first.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         List<Observation> history = new ArrayList<>();
         for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1))
-            if (!d.isBefore(firstWeek))
+            if (!d.isBefore(first))
                 history.add(new Observation(d, values.getOrDefault(d, BigDecimal.ZERO)));
         List<ForecastDay> days = new ArrayList<>();
         for (int n = 1; n <= horizon; n++) {

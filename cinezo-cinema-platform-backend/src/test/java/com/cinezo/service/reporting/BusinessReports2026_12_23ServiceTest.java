@@ -55,4 +55,16 @@ class BusinessReports2026_12_23ServiceTest {
         assertEquals(2,forecast.weeksUsed());assertFalse(forecast.insufficientHistory());
         verify(repository).dailyNet(end.minusWeeks(8).plusDays(1),end,1);
     }
+    @Test void daysBeforeFirstSaleAreUnknownNotZero() {
+        var end=LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusDays(1);
+        var friday=end.minusWeeks(1).minusDays(2);
+        when(repository.dailyNet(any(),any(),eq(1))).thenReturn(List.of(
+                new Observation(friday,new BigDecimal("900")),
+                new Observation(end.minusDays(6),new BigDecimal("500"))));
+        var days=service.revenueForecast(manager(),7,null).days();
+        var monday=days.stream().filter(d->d.date().getDayOfWeek()==DayOfWeek.MONDAY).findFirst().orElseThrow();
+        assertEquals(1,monday.weeksUsed());assertEquals(new BigDecimal("500.00"),monday.estimate());
+        var fridayForecast=days.stream().filter(d->d.date().getDayOfWeek()==DayOfWeek.FRIDAY).findFirst().orElseThrow();
+        assertEquals(2,fridayForecast.weeksUsed());assertEquals(new BigDecimal("450.00"),fridayForecast.estimate());
+    }
 }
