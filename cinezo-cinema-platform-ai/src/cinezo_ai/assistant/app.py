@@ -171,6 +171,7 @@ def create_app(service: Assistant | None = None) -> FastAPI:
             raise HTTPException(503, "Chưa sẵn sàng")
         original = question
         period_override = None
+        area_answer = None
         if agent in {Agent.CUSTOMER, Agent.BUSINESS}:
             templates = ReplyTemplates.load(CONFIG / "reply_templates.yaml")
             clarifications = {
@@ -194,6 +195,8 @@ def create_app(service: Assistant | None = None) -> FastAPI:
                 and body.messages[last_user - 1].content in period_clarifications
             ):
                 period_override = original
+            if last_user > 0 and body.messages[last_user - 1].content == templates.slot_combinations["area"]:
+                area_answer = original
             original, question = customer_question(body.messages, clarifications)
         if original != question:
             metrics.guard("context_stitch")
@@ -208,6 +211,7 @@ def create_app(service: Assistant | None = None) -> FastAPI:
                 body.branch_id,
                 body.display_name,
                 period_override=period_override,
+                area_answer=area_answer,
             ),
             **extra,
         )

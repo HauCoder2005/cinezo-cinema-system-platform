@@ -190,6 +190,8 @@ class MockToolExecutor:
             if n == ToolName.GET_MOVIE_DETAILS:
                 return result(n, {"data": movie(find("movie", a["movie_id"]))})
             if n == ToolName.SEARCH_CINEMAS:
+                from cinezo_ai.assistant.tools.cinemas import places
+
                 query = a.get("search", "").casefold()
                 aliases = {
                     r["cinema_id"] for r in self.rows["cinema_alias"] if query in r["alias"].casefold()
@@ -201,7 +203,11 @@ class MockToolExecutor:
                             dict(id=int(r["id"]), name=r["name"], address=r["address"])
                             for r in self.rows["cinema"]
                             if r["is_active"] == "1"
-                            and (r["id"] in aliases or query in (r["name"] + " " + r["address"]).casefold())
+                            and (
+                                r["id"] in aliases
+                                or query in (r["name"] + " " + r["address"]).casefold()
+                                or places.matches(r, query)
+                            )
                         ]
                     ),
                 )

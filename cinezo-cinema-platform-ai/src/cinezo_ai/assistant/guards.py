@@ -7,6 +7,7 @@ from functools import cache
 
 from cinezo_ai.assistant.enums import MovieStatus
 from cinezo_ai.assistant.settings import DATA
+from cinezo_ai.assistant.tools.cinemas import places
 
 
 def normalized_words(text: str) -> list[str]:
@@ -50,6 +51,9 @@ def cinema_aliases() -> tuple[tuple[str, str], ...]:
 def cinema_grounded(search: str, question: str) -> bool:
     requested, source = cinema_name(search), cinema_name(question)
     if contains_phrase(requested, source):
+        return True
+    place = places.keyword(search)
+    if place and places.has(place, places.canonical(question)):
         return True
     identities = {ident for ident, alias in cinema_aliases() if alias == requested and alias}
     return any(ident in identities and contains_phrase(alias, source) for ident, alias in cinema_aliases())

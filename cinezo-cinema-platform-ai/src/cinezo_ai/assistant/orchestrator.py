@@ -36,6 +36,7 @@ from cinezo_ai.assistant.tools import (
     Executor,
     coerce_call,
 )
+from cinezo_ai.assistant.tools.cinemas import places
 from cinezo_ai.eval_first_turn import parse_prediction
 from cinezo_ai.llm import ChatMessage, LLMClient, ToolCallRequest
 from cinezo_ai.mock_tools import ToolResult
@@ -287,6 +288,16 @@ class Assistant:
             reply += (" Các rạp hiện có: " if cinema else " Phim đang chiếu: ") + ", ".join(names) + "."
         return reply
 
+    def cinemas_in(
+        self, area: str | None, context: Context
+    ) -> tuple[str, str, list[ToolCallRequest], list[ToolResult]]:
+        metrics.guard("cinema_area")
+        call = ToolCallRequest(name=ToolName.SEARCH_CINEMAS, arguments={"search": area} if area else {})
+        found = metrics.tool(call.name, partial(self.executor.execute, call, context))
+        missing = bool(area) and found.ok and not (found.payload or {}).get("data")
+        reply = self.empty_search_reply(call, context) if missing else ""
+        return reply, Behavior.TOOL, [call], [found]
+
     def chat(self, question: str, context: Context, *, original_question: str | None = None) -> Answer:
         agent = context.agent if context.agent in {Agent.CUSTOMER, Agent.BUSINESS} else Agent.CUSTOMER
         role = (
@@ -367,6 +378,15 @@ class Assistant:
             listed = ToolCallRequest(name=ToolName.SEARCH_MOVIES, arguments={"status": listing})
             found = metrics.tool(listed.name, partial(self.executor.execute, listed, context))
             extension_reply = ("", Behavior.TOOL, [listed], [found])
+        elif (
+            context.agent == Agent.CUSTOMER
+            and not intent
+            and context.area_answer
+            and places.is_answer(context.area_answer)
+        ):
+            # The model learned single questions only: "rạp gần tôi" + "Đà Nẵng" still reads as no area.
+            route = "cinema_area"
+            extension_reply = self.cinemas_in(context.area_answer.strip(), context)
         if intent:
             metrics.guard("dialogue")
         if route == "staff_reports_denied":
@@ -376,6 +396,7 @@ class Assistant:
             "staff_reports_denied",
             "business_extension",
             "movie_listing",
+            "cinema_area",
         }
         business = context.agent == Agent.BUSINESS
         reply_templates = (
@@ -700,6 +721,10 @@ class Assistant:
                 or len(calls) >= self.settings.max_calls_total
             ):
                 break
+        if context.area_answer and reply == self.templates.slot_combinations["area"]:
+            # Never repeat the question the customer has just answered: show every cinema instead.
+            route = "cinema_area"
+            reply, behavior, calls, results = self.cinemas_in(None, context)
         if not reply:
             reply = describe_results(
                 results, self.templates.tool_results, question, now, calls, suppress_unavailable=not business

@@ -56,6 +56,7 @@ GUARD_NAMES = frozenset(
     {
         "self_info_fallback",
         "movie_listing",
+        "cinema_area",
         "period_corrected",
         "ignored_late_behavior",
         "admin_default_chain",

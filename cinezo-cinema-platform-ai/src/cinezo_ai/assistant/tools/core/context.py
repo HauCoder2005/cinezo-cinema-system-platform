@@ -18,6 +18,7 @@ class Context:
     display_name: str | None = None
     routed_customer: bool = False
     period_override: str | None = None
+    area_answer: str | None = None
 
     @property
     def signed_in(self) -> bool:

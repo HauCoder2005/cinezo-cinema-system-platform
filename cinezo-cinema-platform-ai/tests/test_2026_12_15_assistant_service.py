@@ -68,7 +68,7 @@ def test_exact_rc9_prompt():
             "/api/public/cinemas",
             {"page": "1", "perPage": "4", "search": "Q7"},
             None,
-            {"data": []},
+            {"data": [dict(id=2, name="Cinezo Quận 7", address="112 đường Màn Bạc, Quận 7")]},
         ),
         (
             "search_showtimes",
