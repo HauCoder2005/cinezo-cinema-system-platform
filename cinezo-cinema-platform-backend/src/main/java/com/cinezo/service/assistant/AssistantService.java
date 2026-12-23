@@ -19,6 +19,7 @@ import com.cinezo.config.properties.AssistantProperties;
 import com.cinezo.dtos.assistant.AssistantChatRequest.Message;
 import com.cinezo.dtos.assistant.AssistantChatResponse;
 import com.cinezo.security.AuthUserPrincipal;
+import com.cinezo.security.AccountRoles;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -36,12 +37,8 @@ public class AssistantService {
     }
 
     public AssistantChatResponse chat(AuthUserPrincipal principal, List<Message> messages, String accessToken) {
-        String agent = switch (principal.role()) {
-            case "CLIENT" -> "customer";
-            case "ADMIN", "MANAGER", "STAFF" -> "business";
-            case null -> null;
-            default -> null;
-        };
+        String agent = AccountRoles.isCustomer(principal.role()) ? "customer"
+                : AccountRoles.isEmployee(principal.role()) ? "business" : null;
         if (agent == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản này chưa được dùng trợ lý.");
         }

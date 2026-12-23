@@ -1,197 +1,100 @@
-# Hướng Dẫn Tích Hợp Frontend Next.js với Mechanism Refresh Token & HttpOnly Cookie Authentication
+# Tích hợp đăng nhập: employee session và customer JWT
 
-Tài liệu này hướng dẫn cách frontend Next.js tích hợp với hệ thống xác thực mới của Cinema Booking Backend sử dụng **HttpOnly Cookie** và **Refresh Token Rotation**.
+Database có bốn role `ADMIN`, `MANAGER`, `STAFF`, `CLIENT`. `AccountRoles` là nơi duy nhất định nghĩa
+hai nhóm chọn credential: employee gồm ADMIN/MANAGER/STAFF; customer chỉ gồm CLIENT. Employee không
+phải role mới. Quyền từng API và phạm vi rạp giữ nguyên trong SecurityConfig và business services.
 
----
+| Role | Cookie sau login/OAuth | Nơi lưu credential phía server | Thời hạn mặc định |
+|---|---|---|---|
+| ADMIN | employee_session | SHA-256 trong employee_sessions | Idle 30 phút, tối đa 8 giờ |
+| MANAGER | employee_session | SHA-256 trong employee_sessions | Idle 30 phút, tối đa 8 giờ |
+| STAFF | employee_session | SHA-256 trong employee_sessions | Idle 30 phút, tối đa 8 giờ |
+| CLIENT | access_token + refresh_token | Không lưu token | Access 15 phút; refresh 7 ngày |
 
-## 1. Tổng quan Kiến Trúc Xác Thực
+Cookie credential đều HttpOnly. `employee_session` có Path=/; `access_token` và `refresh_token`
+giữ Path theo cấu hình hiện có (mặc định `/` và `/api/auth`). Secure/SameSite/Domain áp dụng chung
+qua `app.auth.cookie`. Max-Age employee bằng thời hạn tối đa, nhưng server vẫn kiểm tra idle.
 
-| Đặc tính | Access Token | Refresh Token | CSRF Token |
-| :--- | :--- | :--- | :--- |
-| **Loại Token** | JWT | Chuỗi ngẫu nhiên (Opaque Token, Base64 URL-safe) | Chuỗi ngẫu nhiên |
-| **Lưu trữ phía Client** | `HttpOnly Cookie` (`access_token`) | `HttpOnly Cookie` (`refresh_token`) | Cookie (`XSRF-TOKEN`, `HttpOnly=false`) |
-| **Lưu trữ phía Backend** | Không lưu (stateless) | `SHA-256 Hash` trong DB (`refresh_tokens`) | Không lưu |
-| **Thời hạn** | 15 phút | 7 ngày | Theo phiên làm việc |
-| **Phạm vi (Path)** | `/` | `/api/auth` | `/` |
-| **JavaScript đọc được** | **Không** | **Không** | **Có** |
+## Luồng đăng nhập và đăng xuất
 
----
+`AuthController.login` xác thực mật khẩu rồi gọi `AuthService.signIn`; OAuth callback xác minh
+provider/state, tìm tài khoản đã liên kết hoặc tạo CLIENT rồi cũng gọi `signIn`.
+Service duy nhất này trả danh sách cookie:
 
-## 2. Vì Sao Dự Án Sử Dụng HttpOnly Cookie Thay Vì localStorage
+- Employee: tạo session ngẫu nhiên 32 byte base64url, lưu digest cùng auth_version; đặt
+  employee_session và xóa access_token/refresh_token.
+- Customer: cấp JWT access/refresh, đặt hai cookie này và xóa employee_session.
+- Nếu request có employee_session cũ, session đó được xóa cùng transaction khi đăng nhập thành công,
+  kể cả khi tài khoản mới là CLIENT. Các thiết bị khác giữ phiên riêng.
+- Role null/lạ và tài khoản khóa bị từ chối. JSON login giữ role/email/fullName, không chứa token.
 
-### So Sánh Giải Pháp Lưu Trữ
+`POST /api/auth/logout` xóa session được trình bày, xóa cả ba cookie, trả 200 khi gọi lại.
+JWT CLIENT không có danh sách thu hồi riêng: logout xóa cookie trình duyệt; bản token đã được sao chép
+vẫn chịu TTL/auth_version. Đổi mật khẩu hoặc khóa tài khoản thu hồi tất cả credential cũ.
 
-| Tiêu chí | `localStorage` | `HttpOnly Cookie` |
-| :--- | :--- | :--- |
-| **JavaScript truy cập được** | Có | **Không** |
-| **Nguy cơ mất token qua XSS** | **Rất Cao** (kẻ tấn công đọc trực tiếp) | **Giảm đáng kể** (JavaScript không đọc được token) |
-| **Tự động gửi theo Request** | Không (phải chèn Authorization header) | **Có** (Trình duyệt tự động đính kèm) |
-| **Cần bảo vệ CSRF** | Thấp hơn | **Bắt buộc** (`CookieCsrfTokenRepository`) |
-| **Frontend quản lý token** | Phải tự lưu, lấy và chèn token | **Không cần lưu hay quản lý chuỗi token** |
-| **Xoay vòng Refresh Token** | Phụ thuộc client gửi token cũ | **Tự động & Bảo mật hơn với Cookie Path Scope** |
+## Request, CSRF và refresh
 
-### Giải Thích Chi Tiết An Ninh
-
-1. **Kháng Lỗ Hổng XSS:** Phân đoạn token nguy hiểm nhất (Refresh Token có thời hạn 7 ngày) được cô lập trong `HttpOnly Cookie`. Ngay cả khi trang web bị chèn mã độc JavaScript (XSS), kẻ tấn công **không thể đọc được chuỗi token** để đánh cắp session.
-2. **Cơ chế Token Rotation & Revocation:** Mỗi lần gọi `POST /api/auth/refresh`, refresh token cũ bị vô hiệu hóa (revoked) và một refresh token mới được sinh ra. Nếu refresh token cũ bị kẻ gian dùng lại, hệ thống sẽ phát hiện nỗ lực tái sử dụng (Reuse Detection) và ngay lập tức thu hồi **toàn bộ** refresh token của người dùng đó.
-3. **Phòng Tránh CSRF:** Do trình duyệt tự động gửi Cookie, backend kích hoạt CSRF protection với Cookie `XSRF-TOKEN` (HttpOnly=false). Client đọc header `X-XSRF-TOKEN` từ cookie và gửi kèm trong các request thay đổi dữ liệu (POST/PUT/DELETE).
-
----
-
-## 3. Hướng Dẫn Tích Hợp Frontend (Axios / Fetch)
-
-Phía Frontend **không cần** lưu hay truyền token trong `localStorage` hay `sessionStorage`.
-
-### A. Cấu Hình Axios Client
-
-```typescript
-import axios from 'axios';
-
-export const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080',
-  withCredentials: true, // BẮT BUỘC: Đảm bảo trình duyệt tự động gửi và nhận HttpOnly cookies
-});
-
-// Chèn CSRF Token vào Header cho các request POST/PUT/DELETE
-api.interceptors.request.use((config) => {
-  const csrfToken = getCookie('XSRF-TOKEN');
-  if (csrfToken && config.headers) {
-    config.headers['X-XSRF-TOKEN'] = csrfToken;
-  }
-  return config;
-});
-
-// Helper đọc cookie phía Client
-function getCookie(name: string): string | null {
-  if (typeof document === 'undefined') return null;
-  const value = `; ${document.cookie}`;
-  const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) return parts.pop()?.split(';').shift() || null;
-  return null;
-}
-```
-
-### B. Tự Động Refresh Token Khi Nhận HTTP 401
-
-```typescript
-let isRefreshing = false;
-let failedQueue: Array<{ resolve: (value?: unknown) => void; reject: (reason?: any) => void }> = [];
-
-const processQueue = (error: any = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve();
-    }
-  });
-  failedQueue = [];
-};
-
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    // Tránh loop vô tận khi endpoint /api/auth/refresh bị 401
-    if (error.response?.status === 401 && !originalRequest._retry && !originalRequest.url?.includes('/api/auth/refresh')) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        }).then(() => api(originalRequest));
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        // Tự động gọi endpoint Refresh. Trình duyệt tự gửi refresh_token cookie
-        await api.post('/api/auth/refresh');
-        processQueue(null);
-        return api(originalRequest); // Thử lại request ban đầu đúng 1 lần
-      } catch (refreshError) {
-        processQueue(refreshError);
-        // Xóa thông tin user phía frontend và điều hướng về trang đăng nhập
-        if (typeof window !== 'undefined') {
-          window.location.href = '/login';
-        }
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
-    }
-
-    return Promise.reject(error);
-  }
-);
-```
-
-### C. Đăng Nhập (Login)
-
-```typescript
-export async function loginUser(email: string, password: string) {
-  const response = await api.post('/api/auth/login', { email, password });
-  // Backend tự động trả 2 header Set-Cookie: access_token và refresh_token (HttpOnly)
-  return response.data;
-}
-```
-
-### D. Đăng Xuất (Logout)
-
-```typescript
-export async function logoutUser() {
-  await api.post('/api/auth/logout');
-  // Backend tự động thu hồi token trong DB và gửi Set-Cookie xóa cả 2 cookie (Max-Age=0)
-  if (typeof window !== 'undefined') {
-    window.location.href = '/login';
-  }
-}
-```
-
----
-
-## 4. Mermaid Flow Diagram
+Giữ `SessionCreationPolicy.STATELESS`: không dùng HttpSession, Spring Session hay Redis.
+Đây là session ứng dụng qua JDBC, không phải session servlet.
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Client (Next.js)
-    participant Browser as Browser
-    participant API as Spring Boot API
-    participant DB as Database (refresh_tokens)
-
-    Note over User, DB: 1. Đăng nhập (Login)
-    User->>Browser: Nhập email & password
-    Browser->>API: POST /api/auth/login (withCredentials=true)
-    API->>API: Xác thực mật khẩu
-    API->>API: Sinh Access Token (JWT) & Refresh Token (Opaque Base64)
-    API->>DB: Ghi SHA-256 Hash(refresh_token), expires_at
-    API-->>Browser: HTTP 200 OK + Set-Cookie: access_token (HttpOnly, Path=/) + Set-Cookie: refresh_token (HttpOnly, Path=/api/auth)
-
-    Note over User, DB: 2. Gọi API Nghiệp Vụ
-    User->>Browser: Thực hiện thao tác (VD: Đặt vé)
-    Browser->>API: GET /api/users/me (Tự động gửi Cookie: access_token)
-    API->>API: JwtAuthFilter đọc Cookie access_token -> Đã xác thực
-    API-->>Browser: Trả dữ liệu nghiệp vụ
-
-    Note over User, DB: 3. Tự Động Refresh Khi Access Token Hết Hạn
-    Browser->>API: GET /api/users/me (access_token hết hạn)
-    API-->>Browser: HTTP 401 Unauthorized
-    Browser->>API: POST /api/auth/refresh (Tự động gửi Cookie: refresh_token)
-    API->>DB: Kiểm tra SHA-256 Hash(refresh_token) trong DB
-    alt Token Hợp Lệ
-        API->>DB: Thu hồi token cũ (set replaced_by), Lưu SHA-256 Hash token mới
-        API-->>Browser: HTTP 200 OK + Set-Cookie: access_token mới + Set-Cookie: refresh_token mới
-        Browser->>API: Retry GET /api/users/me với access_token mới
-        API-->>Browser: HTTP 200 OK
-    else Tái Sử Dụng Token Đã Thu Hồi (Reuse Detected)
-        API->>DB: Thu hồi TOÀN BỘ refresh_tokens của User
-        API-->>Browser: HTTP 401 Unauthorized (Yêu cầu đăng nhập lại)
-    end
-
-    Note over User, DB: 4. Đăng Xuất (Logout)
-    User->>Browser: Bấm Đăng xuất
-    Browser->>API: POST /api/auth/logout (Tự động gửi Cookie: refresh_token)
-    API->>DB: UPDATE refresh_tokens SET revoked_at = NOW()
-    API-->>Browser: HTTP 200 OK + Set-Cookie access_token (Max-Age=0) + Set-Cookie refresh_token (Max-Age=0)
+flowchart TD
+    Request[Request] --> Present{Có employee_session?}
+    Present -->|Có| Session[EmployeeSessionAuthFilter: một SELECT join session/user/role]
+    Session --> Valid{Chưa hết hạn/idle; active; version khớp; employee?}
+    Valid -->|Có| Principal[Principal và authorities từ DB hiện tại]
+    Valid -->|Không| Anonymous[Chưa đăng nhập; không thử JWT]
+    Present -->|Không| JWT[JwtAuthFilter: kiểm chữ ký, typ, ver, active và role DB]
+    JWT --> Principal
+    Principal --> Rate[RequestRateLimitFilter]
+    Rate --> Permission[SecurityConfig và quyền nghiệp vụ hiện có]
 ```
+
+Có employee_session, kể cả giá trị rỗng hoặc sai, thì không chuyển sang Bearer/access JWT.
+Access JWT chỉ dùng cho CLIENT. Refresh JWT không xác thực API và access JWT không dùng để refresh.
+`POST /api/auth/refresh` yêu cầu refresh_token cookie hợp lệ, typ=refresh, version khớp, active,
+role hiện tại vẫn là CLIENT. Thành công chỉ đặt access_token mới, giữ refresh cũ với ngày hết hạn
+ban đầu; mọi refresh sai trả 401. Token cũ thiếu typ/ver bị từ chối, cần đăng nhập lại.
+
+Browser vẫn gửi `credentials: 'include'`/`withCredentials: true`. Lấy CSRF qua `GET /api/auth/csrf`,
+gửi cookie XSRF-TOKEN và header X-XSRF-TOKEN cho request thay đổi dữ liệu, gồm login/logout/refresh.
+Bearer-only request được miễn CSRF như trước; có access_token hoặc employee_session thì vẫn cần CSRF,
+dù request đồng thời có Bearer hoặc giá trị cookie rỗng. Ngoại lệ callback thanh toán giữ nguyên.
+
+## Thu hồi và phiên employee
+
+`user.auth_version` tăng trong cùng câu UPDATE khi đổi/reset password hoặc đặt is_active=0.
+Mở khóa không hạ version. Access, refresh, assistant JWT và session cũ đều mất hiệu lực.
+Role/cinema_id luôn lấy lại từ DB; đổi STAFF→MANAGER có quyền mới ngay trên cùng session.
+CLIENT đổi sang employee không dùng được JWT access/refresh cũ; employee đổi sang CLIENT không
+còn dùng được session cũ.
+
+Session lưu created_at/last_seen_at/expires_at có timezone. Thời gian JWT và session lấy từ Clock
+inject; repository nhận mốc thời gian bằng tham số SQL. last_seen_at chỉ cập nhật khi cũ hơn 5 phút.
+Scheduled cleanup mỗi giờ xóa session hết hạn tối đa hoặc quá idle.
+
+## Zobot và assistant JWT
+
+AssistantController không chuyển credential trình duyệt sang AI. Backend cấp JWT typ=assistant,
+ver=current auth_version, mặc định 5 phút, cho user đang đăng nhập thuộc cả bốn role. JSON gửi AI
+vẫn giữ tên trường access_token và các trường agent/role/branch_id/display_name/user_id_present/messages.
+
+Assistant JWT chỉ xác thực qua Authorization: Bearer; không xác thực qua cookie. Nó chỉ cho phép GET,
+POST /api/bookings/calculate và POST /api/admin/marketing/drafts. RBAC/phạm vi rạp vẫn áp dụng sau
+xác thực: STAFF/CLIENT không được dùng API marketing chỉ dành cho ADMIN/MANAGER. Các write khác,
+kể cả public POST, bị từ chối khi dùng assistant Bearer.
+
+## Cấu hình và nâng cấp
+
+| Biến | Mặc định |
+|---|---|
+| JWT_ACCESS_EXPIRATION | 900000 ms |
+| JWT_REFRESH_EXPIRATION | 604800000 ms |
+| JWT_ASSISTANT_EXPIRATION | 300000 ms |
+| APP_EMPLOYEE_SESSION_IDLE | PT30M |
+| APP_EMPLOYEE_SESSION_MAX | PT8H |
+
+Migration `V4__employee_sessions.sql` thêm auth_version/employee_sessions và xóa refresh_tokens.
+V1/V2/V3 và schema.sql MySQL cũ không thay đổi. Refresh token dạng opaque cũ không còn được chấp nhận;
+các tài khoản cần đăng nhập lại sau khi nâng cấp. Chỉ áp dụng migration theo quy trình triển khai
+được duyệt; các test PostgreSQL trong thay đổi này chạy trên database tạm riêng.

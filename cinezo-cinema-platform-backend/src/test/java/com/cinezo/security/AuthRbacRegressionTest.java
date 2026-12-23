@@ -29,7 +29,7 @@ import com.cinezo.dtos.users.admin.UpdateUserRequestDTO;
 import com.cinezo.models.User;
 import com.cinezo.repositories.users.UserRepository;
 import com.cinezo.service.auth.AuthService;
-import com.cinezo.service.auth.RefreshTokenService;
+import com.cinezo.service.auth.EmployeeSessionService;
 import com.cinezo.service.auth.exceptions.AuthException;
 import com.cinezo.service.users.UserService;
 import com.cinezo.repositories.showtime.ShowtimeSchedulerAdminRepository;
@@ -49,21 +49,19 @@ class AuthRbacRegressionTest {
     void lockedUserCannotLoginOrRefresh() {
         UserRepository users = mock(UserRepository.class);
         JwtService jwt = mock(JwtService.class);
-        RefreshTokenService refreshTokens = mock(RefreshTokenService.class);
+        EmployeeSessionService sessions = mock(EmployeeSessionService.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
-        AuthService auth = new AuthService(users, jwt, refreshTokens, encoder);
+        AuthService auth = new AuthService(users, jwt, sessions, com.cinezo.security.TestAuthCookies.create(), encoder);
         User locked = user("manager@test.local", "MANAGER", 7, 2, 0);
         locked.setPassword("hash");
         when(users.findByEmail(locked.getEmail())).thenReturn(locked);
         when(users.findById(10)).thenReturn(locked);
         when(encoder.matches("password", "hash")).thenReturn(true);
-        when(refreshTokens.rotateRefreshToken("old", null, null))
-                .thenReturn(new RefreshTokenService.RotationResult("new", 10));
+        JwtTestClaims.stub(jwt, "old", locked.getEmail(), JwtService.TokenType.REFRESH);
 
-        assertThrows(AuthException.class, () -> auth.login(locked.getEmail(), "password"));
-        assertThrows(AuthException.class, () -> auth.refresh("old", null, null));
-        verify(refreshTokens, never()).createRefreshToken(anyInt(), any(), any());
-        verify(refreshTokens).revokeToken("new");
+        assertThrows(AuthException.class, () -> auth.login(locked.getEmail(), "password", null, null, null));
+        assertThrows(AuthException.class, () -> auth.refresh("old"));
+        verify(sessions, never()).create(any(), any(), any());
         verify(jwt, never()).generateAccessToken(any());
     }
 
@@ -73,8 +71,7 @@ class AuthRbacRegressionTest {
         AuthCookieService cookies = mock(AuthCookieService.class);
         UserRepository users = mock(UserRepository.class);
         JwtAuthFilter filter = new JwtAuthFilter(jwt, cookies, users);
-        when(jwt.validateToken("signed")).thenReturn(true);
-        when(jwt.getEmail("signed")).thenReturn("staff@test.local");
+        JwtTestClaims.stub(jwt, "signed", "staff@test.local", JwtService.TokenType.ASSISTANT);
         when(users.findByEmail("staff@test.local"))
                 .thenReturn(user("staff@test.local", "STAFF", 7, 3, 1))
                 .thenReturn(user("staff@test.local", "STAFF", 7, 3, 0));
@@ -96,8 +93,7 @@ class AuthRbacRegressionTest {
         JwtService jwt = mock(JwtService.class);
         AuthCookieService cookies = mock(AuthCookieService.class);
         UserRepository users = mock(UserRepository.class);
-        when(jwt.validateToken("signed")).thenReturn(true);
-        when(jwt.getEmail("signed")).thenReturn("client@test.local");
+        JwtTestClaims.stub(jwt, "signed", "client@test.local", JwtService.TokenType.ACCESS);
         when(users.findByEmail("client@test.local"))
                 .thenReturn(user("client@test.local", "CLIENT", 0, 2, 1));
 

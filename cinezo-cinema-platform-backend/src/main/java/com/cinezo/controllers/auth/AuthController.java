@@ -97,10 +97,9 @@ public class AuthController {
         String userAgent = httpRequest.getHeader(HttpHeaders.USER_AGENT);
         String ipAddress = httpRequest.getRemoteAddr();
 
-        AuthService.LoginResult result = authService.login(req.getEmail(), req.getPassword(), userAgent, ipAddress);
-
-        var accessCookie = authCookieService.createAccessTokenCookie(result.accessToken());
-        var refreshCookie = authCookieService.createRefreshTokenCookie(result.refreshToken());
+        AuthService.LoginResult result = authService.login(req.getEmail(), req.getPassword(),
+                authCookieService.extractCookieValue(httpRequest, AuthCookieService.EMPLOYEE_SESSION_COOKIE),
+                userAgent, ipAddress);
 
         Map<String, Object> responseData = new HashMap<>();
         responseData.put("role", result.user().getRoleName());
@@ -112,8 +111,7 @@ public class AuthController {
         res.setData(responseData);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
-                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, result.cookies().stream().map(Object::toString).toArray(String[]::new))
                 .body(res);
     }
 
@@ -126,19 +124,12 @@ public class AuthController {
             throw new AuthException("Refresh token không tồn tại trong cookie");
         }
 
-        String userAgent = request.getHeader(HttpHeaders.USER_AGENT);
-        String ipAddress = request.getRemoteAddr();
-
-        AuthService.RefreshResult result = authService.refresh(rawRefreshToken, userAgent, ipAddress);
-
-        var accessCookie = authCookieService.createAccessTokenCookie(result.accessToken());
-        var refreshCookie = authCookieService.createRefreshTokenCookie(result.refreshToken());
+        var accessCookie = authCookieService.createAccessTokenCookie(authService.refresh(rawRefreshToken));
 
         Map<String, String> responseData = new HashMap<>();
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
-                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
                 .body(new ApiResponse<>("Refresh token thành công", responseData));
     }
 
@@ -146,19 +137,15 @@ public class AuthController {
     public ResponseEntity<PageResponse<Void>> logout(
             HttpServletRequest request) {
 
-        String rawRefreshToken = authCookieService.extractCookieValue(request, authCookieService.getRefreshCookieName());
-        authService.logout(rawRefreshToken);
-
-        var clearAccess = authCookieService.clearAccessTokenCookie();
-        var clearRefresh = authCookieService.clearRefreshTokenCookie();
+        var cleared = authService.logout(
+                authCookieService.extractCookieValue(request, AuthCookieService.EMPLOYEE_SESSION_COOKIE));
 
         PageResponse<Void> res = new PageResponse<>();
         res.setMessage("Đăng xuất thành công");
         res.setData(null);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, clearAccess.toString())
-                .header(HttpHeaders.SET_COOKIE, clearRefresh.toString())
+                .header(HttpHeaders.SET_COOKIE, cleared.stream().map(Object::toString).toArray(String[]::new))
                 .body(res);
     }
 

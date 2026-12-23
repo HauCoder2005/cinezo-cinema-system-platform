@@ -11,53 +11,56 @@ import jakarta.servlet.http.HttpServletRequest;
 
 @Service
 public class AuthCookieService {
+    public static final String EMPLOYEE_SESSION_COOKIE = "employee_session";
+    private final AuthCookieProperties properties;
+    private final long accessExpirationMs;
+    private final long refreshExpirationMs;
+    private final Duration employeeSessionMax;
 
-    @Value("${jwt.access.expiration:900000}")
-    private long accessExpirationMs = 900000;
-
-    @Value("${jwt.refresh.expiration:604800000}")
-    private long refreshExpirationMs = 604800000;
-
-    @Value("${app.auth.cookie.access-name:access_token}")
-    private String accessCookieName = "access_token";
-
-    @Value("${app.auth.cookie.refresh-name:refresh_token}")
-    private String refreshCookieName = "refresh_token";
-
-    @Value("${app.auth.cookie.access-path:/}")
-    private String accessCookiePath = "/";
-
-    @Value("${app.auth.cookie.refresh-path:/api/auth}")
-    private String refreshCookiePath = "/api/auth";
-
-    @Value("${app.auth.cookie.secure:false}")
-    private boolean cookieSecure = false;
-
-    @Value("${app.auth.cookie.same-site:Lax}")
-    private String cookieSameSite = "Lax";
-
-    @Value("${app.auth.cookie.domain:}")
-    private String cookieDomain = "";
-
-    public ResponseCookie createAccessTokenCookie(String token) {
-        return buildCookie(accessCookieName, token, accessCookiePath, Duration.ofMillis(accessExpirationMs));
+    public AuthCookieService(AuthCookieProperties properties,
+            @Value("${jwt.access.expiration:900000}") long accessExpirationMs,
+            @Value("${jwt.refresh.expiration:604800000}") long refreshExpirationMs,
+            @Value("${app.employee-session.max:PT8H}") Duration employeeSessionMax) {
+        this.properties = properties;
+        this.accessExpirationMs = accessExpirationMs;
+        this.refreshExpirationMs = refreshExpirationMs;
+        this.employeeSessionMax = employeeSessionMax;
     }
 
-    public ResponseCookie createRefreshTokenCookie(String rawToken) {
-        return buildCookie(refreshCookieName, rawToken, refreshCookiePath, Duration.ofMillis(refreshExpirationMs));
+    public ResponseCookie createEmployeeSessionCookie(String token) {
+        return buildCookie(EMPLOYEE_SESSION_COOKIE, token, "/", employeeSessionMax);
+    }
+
+    public ResponseCookie clearEmployeeSessionCookie() {
+        return buildCookie(EMPLOYEE_SESSION_COOKIE, "", "/", Duration.ZERO);
+    }
+
+    public boolean hasCookie(HttpServletRequest request, String name) {
+        if (request.getCookies() == null) return false;
+        for (Cookie cookie : request.getCookies()) {
+            if (name.equals(cookie.getName())) return true;
+        }
+        return false;
+    }
+
+    public ResponseCookie createAccessTokenCookie(String token) {
+        return buildCookie(properties.getAccessName(), token, properties.getAccessPath(), Duration.ofMillis(accessExpirationMs));
+    }
+
+    public ResponseCookie createRefreshTokenCookie(String token) {
+        return buildCookie(properties.getRefreshName(), token, properties.getRefreshPath(), Duration.ofMillis(refreshExpirationMs));
     }
 
     public ResponseCookie clearAccessTokenCookie() {
-        return buildCookie(accessCookieName, "", accessCookiePath, Duration.ZERO);
+        return buildCookie(properties.getAccessName(), "", properties.getAccessPath(), Duration.ZERO);
     }
 
     public ResponseCookie clearRefreshTokenCookie() {
-        return buildCookie(refreshCookieName, "", refreshCookiePath, Duration.ZERO);
+        return buildCookie(properties.getRefreshName(), "", properties.getRefreshPath(), Duration.ZERO);
     }
 
     public ResponseCookie createOAuthStateCookie(String provider, String state) {
-        return buildCookie(oauthStateCookieName(provider), state, "/api/auth/oauth2",
-                Duration.ofMinutes(5));
+        return buildCookie(oauthStateCookieName(provider), state, "/api/auth/oauth2", Duration.ofMinutes(5));
     }
 
     public ResponseCookie clearOAuthStateCookie(String provider) {
@@ -73,37 +76,22 @@ public class AuthCookieService {
     }
 
     public String extractCookieValue(HttpServletRequest request, String cookieName) {
-        if (request == null || request.getCookies() == null) {
-            return null;
-        }
+        if (request == null || request.getCookies() == null) return null;
         for (Cookie cookie : request.getCookies()) {
-            if (cookieName.equals(cookie.getName())) {
-                return cookie.getValue();
-            }
+            if (cookieName.equals(cookie.getName())) return cookie.getValue();
         }
         return null;
     }
 
-    public String getAccessCookieName() {
-        return accessCookieName;
-    }
-
-    public String getRefreshCookieName() {
-        return refreshCookieName;
-    }
+    public String getAccessCookieName() { return properties.getAccessName(); }
+    public String getRefreshCookieName() { return properties.getRefreshName(); }
 
     private ResponseCookie buildCookie(String name, String value, String path, Duration maxAge) {
-        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(name, value)
-                .httpOnly(true)
-                .secure(cookieSecure)
-                .path(path)
-                .maxAge(maxAge)
-                .sameSite(cookieSameSite);
-
-        if (cookieDomain != null && !cookieDomain.isBlank()) {
-            builder.domain(cookieDomain.trim());
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(name, value).httpOnly(true)
+                .secure(properties.isSecure()).path(path).maxAge(maxAge).sameSite(properties.getSameSite());
+        if (properties.getDomain() != null && !properties.getDomain().isBlank()) {
+            builder.domain(properties.getDomain().trim());
         }
-
         return builder.build();
     }
 }

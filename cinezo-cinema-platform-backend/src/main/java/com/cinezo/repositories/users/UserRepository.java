@@ -258,6 +258,10 @@ public class UserRepository {
         params.add(req.getPassword());
     }
 
+    if (req.getPassword() != null || Integer.valueOf(0).equals(req.getIsActive())) {
+        sql.append("auth_version = auth_version + 1, ");
+    }
+
     if (params.isEmpty()) return;
 
     sql.setLength(sql.length() - 2); // remove ", "
@@ -272,7 +276,7 @@ public class UserRepository {
 }
 
     public int updatePassword(int userId, String hashedPassword) {
-        String sql = "UPDATE \"user\" SET password = ? WHERE id = ?";
+        String sql = "UPDATE \"user\" SET password = ?, auth_version = auth_version + 1 WHERE id = ?";
         try {
             return jdbc.update(sql, hashedPassword, userId);
         } catch (Exception e) {

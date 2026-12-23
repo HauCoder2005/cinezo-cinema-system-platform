@@ -78,18 +78,17 @@ class OAuthControllerTest {
         user.setId(7);
         user.setIsActive(1);
         when(identities.resolveOrCreate(eq("google"), any())).thenReturn(user);
-        when(auth.issueTokens(eq(user), any(), any()))
-                .thenReturn(new AuthService.LoginResult("access", "refresh", user));
-        when(cookies.createAccessTokenCookie("access"))
-                .thenReturn(ResponseCookie.from("access_token", "access").build());
-        when(cookies.createRefreshTokenCookie("refresh"))
-                .thenReturn(ResponseCookie.from("refresh_token", "refresh").build());
+        when(auth.signIn(eq(user), any(), any(), any()))
+                .thenReturn(new AuthService.LoginResult(user, java.util.List.of(
+                        ResponseCookie.from("access_token", "access").build(),
+                        ResponseCookie.from("refresh_token", "refresh").build(),
+                        ResponseCookie.from("employee_session", "").maxAge(0).build())));
 
         var response = controller.callback("google", "code", "valid-state", null,
                 new MockHttpServletRequest());
 
         assertEquals(HttpStatus.FOUND, response.getStatusCode());
         assertEquals(URI.create("http://localhost:3000/home"), response.getHeaders().getLocation());
-        assertEquals(3, response.getHeaders().get("Set-Cookie").size());
+        assertEquals(4, response.getHeaders().get("Set-Cookie").size());
     }
 }

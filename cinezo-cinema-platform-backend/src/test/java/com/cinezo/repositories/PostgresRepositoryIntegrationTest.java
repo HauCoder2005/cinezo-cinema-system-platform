@@ -54,7 +54,7 @@ import com.cinezo.models.UserNotification;
 import com.cinezo.models.Voucher;
 import com.cinezo.models.WorkShift;
 import com.cinezo.repositories.auth.OtpRepository;
-import com.cinezo.repositories.auth.RefreshTokenRepository;
+import com.cinezo.repositories.auth.EmployeeSessionRepository;
 import com.cinezo.repositories.booking.BookingRepository;
 import com.cinezo.repositories.booking.BookingSeatRepository;
 import com.cinezo.repositories.booking.SeatHoldRepository;
@@ -134,7 +134,7 @@ class PostgresRepositoryIntegrationTest {
     void authAndUserRepositoriesWorkOnPostgres() {
         UserRepository userRepo = new UserRepository(jdbc);
         OtpRepository otpRepo = new OtpRepository(jdbc);
-        RefreshTokenRepository rtRepo = new RefreshTokenRepository(jdbc);
+        EmployeeSessionRepository sessions = new EmployeeSessionRepository(jdbc);
 
         int userId = insertTestUser("pg_auth@test.local", 2);
         assertTrue(userRepo.existsByEmail("pg_auth@test.local"));
@@ -154,11 +154,11 @@ class PostgresRepositoryIntegrationTest {
         assertTrue(otpRepo.findLatestValid("pg_auth@test.local", Otp.OtpPurpose.REGISTER).isPresent());
         assertEquals(1, otpRepo.countRecentRequests("pg_auth@test.local", 15, Otp.OtpPurpose.REGISTER));
 
-        int tokenId = rtRepo.saveTokenHash(userId, "hash_pg_001", LocalDateTime.now().plusDays(1), "JUnit", "127.0.0.1");
-        assertTrue(tokenId > 0);
-        assertTrue(rtRepo.findByTokenHash("hash_pg_001").isPresent());
-        rtRepo.revokeByHash("hash_pg_001");
-        assertEquals(0, rtRepo.deleteExpiredTokens());
+        var now = java.time.Instant.now();
+        sessions.insert(userRepo.findById(userId), "test-session-digest", now, now.plusSeconds(3600), "JUnit", "127.0.0.1");
+        assertTrue(sessions.findValid("test-session-digest", now, now.minusSeconds(1800)).isPresent());
+        sessions.delete("test-session-digest");
+        assertEquals(0, sessions.deleteExpired(now, now.minusSeconds(1800)));
     }
 
     @Test

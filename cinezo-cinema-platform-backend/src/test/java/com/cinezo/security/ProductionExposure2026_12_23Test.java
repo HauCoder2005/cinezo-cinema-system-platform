@@ -34,8 +34,7 @@ class ProductionExposure2026_12_23Test {
         user.setRoleName("CLIENT");
         user.setCinemaId(0);
         user.setIsActive(1);
-        org.mockito.Mockito.when(jwt.validateToken("test-quota")).thenReturn(true);
-        org.mockito.Mockito.when(jwt.getEmail("test-quota")).thenReturn(user.getEmail());
+        com.cinezo.security.JwtTestClaims.stub(jwt, "test-quota", user.getEmail(), com.cinezo.security.JwtService.TokenType.ACCESS);
         org.mockito.Mockito.when(users.findByEmail(user.getEmail())).thenReturn(user);
         org.mockito.Mockito.when(
                         assistant.chat(

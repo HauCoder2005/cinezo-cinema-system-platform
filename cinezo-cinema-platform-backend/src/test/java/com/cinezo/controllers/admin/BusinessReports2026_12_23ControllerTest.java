@@ -30,6 +30,9 @@ import com.cinezo.service.assistant.MarketingDraftService;
 @WebMvcTest({BusinessReportController.class,MarketingController.class,PublicAssistantReadController.class})
 @Import({SecurityConfig.class,JwtAuthFilter.class,AuthCookieService.class,BusinessReportService.class,PublicAssistantReadService.class})
 class BusinessReports2026_12_23ControllerTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.cinezo.service.auth.EmployeeSessionService employeeSessions;
+
     @Autowired MockMvc mvc;
     @Autowired BusinessReportService reports;
     @MockitoBean BusinessReportRepository repository;
@@ -45,7 +48,7 @@ class BusinessReports2026_12_23ControllerTest {
     org.springframework.test.web.servlet.request.RequestPostProcessor actor(String role) {
         String token="test-"+role,email=role+"@test";
         var user=new com.cinezo.models.User(); user.setEmail(email); user.setRoleName(role);user.setCinemaId(1);user.setIsActive(1);
-        when(jwtService.validateToken(token)).thenReturn(true);when(jwtService.getEmail(token)).thenReturn(email);
+        com.cinezo.security.JwtTestClaims.stub(jwtService, token, email, "CLIENT".equals(role) ? JwtService.TokenType.ACCESS : JwtService.TokenType.ASSISTANT);
         when(userRepository.findByEmail(email)).thenReturn(user);
         return r->{r.addHeader("Authorization","Bearer "+token);return r;};
     }
@@ -54,6 +57,7 @@ class BusinessReports2026_12_23ControllerTest {
             .param("horizonDays","7").param("date",LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toString()).param("movieId","10");
     }
     @BeforeEach void setup() {
+        when(jwtService.parseClaims(eq("invalid"),any())).thenThrow(new io.jsonwebtoken.JwtException("Invalid"));
         when(drafts.draft(any(),any())).thenAnswer(invocation->{
             org.springframework.security.core.Authentication auth=invocation.getArgument(0);
             com.cinezo.dtos.reporting.MarketingDraftRequest req=invocation.getArgument(1);

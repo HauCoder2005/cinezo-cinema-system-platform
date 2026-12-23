@@ -20,7 +20,8 @@ public final class CookieLessBearerRequestMatcher implements RequestMatcher {
         }
         if (request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {
-                if (cookies.getAccessCookieName().equals(cookie.getName())) {
+                if (cookies.getAccessCookieName().equals(cookie.getName())
+                        || AuthCookieService.EMPLOYEE_SESSION_COOKIE.equals(cookie.getName())) {
                     return false;
                 }
             }

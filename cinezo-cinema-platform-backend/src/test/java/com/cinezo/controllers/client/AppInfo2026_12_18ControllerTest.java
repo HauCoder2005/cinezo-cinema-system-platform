@@ -25,6 +25,9 @@ import com.cinezo.service.payment.PaymentEnvironment;
 })
 @Import({SecurityConfig.class, JwtAuthFilter.class, AuthCookieService.class, PaymentEnvironment.class})
 class AppInfo2026_12_18ControllerTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.cinezo.service.auth.EmployeeSessionService employeeSessions;
+
     @Autowired MockMvc mvc;
     @MockitoBean JwtService jwt;
     @MockitoBean UserRepository users;

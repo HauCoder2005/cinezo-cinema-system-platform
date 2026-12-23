@@ -37,6 +37,9 @@ import com.cinezo.service.reporting.DashboardService;
 @WebMvcTest(DashboardController.class)
 @Import({SecurityConfig.class, JwtAuthFilter.class, AuthCookieService.class, DashboardService.class})
 class DashboardControllerTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.cinezo.service.auth.EmployeeSessionService employeeSessions;
+
 
     private static final String MANAGER_TOKEN = "manager-branch-1-token";
 
@@ -63,8 +66,7 @@ class DashboardControllerTest {
         manager.setCinemaId(1);
         manager.setIsActive(1);
 
-        when(jwtService.validateToken(MANAGER_TOKEN)).thenReturn(true);
-        when(jwtService.getEmail(MANAGER_TOKEN)).thenReturn(manager.getEmail());
+        com.cinezo.security.JwtTestClaims.stub(jwtService, MANAGER_TOKEN, manager.getEmail(), com.cinezo.security.JwtService.TokenType.ASSISTANT);
         when(userRepository.findByEmail(manager.getEmail())).thenReturn(manager);
     }
 

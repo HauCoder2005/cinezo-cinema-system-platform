@@ -21,6 +21,6 @@ if not 16 <= len(password.encode()) <= 72 or password != getpass.getpass('Repeat
     raise SystemExit('Password length or confirmation is invalid')
 encoded = bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds=12)).decode()
 print('BEGIN;')
-print("UPDATE \"user\" SET email = '" + email + "', password = '" + encoded + "' WHERE email = 'admin@gmail.com' AND role_id = (SELECT id FROM role WHERE name = 'ADMIN');")
+print("UPDATE \"user\" SET email = '" + email + "', password = '" + encoded + "', auth_version = auth_version + 1 WHERE email = 'admin@gmail.com' AND role_id = (SELECT id FROM role WHERE name = 'ADMIN');")
 print('COMMIT;')
 PY

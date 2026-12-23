@@ -6,10 +6,11 @@ import com.cinezo.security.ratelimit.RequestRateLimitFilter;
 
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
@@ -29,6 +30,8 @@ import java.time.Clock;
 
 @Configuration
 @EnableMethodSecurity(prePostEnabled = true)
+@Import(AuthClockConfiguration.class)
+@EnableConfigurationProperties(AuthCookieProperties.class)
 public class SecurityConfig {
 
     @Bean
@@ -38,25 +41,22 @@ public class SecurityConfig {
     }
 
     @Bean
-    public BoundedRateLimiter requestRateLimiter(RateLimitProperties properties) {
-        return new BoundedRateLimiter(properties.getMaxKeys(), Clock.systemUTC());
+    public BoundedRateLimiter requestRateLimiter(RateLimitProperties properties, Clock clock) {
+        return new BoundedRateLimiter(properties.getMaxKeys(), clock);
     }
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final EmployeeSessionAuthFilter employeeSessionAuthFilter;
     private final CorsConfigurationSource corsConfigurationSource;
 
-    @Value("${app.auth.cookie.secure:false}")
-    private boolean cookieSecure;
-
-    @Value("${app.auth.cookie.same-site:Lax}")
-    private String cookieSameSite;
-
-    @Value("${app.auth.cookie.domain:}")
-    private String cookieDomain;
+    private final AuthCookieProperties cookieProperties;
 
     public SecurityConfig(
-            JwtAuthFilter jwtAuthFilter, CorsConfigurationSource corsConfigurationSource) {
+            JwtAuthFilter jwtAuthFilter, EmployeeSessionAuthFilter employeeSessionAuthFilter,
+            CorsConfigurationSource corsConfigurationSource, AuthCookieProperties cookieProperties) {
+        this.cookieProperties = cookieProperties;
         this.jwtAuthFilter = jwtAuthFilter;
+        this.employeeSessionAuthFilter = employeeSessionAuthFilter;
         this.corsConfigurationSource = corsConfigurationSource;
     }
 
@@ -77,9 +77,9 @@ public class SecurityConfig {
         CookieCsrfTokenRepository csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfTokens.setCookieCustomizer(
                 cookie -> {
-                    cookie.secure(cookieSecure).sameSite(cookieSameSite);
-                    if (cookieDomain != null && !cookieDomain.isBlank()) {
-                        cookie.domain(cookieDomain.trim());
+                    cookie.secure(cookieProperties.isSecure()).sameSite(cookieProperties.getSameSite());
+                    if (cookieProperties.getDomain() != null && !cookieProperties.getDomain().isBlank()) {
+                        cookie.domain(cookieProperties.getDomain().trim());
                     }
                 });
 
@@ -218,6 +218,7 @@ public class SecurityConfig {
                                         .anyRequest()
                                         .authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(employeeSessionAuthFilter, JwtAuthFilter.class)
                 .addFilterAfter(
                         new RequestRateLimitFilter(
                                 limiter, limits, environment.acceptsProfiles(Profiles.of("prod"))),
