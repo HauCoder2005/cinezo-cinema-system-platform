@@ -7,6 +7,7 @@ from typing import Any, cast
 
 import yaml
 
+from cinezo_ai.assistant.enums import ToolName
 from cinezo_ai.assistant.guards import contains_phrase, normalized_words
 from cinezo_ai.assistant.settings import CONFIG
 
@@ -27,12 +28,12 @@ def booking_code(question: str) -> str | None:
 
 
 BUSINESS_ROUTES = {
-    "low_occupancy": "get_low_occupancy_showtimes",
-    "showtime_optimisation": "recommend_showtime_changes",
-    "promotion_suggestions": "suggest_promotions",
-    "concessions": "get_concession_performance",
-    "marketing_draft": "draft_marketing_copy",
-    "marketing_brief": "get_marketing_brief",
+    "low_occupancy": ToolName.GET_LOW_OCCUPANCY_SHOWTIMES,
+    "showtime_optimisation": ToolName.RECOMMEND_SHOWTIME_CHANGES,
+    "promotion_suggestions": ToolName.SUGGEST_PROMOTIONS,
+    "concessions": ToolName.GET_CONCESSION_PERFORMANCE,
+    "marketing_draft": ToolName.DRAFT_MARKETING_COPY,
+    "marketing_brief": ToolName.GET_MARKETING_BRIEF,
 }
 
 

@@ -3,16 +3,17 @@
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from cinezo_ai.assistant.enums import Agent, Role
 from cinezo_ai.llm import ToolCallRequest
 from cinezo_ai.mock_tools import ToolResult
 
 
 @dataclass(frozen=True)
 class Context:
-    role: str
+    role: Role
     user_id_present: bool
     access_token: str | None = field(default=None, repr=False)
-    agent: str = "customer"
+    agent: Agent = Agent.CUSTOMER
     branch_id: int | None = None
     display_name: str | None = None
     routed_customer: bool = False

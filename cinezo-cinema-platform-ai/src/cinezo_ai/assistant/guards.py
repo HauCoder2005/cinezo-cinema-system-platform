@@ -5,6 +5,7 @@ import re
 import unicodedata
 from functools import cache
 
+from cinezo_ai.assistant.enums import MovieStatus
 from cinezo_ai.assistant.settings import DATA
 
 
@@ -124,9 +125,9 @@ def movie_listing_status(question: str) -> str | None:
     if any(contains_phrase(p, words) for p in needs_context):
         return None
     if re.search(r"\bphim (?:nao|gi) (?:hien )?(?:dang|duoc) (?:duoc )?chieu\b|\bphim dang chieu\b", words):
-        return "NOW_SHOWING"
+        return MovieStatus.NOW_SHOWING
     if re.search(r"\bphim (?:nao |gi )?sap (?:duoc )?(?:chieu|ra mat|ra rap)\b", words):
-        return "COMING_SOON"
+        return MovieStatus.COMING_SOON
     return None
 
 

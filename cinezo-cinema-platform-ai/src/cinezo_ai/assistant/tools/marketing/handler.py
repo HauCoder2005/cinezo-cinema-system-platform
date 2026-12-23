@@ -1,5 +1,6 @@
 from typing import Any
 
+from cinezo_ai.assistant.enums import DraftSource
 from cinezo_ai.assistant.tools.core import management
 from cinezo_ai.assistant.tools.core.client import ApiClient, attempt
 from cinezo_ai.assistant.tools.core.context import Context
@@ -42,7 +43,7 @@ def draft(api: ApiClient, call: ToolCallRequest, context: Context) -> ToolResult
         facts = checked_brief(raw["brief"], args)
         if facts["cinemaId"] != args.get("branch_id"):
             raise ValueError("draft scope mismatch")
-        if raw["source"] not in {"model", "template"}:
+        if raw["source"] not in {DraftSource.MODEL, DraftSource.TEMPLATE}:
             raise ValueError("invalid draft source")
         text = schemas.MODELS[args["channel"]].model_validate(raw["drafts"]).model_dump()
         return {"drafts": text, "brief": facts, "notice": schemas.NOTICE, "source": raw["source"]}

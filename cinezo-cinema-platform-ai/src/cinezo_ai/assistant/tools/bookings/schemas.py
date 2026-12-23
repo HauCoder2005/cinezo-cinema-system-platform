@@ -5,6 +5,7 @@ from typing import Any
 
 from pydantic import Field, NonNegativeInt, PositiveInt
 
+from cinezo_ai.assistant.enums import Role
 from cinezo_ai.assistant.tools.core.parsing import ReadData, project, records
 
 
@@ -32,7 +33,7 @@ class BookingData(ReadData):
 
 def booking_data(raw: Any, code: str, role: str, branch: int | None) -> dict[str, Any]:
     data = BookingData.model_validate(raw["data"])
-    if data.bookingCode != code or (role != "ADMIN" and data.cinemaId != branch):
+    if data.bookingCode != code or (role != Role.ADMIN and data.cinemaId != branch):
         raise ValueError("booking scope mismatch")
     datetime.fromisoformat(data.startTime)
     if data.createdAt:

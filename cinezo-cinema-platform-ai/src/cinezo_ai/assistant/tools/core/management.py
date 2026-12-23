@@ -3,6 +3,8 @@
 from datetime import date
 from typing import Any
 
+from cinezo_ai.assistant.enums import ToolError
+from cinezo_ai.assistant.permissions import is_management
 from cinezo_ai.assistant.tools.core.client import ApiClient, attempt
 from cinezo_ai.assistant.tools.core.context import Context
 from cinezo_ai.assistant.tools.core.errors import MANAGEMENT_ERRORS
@@ -24,13 +26,13 @@ ECHOED = {"start_date": "startDate", "end_date": "endDate", "date": "date"}
 
 
 def refusal(call: ToolCallRequest, context: Context) -> str | None:
-    if context.role not in {"ADMIN", "MANAGER"} or not context.signed_in:
-        return "unauthorized"
+    if not is_management(context.role) or not context.signed_in:
+        return ToolError.UNAUTHORIZED
     args = call.arguments
     if "start_date" in args and "end_date" in args:
         days = (date.fromisoformat(args["end_date"]) - date.fromisoformat(args["start_date"])).days
         if not 0 <= days < MAX_PERIOD_DAYS:
-            return "invalid_arguments"
+            return ToolError.INVALID_ARGUMENTS
     return None
 
 

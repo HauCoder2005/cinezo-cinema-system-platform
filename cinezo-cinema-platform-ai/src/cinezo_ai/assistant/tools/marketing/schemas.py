@@ -2,6 +2,7 @@
 
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt
 
+from cinezo_ai.assistant.enums import Channel
 from cinezo_ai.assistant.tools.core.parsing import ReadData
 from cinezo_ai.assistant.tools.insights.schemas import Window
 
@@ -61,4 +62,4 @@ class Sms(BaseModel):
     text: str = Field(min_length=1, max_length=160)
 
 
-MODELS: dict[str, type[BaseModel]] = {"poster": Poster, "facebook": Facebook, "sms": Sms}
+MODELS: dict[str, type[BaseModel]] = {Channel.POSTER: Poster, Channel.FACEBOOK: Facebook, Channel.SMS: Sms}

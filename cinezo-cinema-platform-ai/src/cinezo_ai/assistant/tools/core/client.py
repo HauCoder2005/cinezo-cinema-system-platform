@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 
 from cinezo_ai.assistant import metrics
+from cinezo_ai.assistant.enums import ToolError
 from cinezo_ai.mock_tools import ToolResult
 
 INVALID_DATA = (ValueError, KeyError, TypeError, OverflowError)
@@ -38,17 +39,18 @@ class ApiClient:
 
 def attempt(name: str, load: Callable[[], dict[str, Any]], errors: Mapping[int, str]) -> ToolResult:
     """Run one lookup; errors maps the HTTP statuses that have their own reply."""
+    error: str
     try:
         return ToolResult(name=name, ok=True, payload=load())
     except httpx.TimeoutException:
-        error = "timeout"
+        error = ToolError.TIMEOUT
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
         metrics.http_failure.set("client_error" if status < 500 else "server_error")
-        error = errors.get(status, "backend_error")
+        error = errors.get(status, ToolError.BACKEND_ERROR)
     except httpx.HTTPError:
         metrics.http_failure.set("exception")
-        error = "backend_error"
+        error = ToolError.BACKEND_ERROR
     except INVALID_DATA:
-        error = "backend_error"
+        error = ToolError.BACKEND_ERROR
     return ToolResult(name=name, ok=False, error=error)

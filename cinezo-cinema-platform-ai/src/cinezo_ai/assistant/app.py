@@ -11,9 +11,11 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field, SecretStr
 
 from cinezo_ai.assistant import metrics, prompt
+from cinezo_ai.assistant.enums import Agent, Role, parse_enum
 from cinezo_ai.assistant.marketing import DraftRequest, generate
 from cinezo_ai.assistant.model import LocalQwenClient
 from cinezo_ai.assistant.orchestrator import Answer, Assistant
+from cinezo_ai.assistant.permissions import can_chat
 from cinezo_ai.assistant.settings import CONFIG, Settings
 from cinezo_ai.assistant.tools import BackendToolExecutor, Context, Executor
 from cinezo_ai.llm import ChatMessage
@@ -29,7 +31,7 @@ def warm_up(client: LocalQwenClient, settings: Settings) -> None:
     )
     client.chat(
         [system, ChatMessage(role="user", content="Phim nào đang chiếu?")],
-        prompt.tools("customer", settings.serving_contract),
+        prompt.tools(Agent.CUSTOMER, settings.serving_contract),
     )
 
 
@@ -41,9 +43,9 @@ def runtime(settings: Settings) -> Iterator[Assistant]:
             agent=agent,
             description=tool["description"],
             parameters=tool["parameters"],
-            allowed_roles=("CLIENT",) if agent == "customer" else ("ADMIN", "MANAGER"),
+            allowed_roles=(Role.CLIENT,) if agent == Agent.CUSTOMER else (Role.ADMIN, Role.MANAGER),
         )
-        for agent in ("customer", "business")
+        for agent in (Agent.CUSTOMER, Agent.BUSINESS)
         for tool in prompt.tools(agent, settings.serving_contract)
     )
     with httpx.Client(
@@ -153,14 +155,14 @@ def create_app(service: Assistant | None = None) -> FastAPI:
 
     @api.post("/v1/chat", dependencies=[Depends(authorize)])
     def chat(body: Request) -> Answer:
-        if (body.agent, body.role) not in {
-            ("customer", "CLIENT"),
-            ("business", "ADMIN"),
-            ("business", "MANAGER"),
-            ("business", "STAFF"),
-        }:
+        try:
+            agent = parse_enum(Agent, body.agent)
+            role = parse_enum(Role, body.role)
+        except ValueError as exc:
+            raise HTTPException(501, "chưa bật") from exc
+        if not can_chat(agent, role):
             raise HTTPException(501, "chưa bật")
-        if body.agent == "business" and body.role == "MANAGER" and body.branch_id is None:
+        if agent == Agent.BUSINESS and role == Role.MANAGER and body.branch_id is None:
             raise HTTPException(422, "Quản lý chưa được gán rạp")
         question = next((t.content for t in reversed(body.messages) if t.role == "user"), None)
         if not question or not question.strip():
@@ -169,7 +171,7 @@ def create_app(service: Assistant | None = None) -> FastAPI:
             raise HTTPException(503, "Chưa sẵn sàng")
         original = question
         period_override = None
-        if body.agent in {"customer", "business"}:
+        if agent in {Agent.CUSTOMER, Agent.BUSINESS}:
             templates = ReplyTemplates.load(CONFIG / "reply_templates.yaml")
             clarifications = {
                 text
@@ -199,10 +201,10 @@ def create_app(service: Assistant | None = None) -> FastAPI:
         return active.chat(
             question,
             Context(
-                body.role,
+                role,
                 body.user_id_present,
                 body.access_token.get_secret_value() if body.access_token else None,
-                body.agent,
+                agent,
                 body.branch_id,
                 body.display_name,
                 period_override=period_override,

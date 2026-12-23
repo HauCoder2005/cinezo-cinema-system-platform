@@ -3,6 +3,8 @@
 from datetime import date, timedelta
 from typing import Any
 
+from cinezo_ai.assistant.enums import ToolName
+
 
 def payload(name: str, args: dict[str, Any]) -> dict[str, Any]:
     branch = args.get("branch_id")
@@ -21,9 +23,9 @@ def payload(name: str, args: dict[str, Any]) -> dict[str, Any]:
         netRevenue=0.0,
         promotions=[],
     )
-    if name == "get_promotion_performance":
+    if name == ToolName.GET_PROMOTION_PERFORMANCE:
         return promotions
-    if name == "forecast_revenue":
+    if name == ToolName.FORECAST_REVENUE:
         days = [
             dict(
                 date=(date.today() + timedelta(days=n + 1)).isoformat(),
@@ -45,7 +47,7 @@ def payload(name: str, args: dict[str, Any]) -> dict[str, Any]:
             high=0.0,
             days=days,
         )
-    if name == "predict_occupancy":
+    if name == ToolName.PREDICT_OCCUPANCY:
         return dict(
             cinemaId=branch,
             movieId=args.get("movie_id"),
@@ -59,15 +61,15 @@ def payload(name: str, args: dict[str, Any]) -> dict[str, Any]:
             scheduledCapacity=0,
             expectedTickets=0,
         )
-    if name == "get_low_occupancy_showtimes":
+    if name == ToolName.GET_LOW_OCCUPANCY_SHOWTIMES:
         return dict(**period, items=[])
-    if name in {"recommend_showtime_changes", "suggest_promotions"}:
+    if name in {ToolName.RECOMMEND_SHOWTIME_CHANGES, ToolName.SUGGEST_PROMOTIONS}:
         return dict(
             cinemaId=branch,
             weeks=args.get("weeks", 8),
             items=[],
-            pastPromotions=promotions if name == "suggest_promotions" else None,
+            pastPromotions=promotions if name == ToolName.SUGGEST_PROMOTIONS else None,
         )
-    if name == "get_concession_performance":
+    if name == ToolName.GET_CONCESSION_PERFORMANCE:
         return dict(**period, ticketOrders=0, ordersWithConcessions=0, attachRate=0.0, revenue=0.0, items=[])
     return {}

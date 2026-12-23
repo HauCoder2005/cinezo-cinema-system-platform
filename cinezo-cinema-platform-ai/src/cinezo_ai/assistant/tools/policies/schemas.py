@@ -1,23 +1,25 @@
 """Only approved policy text may reach a customer."""
 
-from typing import Any, Literal
+from functools import partial
+from typing import Annotated, Any
 
-from pydantic import model_validator
+from pydantic import BeforeValidator, model_validator
 
+from cinezo_ai.assistant.enums import PolicyStatus, parse_enum
 from cinezo_ai.assistant.tools.core.parsing import ReadData
 
 
 class Policy(ReadData):
     version: str
     topic: str
-    status: Literal["DRAFT", "APPROVED"]
+    status: Annotated[PolicyStatus, BeforeValidator(partial(parse_enum, PolicyStatus))]
     text: str | None = None
 
     @model_validator(mode="after")
     def publication_status(self) -> "Policy":
-        if self.status == "APPROVED" and not self.text:
+        if self.status == PolicyStatus.APPROVED and not self.text:
             raise ValueError("approved policy requires text")
-        if self.status == "DRAFT":
+        if self.status == PolicyStatus.DRAFT:
             self.text = None
         return self
 

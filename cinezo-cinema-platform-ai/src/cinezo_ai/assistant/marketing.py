@@ -4,12 +4,14 @@ import json
 import logging
 import re
 import unicodedata
+from functools import partial
 from time import perf_counter
-from typing import Any, Literal
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, BeforeValidator, ConfigDict, ValidationError
 
 from cinezo_ai.assistant import metrics
+from cinezo_ai.assistant.enums import Channel, DraftSource, Tone, parse_enum
 from cinezo_ai.assistant.tools.marketing.schemas import MODELS, Brief, Facebook, Poster, Sms
 
 logger = logging.getLogger(__name__)
@@ -18,8 +20,8 @@ logger = logging.getLogger(__name__)
 class DraftRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     brief: Brief
-    channel: Literal["poster", "facebook", "sms"]
-    tone: Literal["friendly", "exciting", "premium"] = "friendly"
+    channel: Annotated[Channel, BeforeValidator(partial(parse_enum, Channel))]
+    tone: Annotated[Tone, BeforeValidator(partial(parse_enum, Tone))] = Tone.FRIENDLY
 
 
 SAFE = (
@@ -38,18 +40,18 @@ SAFE = (
 
 # Written in words because a small model cannot count characters; Pydantic still enforces the hard limits.
 FIELDS = {
-    "poster": {
+    Channel.POSTER: {
         "headline": "tiêu đề gây chú ý, tối đa 8 từ",
         "subline": "một câu dẫn về nội dung phim, tối đa 14 từ",
         "cta": "lời mời, tối đa 5 từ",
     },
-    "facebook": {
+    Channel.FACEBOOK: {
         "headline": "tiêu đề, tối đa 12 từ",
         "tagline": "một câu dẫn, tối đa 18 từ",
         "body": "2 đến 4 câu kể đúng synopsis, không tiết lộ kết phim; nêu ưu đãi nếu có",
         "call_to_action": "lời mời xem phim, tối đa 8 từ",
     },
-    "sms": {"text": "một tin nhắn có tên Cinezo và tên phim, nêu ưu đãi nếu có, tối đa 22 từ"},
+    Channel.SMS: {"text": "một tin nhắn có tên Cinezo và tên phim, nêu ưu đãi nếu có, tối đa 22 từ"},
 }
 
 
@@ -157,12 +159,12 @@ def fallback(body: DraftRequest) -> dict[str, Any]:
     title = movie.title
     detail = ", ".join([*genres(body), f"{movie.duration} phút"])
     offers = [f"{p.description} (mã {p.code})" for p in body.brief.activePromotions if p.description]
-    if body.channel == "poster":
+    if body.channel == Channel.POSTER:
         subline = detail if len(detail) <= 90 else f"{movie.duration} phút"
         return Poster(
             headline=title[:60], subline=subline, cta="Xem lịch chiếu", layout_hint=SAFE[4]
         ).model_dump()
-    if body.channel == "sms":
+    if body.channel == Channel.SMS:
         base = f"Cinezo: {title[:110]}."
         options = [f"{base} {offer}. Xem lịch chiếu." for offer in offers]
         text = next((t for t in options if len(t) <= 160), f"{base} Xem lịch chiếu.")
@@ -187,9 +189,9 @@ def checked(raw: str, body: DraftRequest) -> dict[str, Any]:
     found = re.search(r"\{.*\}", raw, re.DOTALL)
     parsed = json.loads(found[0] if found else raw)
     built: dict[str, Any] = {}
-    if body.channel == "facebook":
+    if body.channel == Channel.FACEBOOK:
         built["hashtags"] = hashtags(body)
-    elif body.channel == "poster":
+    elif body.channel == Channel.POSTER:
         built["layout_hint"] = SAFE[4]
     if isinstance(parsed, dict):
         parsed = {**parsed, **built}
@@ -303,7 +305,7 @@ def checked(raw: str, body: DraftRequest) -> dict[str, Any]:
     return data
 
 
-TOKEN_LIMITS = {"sms": 128, "poster": 256, "facebook": 512}
+TOKEN_LIMITS = {Channel.SMS: 128, Channel.POSTER: 256, Channel.FACEBOOK: 512}
 # A retry must still finish inside the 120s draft timeout on a slow local GPU.
 RETRY_BUDGET_S = 50.0
 ATTEMPTS = 3
@@ -329,7 +331,7 @@ def generate(body: DraftRequest, model: Any, *, mock: bool = False) -> dict[str,
     validate_input(body)
     if mock:
         metrics.guard("marketing_mock")
-        return {"drafts": fallback(body), "source": "template"}
+        return {"drafts": fallback(body), "source": DraftSource.TEMPLATE}
     reasons = ""
     start = perf_counter()
     for attempt in range(ATTEMPTS):
@@ -343,11 +345,11 @@ def generate(body: DraftRequest, model: Any, *, mock: bool = False) -> dict[str,
             )
             result = checked(raw, body)
             metrics.guard("marketing_generated")
-            return {"drafts": result, "source": "model"}
+            return {"drafts": result, "source": DraftSource.MODEL}
         except (ValueError, TypeError, AttributeError) as exc:
             reasons = rejection(exc)
             logger.warning(
                 "draft rejected channel=%s attempt=%d reason=%s", body.channel, attempt + 1, reasons
             )
             metrics.guard("marketing_repair")
-    return {"drafts": fallback(body), "source": "template"}
+    return {"drafts": fallback(body), "source": DraftSource.TEMPLATE}

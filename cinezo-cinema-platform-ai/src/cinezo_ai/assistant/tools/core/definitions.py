@@ -3,17 +3,18 @@
 import json
 from typing import Any
 
+from cinezo_ai.assistant.enums import Agent, Role, ToolName
 from cinezo_ai.assistant.settings import CONFIG
 from cinezo_ai.mock_tools import ToolDefinition
 
 NAMES = frozenset(
     [
-        "get_low_occupancy_showtimes",
-        "recommend_showtime_changes",
-        "suggest_promotions",
-        "get_concession_performance",
-        "get_marketing_brief",
-        "draft_marketing_copy",
+        ToolName.GET_LOW_OCCUPANCY_SHOWTIMES,
+        ToolName.RECOMMEND_SHOWTIME_CHANGES,
+        ToolName.SUGGEST_PROMOTIONS,
+        ToolName.GET_CONCESSION_PERFORMANCE,
+        ToolName.GET_MARKETING_BRIEF,
+        ToolName.DRAFT_MARKETING_COPY,
     ]
 )
 
@@ -23,10 +24,10 @@ def definitions() -> tuple[ToolDefinition, ...]:
     return tuple(
         ToolDefinition(
             name=t["name"],
-            agent="business",
+            agent=Agent.BUSINESS,
             description=t["description"],
             parameters=t["parameters"],
-            allowed_roles=("ADMIN", "MANAGER"),
+            allowed_roles=(Role.ADMIN, Role.MANAGER),
         )
         for t in raw["tools"]["business"]
         if t["name"] in NAMES

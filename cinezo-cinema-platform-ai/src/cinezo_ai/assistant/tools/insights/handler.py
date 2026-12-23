@@ -1,3 +1,4 @@
+from cinezo_ai.assistant.enums import ToolName
 from cinezo_ai.assistant.tools.core import management
 from cinezo_ai.assistant.tools.core.client import ApiClient
 from cinezo_ai.assistant.tools.core.context import Context
@@ -7,9 +8,9 @@ from cinezo_ai.llm import ToolCallRequest
 from cinezo_ai.mock_tools import ToolResult
 
 SCHEMAS: dict[str, type[ReadData]] = {
-    "get_low_occupancy_showtimes": schemas.Windows,
-    "recommend_showtime_changes": schemas.Recommendations,
-    "suggest_promotions": schemas.Recommendations,
+    ToolName.GET_LOW_OCCUPANCY_SHOWTIMES: schemas.Windows,
+    ToolName.RECOMMEND_SHOWTIME_CHANGES: schemas.Recommendations,
+    ToolName.SUGGEST_PROMOTIONS: schemas.Recommendations,
 }
 
 

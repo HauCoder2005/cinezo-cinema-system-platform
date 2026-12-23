@@ -6,6 +6,7 @@ from typing import Any, cast
 
 import yaml
 
+from cinezo_ai.assistant.enums import Behavior, Role
 from cinezo_ai.assistant.guards import contains_phrase, normalized_words
 from cinezo_ai.assistant.settings import CONFIG
 from cinezo_ai.assistant.tools import Context, Executor
@@ -50,8 +51,8 @@ def self_info_safe(question: str, *, require_topic: bool = True) -> bool:
 def self_info_fallback(
     question: str, behavior: str, reason: str | None, slots: frozenset[str], known_slots: set[str]
 ) -> bool:
-    eligible = (behavior == "refuse" and reason in config()["self_info"]["fallback_refusals"]) or (
-        behavior == "clarify" and (not slots or not slots <= known_slots)
+    eligible = (behavior == Behavior.REFUSE and reason in config()["self_info"]["fallback_refusals"]) or (
+        behavior == Behavior.CLARIFY and (not slots or not slots <= known_slots)
     )
     return eligible and self_info_safe(question, require_topic=False)
 
@@ -101,18 +102,18 @@ def reply(intent: str, context: Context, executor: Executor, templates: dict[str
         name = name.replace(context.access_token, "")
     name = name.strip()[:80]
     scope = ""
-    if context.role in {"MANAGER", "STAFF"}:
+    if context.role in {Role.MANAGER, Role.STAFF}:
         provider = getattr(executor, "branch_catalogue", None)
         catalogue = provider() if provider else ()
         branch = next((name for ident, name, _ in catalogue if ident == context.branch_id), None)
         scope = (
             templates["staff_unassigned"]
-            if context.role == "STAFF" and context.branch_id is None
-            else templates["staff_scope" if context.role == "STAFF" else "manager_scope"].format(
+            if context.role == Role.STAFF and context.branch_id is None
+            else templates["staff_scope" if context.role == Role.STAFF else "manager_scope"].format(
                 branch=branch or templates["unknown_branch"]
             )
         )
-    elif context.role == "ADMIN":
+    elif context.role == Role.ADMIN:
         scope = templates["admin_scope"]
     return str(templates["whoami"]).format(
         name=templates["display_name"].format(name=name) if name else "",

@@ -9,6 +9,8 @@ from typing import Any
 import yaml
 from pydantic import BaseModel
 
+from cinezo_ai.assistant.enums import Behavior, ToolName
+
 
 class ReplyTemplates(BaseModel):
     slot_combinations: dict[str, str]
@@ -30,11 +32,11 @@ def parse_structured_reply(content: str) -> dict[str, Any] | None:
         value = json.loads(content)
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid assistant JSON: {exc.msg}") from exc
-    if not isinstance(value, dict) or value.get("behavior") not in ("clarify", "refuse"):
+    if not isinstance(value, dict) or value.get("behavior") not in (Behavior.CLARIFY, Behavior.REFUSE):
         return None
     if "expected_reply_intent" in value:
         raise ValueError("invalid assistant JSON: expected_reply_intent is not part of format v2")
-    if value["behavior"] == "clarify":
+    if value["behavior"] == Behavior.CLARIFY:
         slots = value.get("missing_slots")
         if (
             not isinstance(slots, list)
@@ -53,7 +55,7 @@ def render_reply(content: str, templates: ReplyTemplates) -> str:
     reply = parse_structured_reply(content)
     if reply is None:
         return content
-    if reply["behavior"] == "refuse":
+    if reply["behavior"] == Behavior.REFUSE:
         return templates.refuse_reasons.get(reply["refuse_reason"], templates.fallbacks["refuse"])
     key = "+".join(sorted(set(reply["missing_slots"])))
     if template := templates.slot_combinations.get(key):
@@ -100,7 +102,7 @@ def render_business_result(result: Any, templates: dict[str, str]) -> str:
                     tickets=row["totalTicketsSold"],
                 )
             )
-    if result.name == "compare_revenue_periods":
+    if result.name == ToolName.COMPARE_REVENUE_PERIODS:
         first, second = (Decimal(str(r["summary"]["totalRevenue"])) for r in reports)
         percent = (
             (f"{(second - first) / first * 100:.2f}".replace(".", ",") + "%")

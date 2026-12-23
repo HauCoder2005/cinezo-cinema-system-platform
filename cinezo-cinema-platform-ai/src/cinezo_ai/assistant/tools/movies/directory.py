@@ -2,6 +2,7 @@
 
 import httpx
 
+from cinezo_ai.assistant.enums import MovieStatus
 from cinezo_ai.assistant.tools.core.client import ApiClient
 from cinezo_ai.assistant.tools.core.parsing import records
 from cinezo_ai.assistant.tools.movies import paths
@@ -18,7 +19,7 @@ def movie_directory(api: ApiClient) -> tuple[tuple[int, str], ...]:
             for row in rows:
                 if type(row["id"]) is not int or row["id"] < 1 or not isinstance(row["title"], str):
                     raise ValueError("invalid movie")
-                if row.get("status") in {"NOW_SHOWING", "COMING_SOON"}:
+                if row.get("status") in {MovieStatus.NOW_SHOWING, MovieStatus.COMING_SOON}:
                     movies.append((row["id"], row["title"]))
             if len(rows) < PAGE_SIZE:
                 return tuple(movies)

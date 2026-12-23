@@ -48,7 +48,7 @@ def test_core_knows_no_category() -> None:
 
 
 def test_tools_never_import_the_conversation_layer() -> None:
-    allowed = {"tools", "metrics", "settings"}
+    allowed = {"tools", "metrics", "settings", "enums", "permissions"}
     for path in ROOT.rglob("*.py"):
         used = {n.removeprefix(PREFIX).split(".")[0] for n in imports(path) if n.startswith(PREFIX)}
         assert used <= allowed, path

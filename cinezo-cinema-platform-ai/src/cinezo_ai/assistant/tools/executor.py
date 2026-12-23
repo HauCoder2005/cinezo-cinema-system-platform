@@ -2,6 +2,7 @@
 
 import httpx
 
+from cinezo_ai.assistant.enums import ToolError
 from cinezo_ai.assistant.tools.bookings import handler as bookings
 from cinezo_ai.assistant.tools.cinemas.directory import Branch, BranchDirectory
 from cinezo_ai.assistant.tools.core.client import ApiClient
@@ -27,7 +28,7 @@ class BackendToolExecutor:
             return checked
         handler = HANDLERS[context.agent].get(checked.name)
         if handler is None:
-            return ToolResult(name=checked.name, ok=False, error="not_available")
+            return ToolResult(name=checked.name, ok=False, error=ToolError.NOT_AVAILABLE)
         return handler(self._api, checked, context)
 
     def branch_catalogue(self) -> tuple[Branch, ...]:

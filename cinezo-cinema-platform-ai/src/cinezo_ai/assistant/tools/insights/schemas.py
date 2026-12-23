@@ -1,7 +1,11 @@
 """Occupancy windows and the suggestions built from them."""
 
-from pydantic import Field, NonNegativeInt, PositiveInt
+from functools import partial
+from typing import Annotated
 
+from pydantic import BeforeValidator, Field, NonNegativeInt, PositiveInt
+
+from cinezo_ai.assistant.enums import TimeSlot, parse_enum
 from cinezo_ai.assistant.tools.core.parsing import ReadData
 from cinezo_ai.assistant.tools.reports.schemas import Promotions
 
@@ -10,7 +14,7 @@ class Window(ReadData):
     movieId: PositiveInt
     title: str
     weekday: int = Field(ge=1, le=7)
-    timeSlot: str = Field(pattern="^(MORNING|AFTERNOON|EVENING|LATE)$")
+    timeSlot: Annotated[TimeSlot, BeforeValidator(partial(parse_enum, TimeSlot))]
     showtimes: NonNegativeInt
     capacity: NonNegativeInt
     tickets: NonNegativeInt

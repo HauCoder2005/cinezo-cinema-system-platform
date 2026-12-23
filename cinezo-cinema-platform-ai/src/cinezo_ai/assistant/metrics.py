@@ -7,6 +7,8 @@ from typing import Any
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
+from cinezo_ai.assistant.enums import ToolError, ToolName
+
 REGISTRY = CollectorRegistry()
 PREFIX = "cinezo_assistant_"
 BUCKETS = (0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 180)
@@ -48,34 +50,8 @@ inflight = Gauge(PREFIX + "inflight_requests", "Active chat requests", registry=
 request_failure: ContextVar[str | None] = ContextVar("assistant_failure", default=None)
 http_failure: ContextVar[str | None] = ContextVar("assistant_http_failure", default=None)
 
-TOOL_NAMES = frozenset(
-    {
-        "search_movies",
-        "search_cinemas",
-        "search_showtimes",
-        "get_movie_details",
-        "get_available_seats",
-        "calculate_booking_price",
-        "get_my_bookings",
-        "search_policy",
-        "get_trending_movies",
-        "get_revenue_report",
-        "compare_revenue_periods",
-        "get_branch_performance",
-        "get_movie_performance",
-        "get_occupancy_report",
-        "get_promotion_performance",
-        "predict_occupancy",
-        "forecast_revenue",
-        "lookup_booking",
-        "get_low_occupancy_showtimes",
-        "recommend_showtime_changes",
-        "suggest_promotions",
-        "get_concession_performance",
-        "get_marketing_brief",
-        "draft_marketing_copy",
-    }
-)
+TOOL_NAMES = frozenset(ToolName)
+
 GUARD_NAMES = frozenset(
     {
         "self_info_fallback",
@@ -140,12 +116,12 @@ def tool[T](name: str, invoke: Callable[[], T]) -> T:
             error = getattr(result, "error", None)
             status = http_failure.get() or (
                 "exception"
-                if error == "timeout"
+                if error == ToolError.TIMEOUT
                 else "server_error"
-                if error == "backend_error"
+                if error == ToolError.BACKEND_ERROR
                 else "client_error"
             )
-            request_failure.set("timeout" if error == "timeout" else "error")
+            request_failure.set("timeout" if error == ToolError.TIMEOUT else "error")
         return result
     except Exception:
         request_failure.set("error")

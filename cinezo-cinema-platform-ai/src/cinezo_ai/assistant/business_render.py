@@ -6,12 +6,22 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from cinezo_ai.assistant.enums import DraftSource, MovieStatus, TimeSlot, ToolError, ToolName
 from cinezo_ai.mock_tools import ToolResult
 from cinezo_ai.reply_renderer import vnd
 
-SLOTS = {"MORNING": "buổi sáng", "AFTERNOON": "buổi chiều", "EVENING": "buổi tối", "LATE": "suất khuya"}
+SLOTS = {
+    TimeSlot.MORNING: "buổi sáng",
+    TimeSlot.AFTERNOON: "buổi chiều",
+    TimeSlot.EVENING: "buổi tối",
+    TimeSlot.LATE: "suất khuya",
+}
 CONFIDENCE = {"LOW": "thấp", "MEDIUM": "vừa", "HIGH": "cao"}
-STATUSES = {"NOW_SHOWING": "đang chiếu", "COMING_SOON": "sắp chiếu", "ENDED": "đã ngừng chiếu"}
+STATUSES = {
+    MovieStatus.NOW_SHOWING: "đang chiếu",
+    MovieStatus.COMING_SOON: "sắp chiếu",
+    MovieStatus.ENDED: "đã ngừng chiếu",
+}
 WEEKDAYS = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật"]
 METHOD = "trung bình cùng thứ trong 8 tuần gần nhất"
 BASES = {
@@ -83,26 +93,27 @@ def window(row: dict[str, Any], templates: dict[str, str]) -> str:
 
 def render(result: ToolResult, templates: dict[str, str]) -> str:
     if not result.ok or result.payload is None:
-        return templates.get(result.error or "backend_error", templates["backend_error"])
+        return templates.get(result.error or ToolError.BACKEND_ERROR, templates["backend_error"])
     data = result.payload
-    target = data["brief"] if result.name == "draft_marketing_copy" else data
-    heading = "" if result.name == "draft_marketing_copy" else period(target)
+    target = data["brief"] if result.name == ToolName.DRAFT_MARKETING_COPY else data
+    heading = "" if result.name == ToolName.DRAFT_MARKETING_COPY else period(target)
     if heading and data.get("branchName"):
         heading = f"{data['branchName']}, {heading}"
     text = render_content(result, templates)
     default_basis = (
         "NET_ORDER_INCLUDING_CONCESSIONS"
-        if result.name in {"get_promotion_performance", "forecast_revenue", "get_marketing_brief"}
-        else ("GROSS_CONCESSION_LINES" if result.name == "get_concession_performance" else "")
+        if result.name
+        in {ToolName.GET_PROMOTION_PERFORMANCE, ToolName.FORECAST_REVENUE, ToolName.GET_MARKETING_BRIEF}
+        else ("GROSS_CONCESSION_LINES" if result.name == ToolName.GET_CONCESSION_PERFORMANCE else "")
     )
     basis = BASES.get(target.get("revenueBasis", default_basis), "")
-    return heading + text + ("\n" + basis if basis and result.name != "draft_marketing_copy" else "")
+    return heading + text + ("\n" + basis if basis and result.name != ToolName.DRAFT_MARKETING_COPY else "")
 
 
 def render_content(result: ToolResult, templates: dict[str, str]) -> str:
     name, data = result.name, result.payload or {}
-    if name in {"forecast_revenue", "predict_occupancy"}:
-        fmt = percent if name == "predict_occupancy" else vnd
+    if name in {ToolName.FORECAST_REVENUE, ToolName.PREDICT_OCCUPANCY}:
+        fmt = percent if name == ToolName.PREDICT_OCCUPANCY else vnd
         text = templates["forecast_result"].format(
             value=fmt(data.get("total", data.get("estimate"))),
             low=fmt(data["low"]),
@@ -110,17 +121,17 @@ def render_content(result: ToolResult, templates: dict[str, str]) -> str:
             method=METHOD,
             weeks=data["weeksUsed"],
         )
-        if name == "predict_occupancy":
+        if name == ToolName.PREDICT_OCCUPANCY:
             text += (
                 f" Sức chứa đã lên lịch: {data['scheduledCapacity']} ghế; "
                 f"vé ước tính: {data['expectedTickets']}."
             )
         if data["insufficientHistory"]:
             text += " " + templates["insufficient_history"]
-        if name == "forecast_revenue" and data["days"]:
+        if name == ToolName.FORECAST_REVENUE and data["days"]:
             text += busiest_days(data["days"], templates)
         return text
-    if name == "get_promotion_performance":
+    if name == ToolName.GET_PROMOTION_PERFORMANCE:
         formatted = data | {k: vnd(data[k]) for k in ("totalDiscount", "grossRevenue", "netRevenue")}
         formatted["promotionShare"] = percent(data["promotionShare"])
         return (
@@ -132,9 +143,9 @@ def render_content(result: ToolResult, templates: dict[str, str]) -> str:
                 for r in data["promotions"][:5]
             )
         )
-    if name == "get_low_occupancy_showtimes":
+    if name == ToolName.GET_LOW_OCCUPANCY_SHOWTIMES:
         return "\n".join(window(row, templates) for row in data["items"][:5]) or templates["empty"]
-    if name in {"recommend_showtime_changes", "suggest_promotions"}:
+    if name in {ToolName.RECOMMEND_SHOWTIME_CHANGES, ToolName.SUGGEST_PROMOTIONS}:
         lines = []
         for row in data["items"][:5]:
             band = (
@@ -157,7 +168,7 @@ def render_content(result: ToolResult, templates: dict[str, str]) -> str:
             formatted["method"] = "so sánh thực thu trung bình mỗi đơn đã thanh toán"
             lines.append(templates["promotion_observation"].format(**formatted))
         return "\n".join(lines) or templates["empty"]
-    if name == "get_concession_performance":
+    if name == ToolName.GET_CONCESSION_PERFORMANCE:
         formatted = data | {"revenue": vnd(data["revenue"]), "attachRate": percent(data["attachRate"])}
         return (
             templates["concession_result"].format(**formatted)
@@ -167,7 +178,7 @@ def render_content(result: ToolResult, templates: dict[str, str]) -> str:
                 for row in data["items"][:5]
             )
         )
-    if name == "get_marketing_brief":
+    if name == ToolName.GET_MARKETING_BRIEF:
         movie = data["movie"]
         return (
             templates["brief_result"].format(
@@ -179,8 +190,8 @@ def render_content(result: ToolResult, templates: dict[str, str]) -> str:
             + "\n"
             + "\n".join(window(row, templates) for row in data["bestWindows"][:5])
         )
-    if name == "draft_marketing_copy":
+    if name == ToolName.DRAFT_MARKETING_COPY:
         values = [", ".join(v) if isinstance(v, list) else v for v in data["drafts"].values()]
-        source = "mô hình" if data.get("source") == "model" else "mẫu dữ kiện"
+        source = "mô hình" if data.get("source") == DraftSource.MODEL else "mẫu dữ kiện"
         return templates["draft_notice"] + f"\nNguồn: {source}.\n" + "\n".join(values)
     return templates["empty"]

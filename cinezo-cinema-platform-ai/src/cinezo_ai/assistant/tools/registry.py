@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from typing import Any
 
+from cinezo_ai.assistant.enums import Agent, ToolError, ToolName
 from cinezo_ai.assistant.tools.bookings import handler as bookings
 from cinezo_ai.assistant.tools.bookings import schemas as booking_data
 from cinezo_ai.assistant.tools.cinemas import handler as cinemas
@@ -26,32 +27,32 @@ from cinezo_ai.mock_tools import ToolResult
 Handler = Callable[[ApiClient, ToolCallRequest, Context], ToolResult]
 
 CUSTOMER_HANDLERS: dict[str, Handler] = {
-    "search_movies": movies.search,
-    "get_movie_details": movies.details,
-    "get_trending_movies": movies.trending,
-    "search_cinemas": cinemas.search,
-    "search_showtimes": showtimes.search,
-    "get_available_seats": showtimes.available_seats,
-    "get_my_bookings": bookings.mine,
-    "calculate_booking_price": bookings.price,
-    "search_policy": policies.search,
+    ToolName.SEARCH_MOVIES: movies.search,
+    ToolName.GET_MOVIE_DETAILS: movies.details,
+    ToolName.GET_TRENDING_MOVIES: movies.trending,
+    ToolName.SEARCH_CINEMAS: cinemas.search,
+    ToolName.SEARCH_SHOWTIMES: showtimes.search,
+    ToolName.GET_AVAILABLE_SEATS: showtimes.available_seats,
+    ToolName.GET_MY_BOOKINGS: bookings.mine,
+    ToolName.CALCULATE_BOOKING_PRICE: bookings.price,
+    ToolName.SEARCH_POLICY: policies.search,
 }
 REVENUE_HANDLERS: dict[str, Handler] = {
-    "get_revenue_report": reports.revenue,
-    "compare_revenue_periods": reports.revenue,
-    "get_branch_performance": reports.revenue,
-    "get_movie_performance": reports.revenue,
-    "get_occupancy_report": reports.occupancy,
+    ToolName.GET_REVENUE_REPORT: reports.revenue,
+    ToolName.COMPARE_REVENUE_PERIODS: reports.revenue,
+    ToolName.GET_BRANCH_PERFORMANCE: reports.revenue,
+    ToolName.GET_MOVIE_PERFORMANCE: reports.revenue,
+    ToolName.GET_OCCUPANCY_REPORT: reports.occupancy,
 }
 EXTENDED_HANDLERS: dict[str, Handler] = {
     **dict.fromkeys(REPORT_PATHS, reports.extended),
     **dict.fromkeys(INSIGHT_PATHS, insights.read),
-    "get_marketing_brief": marketing.brief,
-    "draft_marketing_copy": marketing.draft,
+    ToolName.GET_MARKETING_BRIEF: marketing.brief,
+    ToolName.DRAFT_MARKETING_COPY: marketing.draft,
 }
 HANDLERS: dict[str, dict[str, Handler]] = {
-    "customer": CUSTOMER_HANDLERS,
-    "business": REVENUE_HANDLERS | EXTENDED_HANDLERS,
+    Agent.CUSTOMER: CUSTOMER_HANDLERS,
+    Agent.BUSINESS: REVENUE_HANDLERS | EXTENDED_HANDLERS,
 }
 
 EXTENDED_PATHS = REPORT_PATHS | INSIGHT_PATHS | MARKETING_PATHS
@@ -59,13 +60,13 @@ BUSINESS_REPORTS = frozenset(REVENUE_HANDLERS)
 BUSINESS_TOOLS = BUSINESS_REPORTS | frozenset(EXTENDED_HANDLERS)
 
 CUSTOMER_PARSERS: dict[str, Callable[[Any], dict[str, Any]]] = {
-    "search_movies": movie_data.movies,
-    "get_movie_details": movie_data.movie_details,
-    "search_cinemas": cinema_data.cinemas,
-    "search_showtimes": showtime_data.showtimes,
-    "get_available_seats": showtime_data.available_seats,
-    "get_my_bookings": booking_data.my_bookings,
-    "calculate_booking_price": booking_data.booking_price,
+    ToolName.SEARCH_MOVIES: movie_data.movies,
+    ToolName.GET_MOVIE_DETAILS: movie_data.movie_details,
+    ToolName.SEARCH_CINEMAS: cinema_data.cinemas,
+    ToolName.SEARCH_SHOWTIMES: showtime_data.showtimes,
+    ToolName.GET_AVAILABLE_SEATS: showtime_data.available_seats,
+    ToolName.GET_MY_BOOKINGS: booking_data.my_bookings,
+    ToolName.CALCULATE_BOOKING_PRICE: booking_data.booking_price,
 }
 
 
@@ -74,4 +75,4 @@ def result(name: str, raw: Any) -> ToolResult:
     try:
         return ToolResult(name=name, ok=True, payload=CUSTOMER_PARSERS[name](raw))
     except (KeyError, TypeError, ValueError):
-        return ToolResult(name=name, ok=False, error="backend_error")
+        return ToolResult(name=name, ok=False, error=ToolError.BACKEND_ERROR)
