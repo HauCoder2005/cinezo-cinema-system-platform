@@ -49,7 +49,7 @@ import com.cinezo.service.assistant.AssistantService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 
-@WebMvcTest(AssistantController.class)
+@WebMvcTest(controllers = AssistantController.class, properties = "app.rate-limit.enabled=false")
 @Import({SecurityConfig.class, JwtAuthFilter.class, AuthCookieService.class, AssistantService.class,
         AssistantControllerTest.HttpConfiguration.class})
 class AssistantControllerTest {

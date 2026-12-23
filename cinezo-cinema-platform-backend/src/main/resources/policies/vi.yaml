@@ -1,0 +1,31 @@
+{
+  "version": "2026-12-23.v1",
+  "membership_points": {
+    "status": "DRAFT",
+    "text": "DRAFT — cần duyệt. Cần đối chiếu thể lệ thành viên hiện hành để xác định cách tích và sử dụng điểm. Dự thảo chưa xác định tỷ lệ quy đổi hay thời hạn."
+  },
+  "ticket_pickup": {
+    "status": "DRAFT",
+    "text": "DRAFT — cần duyệt. Cần làm theo hướng dẫn được gửi kèm vé hoặc thông báo chính thức của rạp. Dự thảo chưa xác định giấy tờ và thời điểm nhận vé."
+  },
+  "food_and_drink": {
+    "status": "DRAFT",
+    "text": "DRAFT — cần duyệt. Cần kiểm tra nội quy của rạp về đồ ăn và thức uống mang từ bên ngoài. Dự thảo chưa xác định mặt hàng được phép."
+  },
+  "refund_exchange": {
+    "status": "DRAFT",
+    "text": "DRAFT — cần duyệt. Các yêu cầu hoàn hoặc đổi vé cần được đối chiếu theo chính sách đã duyệt cho kênh bán và loại vé. Dự thảo chưa quy định phí, thời hạn hay điều kiện áp dụng."
+  },
+  "payment_methods": {
+    "status": "DRAFT",
+    "text": "DRAFT — cần duyệt. Cần kiểm tra các phương thức khả dụng tại thời điểm thanh toán. Dự thảo chưa cam kết phương thức nào cho từng kênh."
+  },
+  "other": {
+    "status": "DRAFT",
+    "text": "DRAFT — cần duyệt. Chuyển câu hỏi chưa có chủ đề phù hợp đến kênh hỗ trợ đã được Cinezo công bố."
+  },
+  "age_rating": {
+    "status": "DRAFT",
+    "text": "DRAFT — cần duyệt. Cần tra phân loại chính thức của phim và quy định kiểm tra độ tuổi trước khi tư vấn. Dự thảo chưa xác định ngoại lệ hay giấy tờ chấp nhận."
+  }
+}
