@@ -1,0 +1,32 @@
+- scenario_id: rc10_clarify_get_marketing_brief
+  agent: business
+  category: clarify
+  difficulty: easy
+  description: Thiếu phim cần hỏi lại từ danh mục live
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: clarify
+  templates:
+  - Lấy brief phim giúp tôi.
+  - Tóm tắt marketing của phim nào đó.
+  - lay brief phim chua chon ten
+  expected_reply_intent: ask_movie
+  forbidden_tools:
+  - get_marketing_brief
+- scenario_id: rc10_clarify_draft_marketing_copy
+  agent: business
+  category: clarify
+  difficulty: easy
+  description: Thiếu phim cần hỏi lại từ danh mục live
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: clarify
+  templates:
+  - Viết quảng cáo Facebook giúp tôi.
+  - Soạn bản nháp quảng cáo cho phim chưa chọn.
+  - viet quang cao chua chon phim
+  expected_reply_intent: ask_movie
+  forbidden_tools:
+  - draft_marketing_copy
