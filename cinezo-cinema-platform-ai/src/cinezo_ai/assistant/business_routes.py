@@ -14,7 +14,7 @@ from cinezo_ai.mock_tools import ToolResult
 def execute(
     name: str, question: str, context: Context, executor: Executor, now: datetime, templates: dict[str, str]
 ) -> tuple[str, str, list[ToolCallRequest], list[ToolResult]]:
-    from cinezo_ai.assistant.business_render import render
+    from cinezo_ai.assistant.business_render import render, with_branch_name
 
     if context.role not in {"ADMIN", "MANAGER"}:
         metrics.guard("staff_reports_denied")
@@ -86,7 +86,7 @@ def execute(
         if not 2 <= args["weeks"] <= 8:
             return templates["clarify_weeks"], "clarify", [], []
     call = ToolCallRequest(name=name, arguments=args)
-    result = metrics.tool(name, lambda: executor.execute(call, context))
+    result = with_branch_name(metrics.tool(name, lambda: executor.execute(call, context)), directory)
     metrics.guard("business_deterministic")
     text = render(result, templates)
     behavior = (

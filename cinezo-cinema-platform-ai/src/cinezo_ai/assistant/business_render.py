@@ -1,5 +1,6 @@
 """Vietnamese business replies. Every reporting period and metric has an explicit unit."""
 
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
@@ -11,6 +12,7 @@ from cinezo_ai.reply_renderer import vnd
 SLOTS = {"MORNING": "buổi sáng", "AFTERNOON": "buổi chiều", "EVENING": "buổi tối", "LATE": "suất khuya"}
 CONFIDENCE = {"LOW": "thấp", "MEDIUM": "vừa", "HIGH": "cao"}
 STATUSES = {"NOW_SHOWING": "đang chiếu", "COMING_SOON": "sắp chiếu", "ENDED": "đã ngừng chiếu"}
+WEEKDAYS = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật"]
 METHOD = "trung bình cùng thứ trong 8 tuần gần nhất"
 BASES = {
     "NET_ORDER_INCLUDING_CONCESSIONS": "Thực thu đơn hàng, gồm vé và bắp nước sau giảm giá.",
@@ -40,11 +42,42 @@ def period(data: dict[str, Any]) -> str:
     return f"{date_label(start)}–{date_label(end)}\n" if start and end else ""
 
 
+def with_branch_name(result: ToolResult, directory: Sequence[tuple[int, str, tuple[str, ...]]]) -> ToolResult:
+    """Name the branch in every extended report, so a wrong scope is visible instead of just a number."""
+    from cinezo_ai.assistant.tools import EXTENDED_PATHS
+
+    if not result.ok or result.name not in EXTENDED_PATHS or "cinemaId" not in (result.payload or {}):
+        return result
+    payload = result.payload or {}
+    ident = payload["cinemaId"]
+    name = next((name for branch, name, _ in directory if branch == ident), f"Chi nhánh số {ident}")
+    return result.model_copy(update={"payload": payload | {"branchName": name if ident else "Toàn chuỗi"}})
+
+
+def busiest_days(days: list[dict[str, Any]], templates: dict[str, str]) -> str:
+    """Best and weakest day: a single total does not help a manager plan staff or offers."""
+    best, worst = max(days, key=lambda d: d["estimate"]), min(days, key=lambda d: d["estimate"])
+    if best["estimate"] == worst["estimate"]:
+        return ""
+
+    def label(row: dict[str, Any]) -> str:
+        day = date.fromisoformat(row["date"])
+        if len(days) > 7:
+            return "mỗi " + WEEKDAYS[day.weekday()].lower()
+        return f"{WEEKDAYS[day.weekday()]} {day:%d/%m}"
+
+    return "\n" + templates["forecast_days"].format(
+        best=label(best),
+        bestValue=vnd(best["estimate"]),
+        worst=label(worst),
+        worstValue=vnd(worst["estimate"]),
+    )
+
+
 def window(row: dict[str, Any], templates: dict[str, str]) -> str:
-    weekdays = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật"]
     values = row | {"timeSlot": SLOTS.get(row["timeSlot"], "khung giờ chưa xác định")}
     return templates["window_result"].format(
-        **values, weekdayLabel=weekdays[row["weekday"] - 1], occupancy=percent(row["avgOccupancy"])
+        **values, weekdayLabel=WEEKDAYS[row["weekday"] - 1], occupancy=percent(row["avgOccupancy"])
     )
 
 
@@ -54,6 +87,8 @@ def render(result: ToolResult, templates: dict[str, str]) -> str:
     data = result.payload
     target = data["brief"] if result.name == "draft_marketing_copy" else data
     heading = "" if result.name == "draft_marketing_copy" else period(target)
+    if heading and data.get("branchName"):
+        heading = f"{data['branchName']}, {heading}"
     text = render_content(result, templates)
     default_basis = (
         "NET_ORDER_INCLUDING_CONCESSIONS"
@@ -82,6 +117,8 @@ def render_content(result: ToolResult, templates: dict[str, str]) -> str:
             )
         if data["insufficientHistory"]:
             text += " " + templates["insufficient_history"]
+        if name == "forecast_revenue" and data["days"]:
+            text += busiest_days(data["days"], templates)
         return text
     if name == "get_promotion_performance":
         formatted = data | {k: vnd(data[k]) for k in ("totalDiscount", "grossRevenue", "netRevenue")}

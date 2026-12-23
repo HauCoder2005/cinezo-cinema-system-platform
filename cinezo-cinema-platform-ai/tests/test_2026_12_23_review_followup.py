@@ -310,3 +310,87 @@ def test_wrong_age_rating_is_rejected(text: str) -> None:
 def test_real_age_rating_is_kept() -> None:
     text = "Avatar 2, phân loại T13, chiếu tại Cinezo"
     assert marketing.checked(json.dumps({"text": text}, ensure_ascii=False), body())["text"] == text
+
+
+FORECAST = {
+    "method": "same_weekday_mean_min_max_8_completed_weeks",
+    "weeksUsed": 8,
+    "insufficientHistory": False,
+    "low": 1,
+    "high": 9,
+}
+
+
+def forecast_service(tmp_path: Path, tool: str, args: dict[str, object], sent: list[dict[str, str]]):
+    import httpx
+    from test_2026_12_15_assistant_service import CAT, Fake, call
+
+    from cinezo_ai.assistant.orchestrator import Assistant
+    from cinezo_ai.assistant.tools import BackendToolExecutor
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        params = dict(request.url.params)
+        if request.url.path == "/api/public/cinemas":
+            rows = [{"id": 1, "name": "Cinezo Nguyễn Huệ"}, {"id": 2, "name": "Cinezo Hai Bà Trưng"}]
+            return httpx.Response(200, json={"data": rows, "meta": {"total": 2}})
+        sent.append(params)
+        branch = int(params["cinemaId"]) if "cinemaId" in params else None
+        if tool == "forecast_revenue":
+            flags = {"low": 1, "high": 9, "weeksUsed": 8, "insufficientHistory": False}
+            days = [
+                {"date": "2026-12-26", "estimate": 9} | flags,
+                {"date": "2026-12-29", "estimate": 2} | flags,
+            ]
+            data = FORECAST | {"cinemaId": branch, "total": 11, "days": days}
+        elif tool == "predict_occupancy":
+            data = FORECAST | {"cinemaId": branch, "movieId": None, "date": params["date"], "estimate": 0.5}
+            data |= {"low": 0.1, "high": 0.9, "scheduledCapacity": 10, "expectedTickets": 5}
+        else:
+            zero = ("paidBookings", "promotedBookings", "promotionShare", "totalDiscount", "grossRevenue")
+            data = dict.fromkeys((*zero, "netRevenue"), 0) | {"cinemaId": branch, "promotions": []}
+            data |= {"startDate": params["startDate"], "endDate": params["endDate"]}
+        return httpx.Response(200, json={"data": data})
+
+    client = httpx.Client(base_url="http://backend", transport=httpx.MockTransport(handle))
+    settings = Settings(internal_token="internal", trace_dir=tmp_path)  # type: ignore[arg-type]
+    return Assistant(settings, Fake([call(tool, args)]), BackendToolExecutor(CAT, client))
+
+
+@pytest.mark.parametrize(
+    ("tool", "args", "question"),
+    [
+        ("forecast_revenue", {"horizon_days": 7}, "Dự báo doanh thu {} 7 ngày tới"),
+        ("predict_occupancy", {"date": "2027-01-02"}, "Dự báo tỷ lệ lấp đầy {} ngày 2/1/2027"),
+        (
+            "get_promotion_performance",
+            {"start_date": "2026-12-01", "end_date": "2026-12-20"},
+            "Hiệu quả khuyến mãi {} từ 1/12/2026 đến 20/12/2026",
+        ),
+    ],
+)
+def test_named_branch_reaches_every_extended_report_in_one_model_turn(
+    tmp_path: Path, tool: str, args: dict[str, object], question: str
+) -> None:
+    from cinezo_ai.assistant.tools import Context
+
+    admin = Context("ADMIN", True, "token", "business")
+    sent: list[dict[str, str]] = []
+    answer = forecast_service(tmp_path, tool, args, sent).chat(question.format("Hai Bà Trưng"), admin)
+    assert sent[0]["cinemaId"] == "2" and answer.reply.startswith("Cinezo Hai Bà Trưng, ")
+    assert answer.steps == 1
+
+    sent.clear()
+    answer = forecast_service(tmp_path, tool, args, sent).chat(question.format("toàn chuỗi"), admin)
+    assert "cinemaId" not in sent[0] and answer.reply.startswith("Toàn chuỗi, ")
+
+    sent.clear()
+    wrong = forecast_service(tmp_path, tool, {**args, "branch_id": 1}, sent)
+    assert wrong.chat(question.format("Hai Bà Trưng"), admin).behavior == "clarify" and not sent
+
+
+def test_revenue_forecast_names_best_and_weakest_day(tmp_path: Path) -> None:
+    from cinezo_ai.assistant.tools import Context
+
+    assistant = forecast_service(tmp_path, "forecast_revenue", {"horizon_days": 7}, [])
+    reply = assistant.chat("Dự báo doanh thu 7 ngày tới", Context("MANAGER", True, "t", "business", 1)).reply
+    assert "Cao nhất: Thứ bảy 26/12" in reply and "Thấp nhất: Thứ ba 29/12" in reply

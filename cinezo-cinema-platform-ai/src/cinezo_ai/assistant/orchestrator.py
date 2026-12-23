@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel
 
 from cinezo_ai.assistant import business_routes, dialogue, metrics, prompt, routing
-from cinezo_ai.assistant.business_render import STATUSES
+from cinezo_ai.assistant.business_render import STATUSES, with_branch_name
 from cinezo_ai.assistant.business_render import render as render_extended
 from cinezo_ai.assistant.guards import (
     CUSTOMER_GUIDANCE,
@@ -531,7 +531,7 @@ class Assistant:
                             args["branch_id"] = context.branch_id
                     elif context.role != "ADMIN":
                         reason = "unauthorized"
-                    elif call.name in BUSINESS_REPORTS and not (
+                    elif call.name in BUSINESS_TOOLS and not (
                         call.name == "get_movie_performance" and args.get("sort_by") == "occupancy"
                     ):
                         if len(mentioned) > 1:
@@ -618,6 +618,8 @@ class Assistant:
                     if not business and call.name not in schemas
                     else metrics.tool(call.name, partial(self.executor.execute, call, context))
                 )
+                if business:
+                    result = with_branch_name(result, catalogue or ())
                 calls.append(call)
                 results.append(result)
                 step_calls.append(call)
@@ -651,7 +653,7 @@ class Assistant:
             final_business_report = (
                 business
                 and bool(step_results)
-                and all(r.name in BUSINESS_REPORTS and r.ok for r in step_results)
+                and all(r.name in BUSINESS_TOOLS and r.ok for r in step_results)
             )
             if (
                 stop
