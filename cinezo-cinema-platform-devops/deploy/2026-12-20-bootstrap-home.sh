@@ -57,6 +57,11 @@ if test "$source_root" != /opt/cinezo; then
     install -o deploy -g deploy -m 0640 "$source_root"/deploy/*.service "$source_root"/deploy/*.timer "$source_root"/deploy/*.logrotate /opt/cinezo/deploy/
     install -o deploy -g deploy -m 0640 "$source_root/deploy/2026-12-18-tailscale-serve.json" /opt/cinezo/deploy/
 fi
+if test "$source_root" != /opt/cinezo; then
+    install -d -o deploy -g deploy -m 0750 /opt/cinezo/monitoring
+    cp -R "$source_root/monitoring/." /opt/cinezo/monitoring/
+    chown -R deploy:deploy /opt/cinezo/monitoring
+fi
 if ! test -e /var/log/cinezo-deploy.log; then
     install -o deploy -g deploy -m 0640 /dev/null /var/log/cinezo-deploy.log
 fi
