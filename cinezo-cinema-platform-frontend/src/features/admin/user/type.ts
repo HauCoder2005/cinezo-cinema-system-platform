@@ -8,6 +8,8 @@ export interface IUser {
   avatarUrl?: string;
 }
 
+export type StaffRole = "MANAGER" | "STAFF";
+
 export interface IStaff {
   id: string;
   email: string;
@@ -17,6 +19,6 @@ export interface IStaff {
   isActive: boolean | number;
   avatarUrl?: string;
   cinemaId: string;
-  role?: string;
+  role?: StaffRole;
   position: string;
 }

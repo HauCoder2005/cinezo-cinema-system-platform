@@ -49,7 +49,8 @@ public class AuthService {
     /** Both password and linked OAuth sign-in use this single credential selection policy. */
     @Transactional
     public LoginResult signIn(User user, String oldSession, String userAgent, String ip) {
-        if (user == null || user.getIsActive() != 1
+        if (user != null && user.getIsActive() != 1) throw new AuthException("Tài khoản đã bị khóa");
+        if (user == null
                 || (!AccountRoles.isEmployee(user.getRoleName()) && !AccountRoles.isCustomer(user.getRoleName()))) {
             throw new AuthException("Tài khoản không khả dụng");
         }

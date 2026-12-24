@@ -52,7 +52,7 @@ export class User extends Model {
 
   // ======== CREATE / UPDATE STAFF ========
   static createStaff(payload: FormData) {
-    // Backend sẽ tự xác định roleId và position từ payload
+    // Backend sẽ tự xác định role và position từ payload
     return this.api.post<IStaff>({ url: "/users/manage", data: payload });
   }
 

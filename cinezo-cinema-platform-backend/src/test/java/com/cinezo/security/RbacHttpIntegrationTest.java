@@ -100,6 +100,7 @@ class RbacHttpIntegrationTest {
         manager.setIsActive(1);
         User otherCinemaStaff = new User();
         otherCinemaStaff.setRoleId(3);
+        otherCinemaStaff.setRoleName("STAFF");
         otherCinemaStaff.setCinemaId(8);
         com.cinezo.security.JwtTestClaims.stub(jwt, "signed", manager.getEmail(), com.cinezo.security.JwtService.TokenType.ASSISTANT);
         when(users.findByEmail(manager.getEmail())).thenReturn(manager);

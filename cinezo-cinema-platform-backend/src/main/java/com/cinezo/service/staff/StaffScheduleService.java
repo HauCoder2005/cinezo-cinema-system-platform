@@ -1717,7 +1717,7 @@ public class StaffScheduleService {
 
     private User requireStaff(int userId) {
         User user = requireUserById(userId);
-        if (user.getRoleId() != 3) {
+        if (!"STAFF".equals(user.getRoleName())) {
             badRequest("Chỉ được phân công cho tài khoản STAFF");
         }
         return user;
@@ -1725,7 +1725,7 @@ public class StaffScheduleService {
 
     private User requireScheduleMember(int userId) {
         User user = requireUserById(userId);
-        if (user.getRoleId() != 2 && user.getRoleId() != 3) {
+        if (!"MANAGER".equals(user.getRoleName()) && !"STAFF".equals(user.getRoleName())) {
             badRequest("Chỉ được xem lịch của nhân sự thuộc rạp");
         }
         return user;

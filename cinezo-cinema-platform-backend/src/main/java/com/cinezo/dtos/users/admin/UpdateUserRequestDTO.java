@@ -6,7 +6,8 @@ public class UpdateUserRequestDTO {
     private String phone;
     private String avatarUrl;
     private Integer isActive;
-    private Integer roleId;
+    @jakarta.validation.constraints.Pattern(regexp = "MANAGER|STAFF", message = "Chỉ được gán quyền MANAGER hoặc STAFF")
+    private String role;
     private Integer cinemaId;
     private String position;
     private String password;
@@ -43,12 +44,12 @@ public class UpdateUserRequestDTO {
         this.isActive = isActive;
     }
 
-    public Integer getRoleId() {
-        return roleId;
+    public String getRole() {
+        return role;
     }
 
-    public void setRoleId(Integer roleId) {
-        this.roleId = roleId;
+    public void setRole(String role) {
+        this.role = role;
     }
 
     public Integer getCinemaId() {

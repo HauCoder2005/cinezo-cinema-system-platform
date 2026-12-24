@@ -115,7 +115,8 @@ public class ScheduleRepository {
                 select s.*
                 from staff_schedule s
                 inner join "user" u on u.id = s.staff_id
-                where u.role_id in (2, 3)
+                inner join role r on r.id = u.role_id
+                where r.name in ('MANAGER', 'STAFF')
                   and s.work_date between ? and ?
                 """);
 

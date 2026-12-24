@@ -36,8 +36,61 @@ public class VoucherRepository {
 	}
 
     public List<Voucher> getAll(int limit, int offset) {
-        return getAll();
+        return db.query("SELECT * FROM voucher ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+                new VoucherMapper(), limit, offset);
     }
+
+    public List<Voucher> findPage(String search, int limit, int offset) {
+        return db.query("""
+                SELECT * FROM voucher WHERE lower(code) LIKE ? OR lower(COALESCE(description, '')) LIKE ?
+                ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?
+                """, new VoucherMapper(), search, search, limit, offset);
+    }
+
+    public long count(String search) {
+        return db.queryForObject("""
+                SELECT COUNT(*) FROM voucher WHERE lower(code) LIKE ? OR lower(COALESCE(description, '')) LIKE ?
+                """, Long.class, search, search);
+    }
+
+    public Optional<Voucher> findByIdForUpdate(int id) {
+        return db.query("SELECT * FROM voucher WHERE id = ? FOR UPDATE", new VoucherMapper(), id)
+                .stream().findFirst();
+    }
+
+    /** Serialize administrative writes for the same case-insensitive code without a schema change. */
+    public void lockCode(String normalizedCode) {
+        db.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> {}, normalizedCode);
+    }
+
+    public boolean codeExists(String code, int excludingId) {
+        return db.queryForObject("SELECT COUNT(*) FROM voucher WHERE lower(code) = lower(?) AND id <> ?",
+                Integer.class, code, excludingId) > 0;
+    }
+
+    public Voucher insertManaged(Voucher item) {
+        int id = db.queryForObject("""
+                INSERT INTO voucher(code, description, discount_type, discount_value, min_order_amount,
+                    start_at, end_at, usage_limit, used_count)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0) RETURNING id
+                """, Integer.class, item.getCode(), item.getDescription(), item.getDiscountType().name(),
+                item.getDiscountValue(), item.getMinOrderAmount(), item.getStartAt(), item.getEndAt(), item.getUsageLimit());
+        return findById(id).orElseThrow();
+    }
+
+    public void updateManaged(int id, Voucher item) {
+        db.update("""
+                UPDATE voucher SET code = ?, description = ?, discount_type = ?, discount_value = ?,
+                    min_order_amount = ?, start_at = ?, end_at = ?, usage_limit = ? WHERE id = ?
+                """, item.getCode(), item.getDescription(), item.getDiscountType().name(), item.getDiscountValue(),
+                item.getMinOrderAmount(), item.getStartAt(), item.getEndAt(), item.getUsageLimit(), id);
+    }
+
+    public boolean hasBookings(int id) {
+        return db.queryForObject("SELECT COUNT(*) FROM booking WHERE voucher_id = ?", Long.class, id) > 0;
+    }
+
+    public void deleteManaged(int id) { db.update("DELETE FROM voucher WHERE id = ?", id); }
     public Optional<Voucher> findById(int id) {
         return Optional.ofNullable(findByIdValue(id));
     }
@@ -56,7 +109,7 @@ public class VoucherRepository {
 
 	public Voucher findByCode(String code) {
 		try {
-			return db.queryForObject("select * from " + StringValue.tbl_voucher + " where code=?",
+			return db.queryForObject("select * from " + StringValue.tbl_voucher + " where lower(code)=lower(?)",
 					new VoucherMapper(), code);
 		} catch (EmptyResultDataAccessException e) {
 			return null;

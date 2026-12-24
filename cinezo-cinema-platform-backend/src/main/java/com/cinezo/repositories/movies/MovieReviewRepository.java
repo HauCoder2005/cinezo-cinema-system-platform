@@ -79,7 +79,8 @@ public class MovieReviewRepository {
             "SELECT mr.*, u.full_name, u.role_id " +
             "FROM movie_review AS mr " +
             "JOIN \"user\" AS u ON u.id = mr.user_id " +
-            "WHERE u.role_id = 2 " +
+            "JOIN role r ON r.id = u.role_id " +
+            "WHERE r.name = 'CLIENT' " +
             "  AND mr.is_hidden = 0 " +
             "ORDER BY mr.created_at DESC, mr.id DESC " +
             "LIMIT ? OFFSET ?";

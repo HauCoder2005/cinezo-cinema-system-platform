@@ -357,7 +357,7 @@ export default function StaffFormModal({
         fullName: data.fullName.trim(),
         phone: data.phone.trim(),
         password: data.password || undefined,
-        roleId: nextRoleType === "MANAGER" ? 2 : 3,
+        role: nextRoleType,
         position:
           nextRoleType === "MANAGER"
             ? "MANAGER"
@@ -392,7 +392,7 @@ export default function StaffFormModal({
       email: data.email.trim(),
       phone: data.phone.trim(),
       password: data.password,
-      roleId: nextRoleType === "MANAGER" ? 2 : 3,
+      role: nextRoleType,
       position: nextRoleType === "MANAGER" ? "MANAGER" : data.position,
       cinemaId: canManageRoles ? data.cinemaId : (user as any)?.cinemaId,
     };

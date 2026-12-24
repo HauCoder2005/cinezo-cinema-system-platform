@@ -52,7 +52,7 @@ class AuthRbacRegressionTest {
         EmployeeSessionService sessions = mock(EmployeeSessionService.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         AuthService auth = new AuthService(users, jwt, sessions, com.cinezo.security.TestAuthCookies.create(), encoder);
-        User locked = user("manager@test.local", "MANAGER", 7, 2, 0);
+        User locked = user("manager@test.local", "MANAGER", 7, 4, 0);
         locked.setPassword("hash");
         when(users.findByEmail(locked.getEmail())).thenReturn(locked);
         when(users.findById(10)).thenReturn(locked);
@@ -112,10 +112,10 @@ class AuthRbacRegressionTest {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 new AuthUserPrincipal("manager@test.local", "MANAGER", 7), null, List.of()));
         when(users.findById(10)).thenReturn(user("staff@test.local", "STAFF", 7, 3, 1));
-        when(users.findById(11)).thenReturn(user("manager2@test.local", "MANAGER", 7, 2, 1));
+        when(users.findById(11)).thenReturn(user("manager2@test.local", "MANAGER", 7, 4, 1));
 
         UpdateUserRequestDTO promote = new UpdateUserRequestDTO();
-        promote.setRoleId(2);
+        promote.setRole("MANAGER");
         assertThrows(RuntimeException.class, () -> service.updateUser(10, promote));
 
         UpdateUserRequestDTO move = new UpdateUserRequestDTO();

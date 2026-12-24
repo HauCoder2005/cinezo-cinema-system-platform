@@ -118,7 +118,7 @@ class PostgresRepositoryIntegrationTest {
     private int insertTestUser(String email, int roleId) {
         UserRepository userRepo = new UserRepository(jdbc);
         User user = new User();
-        user.setRoleId(roleId);
+        user.setRoleName(switch (roleId) { case 1 -> "ADMIN"; case 2 -> "CLIENT"; case 3 -> "STAFF"; case 4 -> "MANAGER"; default -> throw new IllegalArgumentException(); });
         user.setFullName("Test User");
         user.setEmail(email);
         user.setPassword("hashed_pw");
@@ -140,10 +140,10 @@ class PostgresRepositoryIntegrationTest {
         assertTrue(userRepo.existsByEmail("pg_auth@test.local"));
         assertNotNull(userRepo.findById(userId));
         assertNotNull(userRepo.findUserDetail(userId));
-        assertFalse(userRepo.findUsers(2, null).isEmpty());
+        assertFalse(userRepo.findUsers("CLIENT", null).isEmpty());
         userRepo.updateProfile(userId, "Updated Name", "0909999999");
-        assertTrue(userRepo.countUsers(List.of(2), null, "Updated") >= 1);
-        assertFalse(userRepo.findPagedUsers(List.of(2), null, "Updated", 0, 10).isEmpty());
+        assertTrue(userRepo.countUsers(List.of("CLIENT"), null, "Updated") >= 1);
+        assertFalse(userRepo.findPagedUsers(List.of("CLIENT"), null, "Updated", 0, 10).isEmpty());
 
         Otp otp = new Otp();
         otp.setEmail("pg_auth@test.local");

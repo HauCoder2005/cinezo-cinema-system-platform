@@ -93,11 +93,12 @@ class HybridAuth2026_12_24IntegrationTest {
         String encoded = passwords.encode("test-password");
         int id = 1;
         for (String role : List.of("ADMIN", "MANAGER", "STAFF", "CLIENT")) {
-            jdbc.update("INSERT INTO role (id, name) VALUES (?, ?)", id, role);
+            int roleId = Map.of("ADMIN", 1, "CLIENT", 2, "STAFF", 3, "MANAGER", 4).get(role);
+            jdbc.update("INSERT INTO role (id, name) VALUES (?, ?)", roleId, role);
             jdbc.update("""
                     INSERT INTO "user" (id, role_id, email, full_name, password, is_active, cinema_id, auth_version)
                     VALUES (?, ?, ?, ?, ?, 1, 1, 0)
-                    """, id, id, role + "@auth.test", role, encoded);
+                    """, id, roleId, role + "@auth.test", role, encoded);
             id++;
         }
         jdbc.update("""
@@ -254,7 +255,7 @@ class HybridAuth2026_12_24IntegrationTest {
     @ParameterizedTest @ValueSource(strings = {"STAFF", "MANAGER"})
     void employeeDemotionToClientRejectsExistingSession(String role) throws Exception {
         Cookie sid = session(role);
-        jdbc.update("UPDATE \"user\" SET role_id = 4 WHERE id = ?", user(role).getId());
+        jdbc.update("UPDATE \"user\" SET role_id = 2 WHERE id = ?", user(role).getId());
         authenticated(sid, 401);
     }
 
@@ -262,7 +263,7 @@ class HybridAuth2026_12_24IntegrationTest {
     void staffPromotionAndBranchChangeTakeEffectOnSameSession() throws Exception {
         Cookie sid = session("STAFF");
         mvc.perform(get("/api/users").cookie(sid)).andExpect(status().isForbidden());
-        jdbc.update("UPDATE \"user\" SET role_id = 2, cinema_id = 9 WHERE id = 3");
+        jdbc.update("UPDATE \"user\" SET role_id = 4, cinema_id = 9 WHERE id = 3");
         mvc.perform(get("/api/users").cookie(sid)).andExpect(status().isOk());
         mvc.perform(get("/api/users/me").cookie(sid)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.role").value("MANAGER")).andExpect(jsonPath("$.data.cinemaId").value(9));
@@ -389,7 +390,7 @@ class HybridAuth2026_12_24IntegrationTest {
         User target = user(role);
         int id = target.getId(), actualRole = target.getRoleId();
         // Exercise all four real credential types against the same account/version, on each allowed role group.
-        jdbc.update("UPDATE \"user\" SET role_id = 4 WHERE id = ?", id);
+        jdbc.update("UPDATE \"user\" SET role_id = 2 WHERE id = ?", id);
         target = users.findById(id);
         String access = jwt.generateAccessToken(target), refresh = jwt.generateRefreshToken(target);
         authenticated(new Cookie("access_token", access), 200);
@@ -410,7 +411,7 @@ class HybridAuth2026_12_24IntegrationTest {
                     .content(json.writeValueAsString(Map.of("email", target.getEmail(), "otp", "654321", "newPassword", "changed-password"))))
                     .andExpect(status().isOk());
             case "admin-reset" -> mvc.perform(csrf(put("/api/users/" + id)).cookie(operatorSession())
-                    .contentType("application/json").content(json.writeValueAsString(Map.of("password", passwords.encode("admin-reset")))))
+                    .contentType("application/json").content(json.writeValueAsString(Map.of("password", "admin-reset"))))
                     .andExpect(status().isOk());
             case "lock-unlock" -> {
                 Cookie operator = operatorSession();
@@ -421,7 +422,7 @@ class HybridAuth2026_12_24IntegrationTest {
         }
         assertEquals(1, users.findById(id).getAuthVersion());
         mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + delegated)).andExpect(status().isUnauthorized());
-        jdbc.update("UPDATE \"user\" SET role_id = 4 WHERE id = ?", id);
+        jdbc.update("UPDATE \"user\" SET role_id = 2 WHERE id = ?", id);
         authenticated(new Cookie("access_token", access), 401);
         mvc.perform(csrf(post("/api/auth/refresh")).cookie(new Cookie("refresh_token", refresh))).andExpect(status().isUnauthorized());
         jdbc.update("UPDATE \"user\" SET role_id = 3 WHERE id = ?", id);
