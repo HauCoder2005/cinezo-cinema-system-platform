@@ -22,7 +22,7 @@ chain_scope: [toan chuoi, toan he thong, cac rap, tat ca, cac chi nhanh, chi nha
 # Each rule requires an intent/verb group and an object group, in either order.
 # excludes: skip the rule; ignore: compound words removed before matching ("hiệu suất" is not a showtime).
 routes:
-  # Phrases only: without accents "ai", "ca" and "lam" also mean AI, cả and other work.
+  # "ai" alone is safe here only because every object below is a phrase of two or more words.
   staff_on_shift:
     verbs: [ai, nhan vien, nhan su, lich lam, lich truc]
     objects: [dang lam, di lam, trong ca, ca nay, ca sang, ca trua, ca chieu, ca toi, ca dem, ca hom nay, ca ngay mai, ai lam, ai truc, dang truc, truc ca, truc hom nay, truc ngay mai, lam hom nay, lam ngay mai, lam bay gio, lich lam, lich truc, nhung nhan vien nao, cac nhan vien nao, co nhan vien nao, bao nhieu nhan vien, may nhan vien, danh sach nhan vien]
@@ -48,3 +48,14 @@ routes:
   concessions:
     verbs: [ban bao nhieu, ban duoc, ban chay, doanh thu, bao cao, hieu qua, concession]
     objects: [bap nuoc, combo, concession]
+# Read-only lookups open to every role: a subject and a question about what is on offer.
+# Orders, policies, reports and edits mention the same words, so excludes send them to the usual path.
+public_routes:
+  active_vouchers:
+    verbs: [co ma, co voucher, co khuyen mai, co uu dai, co chuong trinh, co nhung, dang co, con ma, con voucher, ma giam gia nao, ma nao, voucher nao, voucher gi, khuyen mai nao, khuyen mai gi, uu dai nao, uu dai gi, xem ma, xem voucher, xem khuyen mai, xem uu dai, danh sach ma, danh sach voucher]
+    objects: [ma giam gia, giam gia, voucher, khuyen mai, uu dai]
+    excludes: [diem, bo ma, bo voucher, khoa ma, khoa voucher, chay khuyen mai, kem nhat, sap het, khach dung, ua chuong, cua toi, cua minh, cua em, khong dung duoc, khong ap dung, bi loi, cach nhap, cach dung, lam sao, the nao, tai sao, vi sao, may ma, may voucher, hoan tien, tao, them, sua, xoa, huy, tat ma, tat voucher, tat khuyen mai, mo ma, doi ma, cap nhat, ngung, gia han, tang luot, hieu qua, doanh thu, bao cao, thong ke, so sanh, ty le, duoc dung, da dung, dung nhieu, bao nhieu luot, het luot, nhieu nhat, it nhat, tot nhat, thang truoc, tuan truoc, hom qua, quy truoc, nam ngoai, nen, goi y, de xuat, viet, soan, bai dang, quang cao, poster, sms, email, phim gi, phim nao, chieu gi, suat nao]
+  concession_menu:
+    verbs: [gia bao nhieu, bao nhieu tien, bao nhieu, gia combo, gia bap, gia nuoc, gia ca, gia sao, co gi, co nhung, co ban, ban gi, ban nhung gi, nhung gi, combo nao, combo gi, co combo, nhung combo, mon nao, mon gi, nuoc gi, nuoc nao, do an gi, do uong gi, loai nao, xem combo, xem menu, xem thuc don, menu co, thuc don co, menu bap nuoc, menu combo]
+    objects: [bap nuoc, bap rang, bap pho mai, bap caramel, bap ngot, combo, do an, do uong, nuoc uong, nuoc ngot, thuc don, menu]
+    excludes: [ve, ghe, suat, phim, tong, diem, an chay, mon chay, menu chay, thuc don chay, bo combo, go combo, khoi menu, khoi thuc don, doi combo, doi bap, kiem nhieu, nhieu nguoi, con it, ua chuong, lai bao nhieu, mang, ben ngoai, tu ngoai, quy dinh, chinh sach, duoc phep, don cua, cua toi, cua minh, cua em, trong don, vao don, dat giup, dat cho, dat combo, dat bap, dat mua, toi dat, minh dat, em dat, da dat, da mua, mua giup, mua cho, hoan tien, hoan lai, huy, them, sua, xoa, tao, doi gia, dat gia, chinh gia, tang gia, giam gia, giam, cap nhat, ngung, tat combo, mo combo, mo ban, ban chay, ban e, nao e, e nhat, ban cham, ban duoc, ban bao nhieu, ban the nao, da ban, bao nhieu combo, bao nhieu phan, khach mua, mua kem, doanh so, doanh thu, thu ve, thu duoc, loi nhat, loi nhuan, hieu qua, bao cao, thong ke, so sanh, ty le, ton kho, con ton, con bao nhieu, sap het, het hang, nhap hang, nhieu nhat, it nhat, hom qua, tuan nay, tuan truoc, thang nay, thang truoc, quy nay, quy truoc, nam nay, nen, goi y, de xuat, viet, soan, bai dang, quang cao, poster, caption, sms]

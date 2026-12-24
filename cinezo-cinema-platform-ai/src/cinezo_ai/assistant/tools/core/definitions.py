@@ -18,11 +18,12 @@ NAMES = frozenset(
         ToolName.GET_STAFF_ON_SHIFT,
     ]
 )
+PUBLIC_READ_TOOLS = frozenset({ToolName.GET_ACTIVE_VOUCHERS, ToolName.GET_CONCESSION_MENU})
 
 
 def definitions() -> tuple[ToolDefinition, ...]:
     raw: dict[str, Any] = json.loads((CONFIG / "serving/2026-12-23-rc10-serving-contract.json").read_text())
-    return tuple(
+    business = tuple(
         ToolDefinition(
             name=t["name"],
             agent=Agent.BUSINESS,
@@ -33,3 +34,15 @@ def definitions() -> tuple[ToolDefinition, ...]:
         for t in raw["tools"]["business"]
         if t["name"] in NAMES
     )
+    public_reads = tuple(
+        ToolDefinition(
+            name=name,
+            agent=agent,
+            description="Tra cứu ưu đãi hoặc thực đơn đang bán từ API công khai.",
+            parameters={"type": "object", "properties": {}, "additionalProperties": False},
+            allowed_roles=tuple(Role),
+        )
+        for name in sorted(PUBLIC_READ_TOOLS)
+        for agent in Agent
+    )
+    return business + public_reads

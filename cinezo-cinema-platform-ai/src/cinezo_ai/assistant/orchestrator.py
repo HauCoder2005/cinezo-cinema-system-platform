@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel
 
-from cinezo_ai.assistant import business_routes, dialogue, metrics, prompt, routing
+from cinezo_ai.assistant import business_routes, customer_reads, dialogue, metrics, prompt, routing
 from cinezo_ai.assistant.business_render import STATUSES, with_branch_name
 from cinezo_ai.assistant.business_render import render as render_extended
 from cinezo_ai.assistant.enums import Agent, Behavior, MovieStatus, PolicyStatus, Role, ToolError, ToolName
@@ -337,19 +337,25 @@ class Assistant:
         code = None
         provider = getattr(self.executor, "branch_catalogue", None)
         catalogue = None
-        requested_extension = routing.business_route(question) if not intent else None
+        public_tool = routing.public_tool_route(question) if not intent else None
+        requested_extension = routing.business_route(question) if not intent and not public_tool else None
         business_extension = (
             requested_extension
             if context.agent == Agent.BUSINESS or requested_extension == ToolName.GET_STAFF_ON_SHIFT
             else None
         )
         extension_reply = None
+        if public_tool:
+            route = public_tool
+            extension_reply = customer_reads.execute(
+                public_tool, context, self.executor, self.templates.tool_results
+            )
         if business_extension:
             route = "business_extension"
             extension_reply = business_routes.execute(
                 business_extension, question, context, self.executor, now, self.templates.tool_results
             )
-        if context.agent == Agent.BUSINESS and not intent and not business_extension:
+        if context.agent == Agent.BUSINESS and not intent and not business_extension and not public_tool:
             code = routing.booking_code(question)
             if code:
                 route = "booking"
@@ -373,7 +379,11 @@ class Assistant:
                         metrics.guard("branch_context")
                         question += " ở " + own
                 context = replace(context, agent=Agent.CUSTOMER, routed_customer=True)
-        listing = movie_listing_status(question) if context.agent == Agent.CUSTOMER and not intent else None
+        listing = (
+            movie_listing_status(question)
+            if context.agent == Agent.CUSTOMER and not intent and not public_tool
+            else None
+        )
         if listing:
             # One correct lookup and no cinema needed: a model turn could only add a wrong branch question.
             route = "movie_listing"
@@ -384,6 +394,7 @@ class Assistant:
         elif (
             context.agent == Agent.CUSTOMER
             and not intent
+            and not public_tool
             and context.area_answer
             and places.is_answer(context.area_answer)
         ):
@@ -400,6 +411,8 @@ class Assistant:
             "business_extension",
             "movie_listing",
             "cinema_area",
+            ToolName.GET_ACTIVE_VOUCHERS,
+            ToolName.GET_CONCESSION_MENU,
         }
         business = context.agent == Agent.BUSINESS
         reply_templates = (

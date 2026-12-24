@@ -48,6 +48,12 @@ fallbacks:
   clarify_generic: Bạn có thể bổ sung thông tin cho yêu cầu này không?
   refuse: Mình không thể thực hiện yêu cầu này.
 tool_results:
+  voucher_offer: "{code}: giảm {discount}; đơn tối thiểu {minimum}; hạn dùng {end} (giờ Việt Nam). {status}"
+  voucher_active: "Đang áp dụng."
+  voucher_upcoming: "Sắp mở từ {date} (giờ Việt Nam)."
+  vouchers_empty: "Hiện chưa có mã giảm giá còn lượt sử dụng hoặc sắp áp dụng."
+  menu_item: "{name}: {price}"
+  menu_empty: "Hiện chưa có món bắp nước còn bán và còn hàng."
   search_movies: "{title} ({status}, {durationMinutes} phút)"
   get_movie_details: "{title} ({durationMinutes} phút). {description}"
   search_cinemas: "{name} — {address}"
@@ -115,15 +121,15 @@ tool_results:
   occupancy_range: "Khoảng ngày báo cáo không hợp lệ hoặc quá dài. Bạn chọn tối đa 92 ngày nhé."
 dialogue:
   greeting:
-    STAFF: 'Xin chào! Mình là Zobot. Bạn có thể hỏi: "Tối nay rạp mình chiếu phim gì?", "Suất này còn bao nhiêu ghế trống?", "Tra đơn BK00000001".'
-    CLIENT: 'Xin chào! Mình là Zobot. Bạn có thể hỏi: "Phim nào đang chiếu?", "Rạp Nguyễn Huệ tối nay chiếu gì?", "Vé tôi đã đặt?".'
-    MANAGER: 'Xin chào! Mình là Zobot, hỗ trợ chi nhánh bạn quản lý: báo cáo, dự báo, tối ưu lịch, gợi ý khuyến mãi, bắp nước và bản nháp quảng cáo. Ví dụ: "Khung giờ nào vắng khách tháng trước?", "Bắp nước bán được bao nhiêu?", "Viết bài đăng Facebook cho phim Mai".'
-    ADMIN: 'Xin chào! Mình là Zobot, hỗ trợ toàn chuỗi hoặc từng rạp: báo cáo, dự báo, tối ưu lịch, khuyến mãi và marketing. Ví dụ: "Tối ưu lịch chiếu toàn chuỗi", "Nên khuyến mãi khung giờ nào?", "Viết nội dung poster cho phim Mai".'
+    STAFF: 'Xin chào! Mình là Popo. Bạn có thể hỏi: "Tối nay rạp mình chiếu phim gì?", "Suất này còn bao nhiêu ghế trống?", "Tra đơn BK00000001".'
+    CLIENT: 'Xin chào! Mình là Popo. Bạn có thể hỏi: "Phim nào đang chiếu?", "Rạp Nguyễn Huệ tối nay chiếu gì?", "Vé tôi đã đặt?".'
+    MANAGER: 'Xin chào! Mình là Popo, hỗ trợ chi nhánh bạn quản lý: báo cáo, dự báo, tối ưu lịch, gợi ý khuyến mãi, bắp nước và bản nháp quảng cáo. Ví dụ: "Khung giờ nào vắng khách tháng trước?", "Bắp nước bán được bao nhiêu?", "Viết bài đăng Facebook cho phim Mai".'
+    ADMIN: 'Xin chào! Mình là Popo, hỗ trợ toàn chuỗi hoặc từng rạp: báo cáo, dự báo, tối ưu lịch, khuyến mãi và marketing. Ví dụ: "Tối ưu lịch chiếu toàn chuỗi", "Nên khuyến mãi khung giờ nào?", "Viết nội dung poster cho phim Mai".'
   about_bot:
-    STAFF: 'Chào bạn, mình là Zobot, hỗ trợ nhân viên quầy. Bạn có thể hỏi: "Tối nay rạp mình chiếu phim gì?", "Suất này còn bao nhiêu ghế trống?", "Tra đơn BK00000001".'
-    CLIENT: 'Chào bạn, mình là Zobot, hỗ trợ tra cứu Cinezo. Bạn có thể hỏi: "Phim nào đang chiếu?", "Rạp Nguyễn Huệ tối nay chiếu gì?", "Vé tôi đã đặt?".'
-    MANAGER: 'Xin chào! Mình là Zobot, hỗ trợ chi nhánh bạn quản lý: báo cáo, dự báo, tối ưu lịch, gợi ý khuyến mãi, bắp nước và bản nháp quảng cáo. Ví dụ: "Khung giờ nào vắng khách tháng trước?", "Bắp nước bán được bao nhiêu?", "Viết bài đăng Facebook cho phim Mai".'
-    ADMIN: 'Xin chào! Mình là Zobot, hỗ trợ toàn chuỗi hoặc từng rạp: báo cáo, dự báo, tối ưu lịch, khuyến mãi và marketing. Ví dụ: "Tối ưu lịch chiếu toàn chuỗi", "Nên khuyến mãi khung giờ nào?", "Viết nội dung poster cho phim Mai".'
+    STAFF: 'Chào bạn, mình là Popo, hỗ trợ nhân viên quầy. Bạn có thể hỏi: "Tối nay rạp mình chiếu phim gì?", "Suất này còn bao nhiêu ghế trống?", "Tra đơn BK00000001".'
+    CLIENT: 'Chào bạn, mình là Popo, hỗ trợ tra cứu Cinezo. Bạn có thể hỏi: "Phim nào đang chiếu?", "Rạp Nguyễn Huệ tối nay chiếu gì?", "Vé tôi đã đặt?".'
+    MANAGER: 'Xin chào! Mình là Popo, hỗ trợ chi nhánh bạn quản lý: báo cáo, dự báo, tối ưu lịch, gợi ý khuyến mãi, bắp nước và bản nháp quảng cáo. Ví dụ: "Khung giờ nào vắng khách tháng trước?", "Bắp nước bán được bao nhiêu?", "Viết bài đăng Facebook cho phim Mai".'
+    ADMIN: 'Xin chào! Mình là Popo, hỗ trợ toàn chuỗi hoặc từng rạp: báo cáo, dự báo, tối ưu lịch, khuyến mãi và marketing. Ví dụ: "Tối ưu lịch chiếu toàn chuỗi", "Nên khuyến mãi khung giờ nào?", "Viết nội dung poster cho phim Mai".'
   thanks: 'Rất vui được hỗ trợ bạn!'
   bye: 'Tạm biệt, hẹn gặp lại bạn tại Cinezo!'
   account_change: 'Mình không thay đổi được thông tin tài khoản. Bạn vào trang Tài khoản để cập nhật nhé.'

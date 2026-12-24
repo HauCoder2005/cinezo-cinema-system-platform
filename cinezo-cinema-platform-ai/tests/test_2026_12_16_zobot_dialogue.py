@@ -70,7 +70,7 @@ def test_role_dialogue_no_model_or_tool(tmp_path, role, question, intent):
             "MANAGER": "Khung giờ nào vắng khách",
             "ADMIN": "Tối ưu lịch chiếu toàn chuỗi",
         }
-        assert suggestions[role] in answer.reply and "Zobot" in answer.reply
+        assert suggestions[role] in answer.reply and "Popo" in answer.reply
         assert answer.reply.count('"') == 6
     if intent == "account_change":
         assert (
@@ -136,6 +136,32 @@ def test_configured_phrases_and_lookup_residual():
     ]:
         assert detect(question) is None
     assert detect("Xin chao, ban oi!") == "greeting"
+
+
+@pytest.mark.parametrize("role", ["CLIENT", "STAFF", "MANAGER", "ADMIN"])
+@pytest.mark.parametrize("name", ["Popo", "Zobot"])
+@pytest.mark.parametrize(
+    ("question", "intent"),
+    [
+        ("chào {}", "greeting"),
+        ("cảm ơn {}", "thanks"),
+        ("{} làm được gì", "about_bot"),
+        ("{} là ai", "about_bot"),
+        ("chao {}", "greeting"),
+        ("cam on {}", "thanks"),
+        ("{} lam duoc gi", "about_bot"),
+        ("{} la ai", "about_bot"),
+    ],
+)
+def test_popo_and_legacy_name_without_model(tmp_path, role, name, question, intent):
+    question = question.format(name)
+    assert detect(question) == intent
+    service, context, seen = assistant(tmp_path, role)
+    answer = service.chat(question, context)
+    assert not service.model.history and not seen and not answer.tool_calls
+    assert answer.steps == 0 and answer.behavior == "chat"
+    if intent in {"greeting", "about_bot"}:
+        assert "Popo" in answer.reply and "Zobot" not in answer.reply
 
 
 def test_last_user_overrides_old_clarify(tmp_path):

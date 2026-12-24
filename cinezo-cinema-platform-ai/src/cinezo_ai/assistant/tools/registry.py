@@ -4,10 +4,12 @@ from collections.abc import Callable
 from typing import Any
 
 from cinezo_ai.assistant.enums import Agent, ToolError, ToolName
+from cinezo_ai.assistant.tools.active_vouchers import handler as active_vouchers
 from cinezo_ai.assistant.tools.bookings import handler as bookings
 from cinezo_ai.assistant.tools.bookings import schemas as booking_data
 from cinezo_ai.assistant.tools.cinemas import handler as cinemas
 from cinezo_ai.assistant.tools.cinemas import schemas as cinema_data
+from cinezo_ai.assistant.tools.concession_menu import handler as concession_menu
 from cinezo_ai.assistant.tools.core.client import ApiClient
 from cinezo_ai.assistant.tools.core.context import Context
 from cinezo_ai.assistant.tools.insights import handler as insights
@@ -27,8 +29,13 @@ from cinezo_ai.llm import ToolCallRequest
 from cinezo_ai.mock_tools import ToolResult
 
 Handler = Callable[[ApiClient, ToolCallRequest, Context], ToolResult]
+PUBLIC_HANDLERS: dict[str, Handler] = {
+    ToolName.GET_ACTIVE_VOUCHERS: active_vouchers.read,
+    ToolName.GET_CONCESSION_MENU: concession_menu.read,
+}
 
 CUSTOMER_HANDLERS: dict[str, Handler] = {
+    **PUBLIC_HANDLERS,
     ToolName.SEARCH_MOVIES: movies.search,
     ToolName.GET_MOVIE_DETAILS: movies.details,
     ToolName.GET_TRENDING_MOVIES: movies.trending,
@@ -55,7 +62,7 @@ EXTENDED_HANDLERS: dict[str, Handler] = {
 }
 HANDLERS: dict[str, dict[str, Handler]] = {
     Agent.CUSTOMER: CUSTOMER_HANDLERS,
-    Agent.BUSINESS: REVENUE_HANDLERS | EXTENDED_HANDLERS,
+    Agent.BUSINESS: REVENUE_HANDLERS | EXTENDED_HANDLERS | PUBLIC_HANDLERS,
 }
 
 EXTENDED_PATHS = REPORT_PATHS | INSIGHT_PATHS | MARKETING_PATHS | STAFF_PATHS

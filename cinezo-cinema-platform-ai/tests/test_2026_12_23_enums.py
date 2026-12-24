@@ -67,7 +67,8 @@ def test_tool_names_cover_both_serving_contracts_exactly():
     ):
         contract = json.loads(path.read_text())
         names |= {tool["name"] for tools in contract["tools"].values() for tool in tools}
-    assert set(ToolName) == names | {"lookup_booking"}
+    # These local shortcuts are deliberately absent from both model serving contracts.
+    assert set(ToolName) == names | {"lookup_booking", "get_active_vouchers", "get_concession_menu"}
 
 
 @pytest.mark.parametrize("enum_type", ENUM_TYPES)

@@ -37,19 +37,37 @@ BUSINESS_ROUTES = {
     "marketing_brief": ToolName.GET_MARKETING_BRIEF,
 }
 
+PUBLIC_ROUTES = {
+    "active_vouchers": ToolName.GET_ACTIVE_VOUCHERS,
+    "concession_menu": ToolName.GET_CONCESSION_MENU,
+}
+
+
+def rule_matches(rule: dict[str, Any], plain: str) -> bool:
+    if any(contains_phrase(phrase, plain) for phrase in rule.get("excludes", ())):
+        return False
+    text = f" {plain} "
+    for phrase in rule.get("ignore", ()):
+        text = text.replace(f" {phrase} ", " ")
+    text = text.strip()
+    return all(any(contains_phrase(phrase, text) for phrase in rule[key]) for key in ("verbs", "objects"))
+
+
+def public_tool_route(question: str) -> str | None:
+    """One clear question about current offers or the menu; anything mixed keeps its usual path."""
+    if booking_code(question) or business_route(question):
+        return None
+    plain = " ".join(normalized_words(question))
+    matches = [group for group, rule in config()["public_routes"].items() if rule_matches(rule, plain)]
+    return PUBLIC_ROUTES[matches[0]] if len(matches) == 1 else None
+
 
 def business_route(question: str) -> str | None:
     if booking_code(question):
         return None
     plain = " ".join(normalized_words(question))
     for group, rule in config()["routes"].items():
-        if any(contains_phrase(phrase, plain) for phrase in rule.get("excludes", ())):
-            continue
-        text = f" {plain} "
-        for phrase in rule.get("ignore", ()):
-            text = text.replace(f" {phrase} ", " ")
-        text = text.strip()
-        if all(any(contains_phrase(phrase, text) for phrase in rule[key]) for key in ("verbs", "objects")):
+        if rule_matches(rule, plain):
             return BUSINESS_ROUTES[group]
     return None
 

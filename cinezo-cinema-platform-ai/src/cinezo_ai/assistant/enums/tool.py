@@ -27,6 +27,8 @@ class ToolName(TextEnum):
     DRAFT_MARKETING_COPY = "draft_marketing_copy"
     GET_STAFF_ON_SHIFT = "get_staff_on_shift"
     LOOKUP_BOOKING = "lookup_booking"
+    GET_ACTIVE_VOUCHERS = "get_active_vouchers"
+    GET_CONCESSION_MENU = "get_concession_menu"
 
 
 class ToolError(TextEnum):
