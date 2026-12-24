@@ -13,7 +13,7 @@ import {
   type IStaffScheduleItem,
 } from "@/types/data/staff/schedule";
 
-import ManagerScheduleTabs from "./ManagerScheduleTabs";
+import { ManagerScheduleHeader, WeekRangeSwitcher } from "./ScheduleControls";
 import {
   getManagerCinemaId,
   resolveManagerCinemaName,
@@ -27,8 +27,6 @@ import {
 } from "./staffScheduleUtils";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import {
-  staffScheduleControlBtn,
-  staffSchedulePrimaryBtn,
   staffScheduleRoboto,
   staffScheduleSurface,
 } from "./staffScheduleTheme";
@@ -210,28 +208,15 @@ export default function StaffScheduleStats() {
 
   return (
     <AdminSection>
-      <AdminSectionBlock>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-[4px] bg-[var(--cz-accent-soft)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[var(--cz-accent)]">
-                {selectedCinemaName}
-              </span>
-              <span className="font-mono text-xs font-semibold text-[var(--cz-text-muted)]">
-                {weekLabel}
-              </span>
-            </div>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[var(--cz-text)]">
-              Thống kê lịch làm
-            </h1>
-            <p className="mt-0.5 text-sm text-[var(--cz-text-muted)]">
-              So sánh số ca đã chốt và tổng giờ làm giữa các nhân viên theo tuần.
-            </p>
-          </div>
-
-          <ManagerScheduleTabs activeHref="/admin/staff-schedules/stats" role={role} />
-        </div>
-      </AdminSectionBlock>
+      <ManagerScheduleHeader
+        badge={selectedCinemaName}
+        metaLabel={weekLabel}
+        metaMono
+        title="Thống kê lịch làm"
+        description="So sánh số ca đã chốt và tổng giờ làm giữa các nhân viên theo tuần."
+        activeHref="/admin/staff-schedules/stats"
+        role={role}
+      />
 
       <AdminSectionBlock>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -240,29 +225,14 @@ export default function StaffScheduleStats() {
             <span className="font-mono font-bold text-[var(--cz-text)]">{weekLabel}</span>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setWeekOffset((prev) => prev - 1)}
-              className={staffScheduleControlBtn}
-            >
-              Tuần trước
-            </button>
-            <button
-              type="button"
-              onClick={() => setWeekOffset(0)}
-              className={staffSchedulePrimaryBtn}
-            >
-              Tuần này
-            </button>
-            <button
-              type="button"
-              onClick={() => setWeekOffset((prev) => prev + 1)}
-              className={staffScheduleControlBtn}
-            >
-              Tuần sau
-            </button>
-          </div>
+          <WeekRangeSwitcher
+            onPrev={() => setWeekOffset((prev) => prev - 1)}
+            onCurrent={() => setWeekOffset(0)}
+            onNext={() => setWeekOffset((prev) => prev + 1)}
+            prevLabel="Tuần trước"
+            currentLabel="Tuần này"
+            nextLabel="Tuần sau"
+          />
         </div>
 
         {errorMessage ? (

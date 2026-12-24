@@ -1,7 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import type { ChangeEvent, MouseEvent } from "react";
 import React, { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
@@ -13,11 +12,9 @@ import {
   Search,
   Tag,
   Trash2,
-  UploadCloud,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
   CartItem,
@@ -34,14 +31,15 @@ import {
   convertIComboToISCombo,
   initialComboData,
 } from "@/utils/combo-logic";
-import { createVoucherSchema } from "@/types/data/voucher/schema/voucher";
 import { notify } from "@/lib/notifications";
+import { resolveMediaUrl } from "@/utils/media";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import AppInput from "@/components/common/AppInput";
 import AppButton from "@/components/common/AppButton";
 import AppIconButton from "@/components/common/AppIconButton";
 import AppStatusBadge from "@/components/common/AppStatusBadge";
 import AppEmptyState from "@/components/common/AppEmptyState";
+import AppImageUploader from "@/components/common/AppImageUploader";
 
 export default function ComboForm({
   onClose,
@@ -62,8 +60,6 @@ export default function ComboForm({
   hideFooter?: boolean;
   onPendingChange?: (_pending: boolean) => void;
 }) {
-  const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL || "";
-
   const queryParams = useMemo(() => ({ page: 1, size: 1000 }), []);
 
   const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
@@ -104,7 +100,6 @@ export default function ComboForm({
   const methods = useForm<any>({
     defaultValues: modCombo ?? initialComboData,
     mode: "onChange",
-    resolver: yupResolver(createVoucherSchema()),
   });
 
   const isPriceDirty = Boolean(methods.formState.dirtyFields?.price);
@@ -117,11 +112,17 @@ export default function ComboForm({
     }
   }, [type, modCombo, methods]);
 
+  useEffect(() => {
+    return () => {
+      if (uploadedPreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(uploadedPreview);
+      }
+    };
+  }, [uploadedPreview]);
+
   const existingPreview =
     type === "edit" && combo?.imageUrl && !imageCleared
-      ? combo.imageUrl.startsWith("http")
-        ? combo.imageUrl
-        : `${urlImage}${combo.imageUrl}`
+      ? resolveMediaUrl(combo.imageUrl)
       : null;
   const bannerPreview = uploadedPreview ?? existingPreview;
 
@@ -295,17 +296,13 @@ export default function ComboForm({
     }
   };
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setUploadedPreview(URL.createObjectURL(file));
-      setImageCleared(false);
-    }
+  const handleFileSelect = (file: File, fileList: FileList) => {
+    setUploadedPreview(URL.createObjectURL(file));
+    setImageCleared(false);
+    methods.setValue("bannerFile", fileList);
   };
 
-  const removeImage = (e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const removeImage = () => {
     setUploadedPreview(null);
     setImageCleared(true);
     methods.setValue("bannerFile", null as any);
@@ -414,72 +411,15 @@ export default function ComboForm({
             </Grid>
 
             <Grid size={{ xs: 12, lg: 4 }}>
-              <Box
-                sx={{
-                  height: 152,
-                  borderRadius: "8px",
-                  border: "1px dashed",
-                  borderColor: "divider",
-                  bgcolor: "background.default",
-                  overflow: "hidden",
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {bannerPreview ? (
-                  <>
-                    <img
-                      src={bannerPreview}
-                      alt="Xem trước ảnh combo"
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                    <Box sx={{ position: "absolute", top: 8, right: 8 }}>
-                      <AppIconButton
-                        title="Xóa ảnh"
-                        color="error"
-                        onClick={removeImage}
-                        sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
-                      >
-                        <Trash2 size={16} />
-                      </AppIconButton>
-                    </Box>
-                  </>
-                ) : (
-                  <Box
-                    component="label"
-                    sx={{
-                      width: "100%",
-                      height: "100%",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 0.5,
-                      cursor: "pointer",
-                      p: 2,
-                      textAlign: "center",
-                    }}
-                  >
-                    <UploadCloud size={24} color="var(--cz-accent)" />
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      Tải ảnh combo
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      JPEG, PNG, WEBP
-                    </Typography>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      hidden
-                      {...methods.register("bannerFile", {
-                        onChange: handleFileChange,
-                      })}
-                    />
-                  </Box>
-                )}
-              </Box>
+              <AppImageUploader
+                uploadText="Tải ảnh combo"
+                hint="JPEG, PNG, WEBP"
+                previewUrl={bannerPreview}
+                alt="Xem trước ảnh combo"
+                height={152}
+                onFileSelect={handleFileSelect}
+                onRemove={removeImage}
+              />
             </Grid>
           </Grid>
         </AdminSectionBlock>
@@ -585,7 +525,7 @@ export default function ComboForm({
                                   borderColor: "divider",
                                   bgcolor: "background.paper",
                                   backgroundImage: item.imageUrl
-                                    ? `url(${urlImage}${item.imageUrl})`
+                                    ? `url(${resolveMediaUrl(item.imageUrl)})`
                                     : "none",
                                   backgroundSize: "cover",
                                   backgroundPosition: "center",
@@ -681,7 +621,7 @@ export default function ComboForm({
                                 borderColor: "divider",
                                 bgcolor: "background.paper",
                                 backgroundImage: item.imageUrl
-                                  ? `url(${urlImage}${item.imageUrl})`
+                                  ? `url(${resolveMediaUrl(item.imageUrl)})`
                                   : "none",
                                 backgroundSize: "cover",
                                 backgroundPosition: "center",

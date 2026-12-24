@@ -1,12 +1,16 @@
 "use client";
 
 import React, { Suspense } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import Header from "./client/Header";
 import Footer from "./client/Footer";
 import { getRouteConfig } from "@/config";
 import { useAuth } from "@/contexts/AuthContext";
-import AssistantChat from "@/features/assistant/AssistantChat";
+
+const AssistantChat = dynamic(() => import("@/features/assistant/AssistantChat"), {
+  ssr: false,
+});
 
 interface ClientLayoutWrapperProps {
   children: React.ReactNode;

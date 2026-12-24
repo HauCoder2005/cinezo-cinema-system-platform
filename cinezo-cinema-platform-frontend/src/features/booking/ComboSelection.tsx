@@ -5,15 +5,13 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   setStep,
-  setShowtimeId,
   setCombos,
-  resetBooking,
   setVoucherInfo,
   clearVoucherInfo,
+  setServerCalculation,
 } from "@/store/bookingSlice";
 import {
   selectBooking,
-  selectHoldExpiresAt,
   selectSeatPrice,
 } from "@/store/selectors";
 import { useNotification } from "@/hooks/useNotification";
@@ -27,6 +25,7 @@ import {
 } from "@/types/data/booking";
 import StepIndicator from "./StepIndicator";
 import BookingSidebar from "./BookingSidebar";
+import HoldCountdownBadge from "./HoldCountdownBadge";
 import {
   IconArrowLeft,
   IconCheckCircle,
@@ -38,10 +37,6 @@ import ConfirmBackStep from "@/components/popup/ConfirmBackStep";
 import { Combo, IComboItem } from "@/types/data/combo";
 import { useCheckVoucherMutation } from "@/types/data/voucher/voucher";
 import { resolveMediaUrl } from "@/utils/media";
-import {
-  formatHoldCountdown,
-  getRemainingHoldSeconds,
-} from "@/utils/booking-timer";
 
 type ConcessionTab = "ALL" | "COMBO" | "SINGLE";
 
@@ -83,7 +78,6 @@ export default function ComboSelectionStep() {
   const n = useNotification();
   const bookingState = useAppSelector(selectBooking);
   const seatPrice = useAppSelector(selectSeatPrice);
-  const holdExpiresAt = useAppSelector(selectHoldExpiresAt);
   const [combos, setCombosLocal] = useState<ICombo[]>([]);
   const [activeTab, setActiveTab] = useState<ConcessionTab>("ALL");
 
@@ -91,7 +85,6 @@ export default function ComboSelectionStep() {
   const { mutate: releaseSeat } = useReleaseSeatMutation();
   const { mutate: calculateBookingFee, isPending: isCalculating } =
     useCalculateBookingFeeMutation();
-  const [now, setNow] = useState(() => Date.now());
 
   // === VOUCHER STATES ===
   const [voucherInput, setVoucherInput] = useState("");
@@ -107,14 +100,6 @@ export default function ComboSelectionStep() {
     }
     return null;
   });
-
-  const remainingSeconds = useMemo(
-    () => getRemainingHoldSeconds(holdExpiresAt, now),
-    [holdExpiresAt, now],
-  );
-
-  const timer =
-    remainingSeconds != null ? formatHoldCountdown(remainingSeconds) : "—";
 
   const prevApiIdsRef = useRef<string>("");
   useEffect(() => {
@@ -138,33 +123,6 @@ export default function ComboSelectionStep() {
       dispatch(setCombos(merged));
     });
   }, [apiConcessionList, bookingState.combos, dispatch]);
-
-  useEffect(() => {
-    if (holdExpiresAt == null) return;
-    const interval = setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [holdExpiresAt]);
-
-  const hasExpiredRef = useRef(false);
-  useEffect(() => {
-    if (
-      remainingSeconds !== null &&
-      remainingSeconds <= 0 &&
-      !hasExpiredRef.current
-    ) {
-      hasExpiredRef.current = true;
-      const currentShowtimeId = bookingState.showtimeId;
-      dispatch(resetBooking());
-      if (currentShowtimeId) {
-        dispatch(setShowtimeId(currentShowtimeId));
-      }
-      dispatch(setStep(1));
-      queryClient.invalidateQueries({ queryKey: [Seat.queryKeys.getSeatMap] });
-      n.error("Hết thời gian giữ ghế. Vui lòng chọn lại ghế.");
-    }
-  }, [remainingSeconds, bookingState.showtimeId, dispatch, queryClient, n]);
 
   const updateQuantity = (comboId: string, change: number) => {
     setCombosLocal((prev) => {
@@ -282,7 +240,8 @@ export default function ComboSelectionStep() {
 
     dispatch(setCombos(combos));
     calculateBookingFee(payload, {
-      onSuccess: () => {
+      onSuccess: (calcResult) => {
+        dispatch(setServerCalculation(calcResult ?? null));
         dispatch(setStep(3));
       },
       onError: (error) => {
@@ -341,12 +300,7 @@ export default function ComboSelectionStep() {
                     <span>Chọn lại ghế</span>
                   </button>
 
-                  <div className="bg-[var(--cz-window)] border border-[var(--cz-border)] rounded-[var(--cz-radius-control)] px-4 py-2.5 inline-flex items-center gap-2">
-                    <span className="text-[var(--cz-text-muted)] text-xs font-medium">Giữ ghế:</span>
-                    <span className="text-[var(--cz-accent)] font-mono font-bold text-sm tabular-nums">
-                      {timer}
-                    </span>
-                  </div>
+                  <HoldCountdownBadge />
                 </div>
               </div>
 
@@ -404,6 +358,8 @@ export default function ComboSelectionStep() {
                       <img
                         src={combo.image}
                         alt={combo.name}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover"
                       />
                     </div>

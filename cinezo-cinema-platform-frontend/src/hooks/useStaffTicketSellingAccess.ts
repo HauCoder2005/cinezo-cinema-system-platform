@@ -23,9 +23,9 @@ export function useStaffTicketSellingAccess(
   const positionQuery = useQuery({
     ...Auth.getPositionQuery(),
     enabled: Boolean(enabled && isAuthenticated && isStaffUser),
-    refetchInterval: 15000,
-    staleTime: 5000,
-    refetchOnWindowFocus: true,
+    refetchInterval: 60000,
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
 
   const accessState = useMemo<ICurrentUserPosition | null>(() => {

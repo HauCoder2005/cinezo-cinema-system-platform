@@ -39,13 +39,22 @@ export default function AppPagination({
     }
   };
 
+  const justifyContent =
+    align === "between"
+      ? "space-between"
+      : align === "left"
+        ? "flex-start"
+        : align === "right"
+          ? "flex-end"
+          : "center";
+
   return (
     <Box
       sx={{
         display: "flex",
         flexDirection: { xs: "column", sm: "row" },
         alignItems: "center",
-        justifyContent: align === "between" ? "space-between" : align,
+        justifyContent,
         gap: 2,
         pt: 2,
         pb: 1,

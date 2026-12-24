@@ -27,6 +27,7 @@ export default function AppStatusBadge({
   label,
   size = "small",
   variant = "filled",
+  sx,
   ...props
 }: AppStatusBadgeProps) {
   let color: ChipProps["color"] = "default";
@@ -70,12 +71,14 @@ export default function AppStatusBadge({
       color={color}
       size={size}
       variant={variant}
-      sx={{
-        borderRadius: "6px",
-        fontWeight: 700,
-        fontSize: size === "small" ? "0.75rem" : "0.875rem",
-        ...props.sx,
-      }}
+      sx={[
+        {
+          borderRadius: "6px",
+          fontWeight: 700,
+          fontSize: size === "small" ? "0.75rem" : "0.875rem",
+        },
+        ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+      ]}
       {...props}
     />
   );

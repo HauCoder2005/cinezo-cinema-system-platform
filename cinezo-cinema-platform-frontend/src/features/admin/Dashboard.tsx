@@ -200,12 +200,18 @@ function normalizeCinemaResponse(raw: any): CinemaOption[] {
     .filter((item: CinemaOption) => Number.isFinite(item.id) && item.name);
 }
 
+const VI_NUMBER_FORMATTER = new Intl.NumberFormat("vi-VN");
+const VI_SHORT_DATE_FORMATTER = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+});
+
 function formatCurrency(value?: number | null) {
-  return new Intl.NumberFormat("vi-VN").format(Math.round(value ?? 0));
+  return VI_NUMBER_FORMATTER.format(Math.round(value ?? 0));
 }
 
 function formatNumber(value?: number | null) {
-  return new Intl.NumberFormat("vi-VN").format(value ?? 0);
+  return VI_NUMBER_FORMATTER.format(value ?? 0);
 }
 
 function formatCompactAxis(value: number, metric: ChartMetric) {
@@ -231,10 +237,7 @@ function formatShortDate(value?: string | null) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-  }).format(date);
+  return VI_SHORT_DATE_FORMATTER.format(date);
 }
 
 function formatDisplayDate(value?: string | null) {
@@ -593,6 +596,7 @@ function BranchComparisonColumn({
                   stroke={accentStroke}
                   strokeWidth={2.25}
                   fill={`url(#${gradId})`}
+                  isAnimationActive={false}
                   activeDot={{ r: 5, fill: "#FF5E6A", stroke: "#FFFFFF", strokeWidth: 2 }}
                 />
               </AreaChart>
@@ -732,6 +736,7 @@ function BranchComparisonColumn({
                     outerRadius={72}
                     dataKey="value"
                     paddingAngle={2}
+                    isAnimationActive={false}
                   >
                     {movieDonut.map((entry) => (
                       <Cell key={entry.id} fill={entry.color} />
@@ -1650,6 +1655,7 @@ export default function Dashboard() {
                           stroke={primaryStroke}
                           strokeWidth={2.4}
                           fill={`url(#${overviewGradId})`}
+                          isAnimationActive={false}
                           activeDot={{ r: 5.5, fill: "#FF5E6A", stroke: "#FFFFFF", strokeWidth: 2 }}
                         />
                       </AreaChart>
@@ -1708,6 +1714,7 @@ export default function Dashboard() {
                             outerRadius={76}
                             dataKey="value"
                             paddingAngle={2}
+                            isAnimationActive={false}
                           >
                             {branchDonutData.map((entry) => (
                               <Cell key={entry.id} fill={entry.color} />
@@ -1850,7 +1857,7 @@ export default function Dashboard() {
                           tick={{ fontSize: 11, fill: isDark ? "#A1A1AA" : "#526277" }}
                         />
                         <Tooltip content={<TrendTooltip titlePrefix="" />} />
-                        <Bar dataKey="revenue" radius={[5, 5, 0, 0]} maxBarSize={42}>
+                        <Bar dataKey="revenue" radius={[5, 5, 0, 0]} maxBarSize={42} isAnimationActive={false}>
                           {branchBarComparison.map((entry, idx) => (
                             <Cell key={`branch-bar-${idx}`} fill={entry.color} />
                           ))}

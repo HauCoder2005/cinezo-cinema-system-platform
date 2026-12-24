@@ -10,7 +10,7 @@ import type {
 import { ScheduleStatus } from "@/types/data/staff/schedule/type";
 import type { IStaffShiftTemplate } from "@/types/data/staff/type";
 
-import type { StaffScheduleOption } from "./AssignStaffModal";
+import type { StaffScheduleOption } from "./staffScheduleUtils";
 import {
   canWriteShiftSchedule,
   formatDateLong,

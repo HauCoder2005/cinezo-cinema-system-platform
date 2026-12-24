@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/hooks/useNotification";
+import AppConfirmDialog from "@/components/common/AppConfirmDialog";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import { Cinema } from "@/types/data/cinema/cinema";
 import type { ICinema } from "@/types/data/cinema/type";
@@ -15,7 +16,7 @@ import {
   type IStaffScheduleItem,
 } from "@/types/data/staff/schedule";
 
-import ManagerScheduleTabs from "./ManagerScheduleTabs";
+import { ManagerScheduleHeader, WeekRangeSwitcher } from "./ScheduleControls";
 import {
   getManagerCinemaId,
   resolveManagerCinemaName,
@@ -31,15 +32,10 @@ import {
   getWeekDays,
   isTodayIso,
 } from "./staffScheduleUtils";
-import {
-  staffScheduleControlBtn,
-  staffSchedulePrimaryBtn,
-} from "./staffScheduleTheme";
 
 export default function StaffRegistrationReviewCenter() {
   const { user, loading } = useAuth();
   const n = useNotification();
-  const { ConfirmDialog } = n;
   const queryClient = useQueryClient();
 
   const role = String(user?.role || "").toUpperCase();
@@ -248,34 +244,17 @@ export default function StaffRegistrationReviewCenter() {
 
   return (
     <AdminSection>
-      <ConfirmDialog />
+      <AppConfirmDialog {...n.confirmDialogProps} />
 
-      {/* Header + Navigation Tabs */}
-      <AdminSectionBlock>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-[4px] bg-[var(--cz-accent-soft)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[var(--cz-accent)]">
-                {selectedCinemaName}
-              </span>
-              <span className="font-mono text-xs font-semibold text-[var(--cz-text-muted)]">
-                {weekLabel}
-              </span>
-            </div>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[var(--cz-text)]">
-              Lịch nhân viên đăng ký
-            </h1>
-            <p className="mt-0.5 text-sm text-[var(--cz-text-muted)]">
-              Xem nhanh các dấu tích đăng ký ca của nhân viên dạng bảng tính Excel và duyệt ngay trên từng ô.
-            </p>
-          </div>
-
-          <ManagerScheduleTabs
-            activeHref="/admin/staff-schedules/registrations"
-            role={role}
-          />
-        </div>
-      </AdminSectionBlock>
+      <ManagerScheduleHeader
+        badge={selectedCinemaName}
+        metaLabel={weekLabel}
+        metaMono
+        title="Lịch nhân viên đăng ký"
+        description="Xem nhanh các dấu tích đăng ký ca của nhân viên dạng bảng tính Excel và duyệt ngay trên từng ô."
+        activeHref="/admin/staff-schedules/registrations"
+        role={role}
+      />
 
       {/* Toolbar: Search + Week switcher + Excel/List toggle */}
       <AdminSectionBlock>
@@ -294,29 +273,11 @@ export default function StaffRegistrationReviewCenter() {
               />
             </div>
 
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setWeekOffset((p) => p - 1)}
-                className={staffScheduleControlBtn}
-              >
-                Trước
-              </button>
-              <button
-                type="button"
-                onClick={() => setWeekOffset(0)}
-                className={staffSchedulePrimaryBtn}
-              >
-                Tuần này
-              </button>
-              <button
-                type="button"
-                onClick={() => setWeekOffset((p) => p + 1)}
-                className={staffScheduleControlBtn}
-              >
-                Sau
-              </button>
-            </div>
+            <WeekRangeSwitcher
+              onPrev={() => setWeekOffset((p) => p - 1)}
+              onCurrent={() => setWeekOffset(0)}
+              onNext={() => setWeekOffset((p) => p + 1)}
+            />
 
             <div className="inline-flex rounded-[6px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] p-0.5">
               <button

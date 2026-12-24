@@ -1,19 +1,26 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import { UploadCloud, Trash2, ImagePlus } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { createBannerSchema } from "@/types/data/home/schema/banner";
 import { initialBannerData, useCreateBannerMutation } from "@/types/data/home/banner";
 import { notify } from "@/lib/notifications";
+import { buildMultipartFormData } from "@/utils/form-data";
 import AppDialog from "@/components/common/AppDialog";
 import AppButton from "@/components/common/AppButton";
 import AppInput from "@/components/common/AppInput";
-import AppIconButton from "@/components/common/AppIconButton";
+import AppSelect from "@/components/common/AppSelect";
+import AppImageUploader from "@/components/common/AppImageUploader";
+
+const BANNER_POSITION_OPTIONS = [
+  { value: "HOME", label: "Trang chủ (HOME)" },
+  { value: "MOVIE_DETAIL", label: "Chi tiết phim (MOVIE_DETAIL)" },
+  { value: "PROMO", label: "Khuyến mãi (PROMO)" },
+];
+
+const bannerResolver = yupResolver(createBannerSchema());
 
 interface AddBannerModalProps {
   open: boolean;
@@ -26,38 +33,43 @@ export default function AddBannerModal({
   onClose,
   refetchBanner,
 }: AddBannerModalProps) {
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewBanner, setPreviewBanner] = useState<string | null>(null);
 
   const methods = useForm<any>({
     defaultValues: initialBannerData,
     mode: "onChange",
-    resolver: yupResolver(createBannerSchema()),
+    resolver: bannerResolver,
   });
 
   const { mutate: createBanner, isPending } = useCreateBannerMutation();
 
-  const onSubmit = async (data: any) => {
-    const formData = new FormData();
-    Object.entries(data).forEach(([key, value]) => {
-      if (key === "posterFile" && value instanceof FileList && value.length > 0) {
-        formData.append("posterFile", value[0]);
-      } else if (key === "bannerFile" && value instanceof FileList && value.length > 0) {
-        formData.append("bannerFile", value[0]);
-      } else if (value !== undefined && value !== null) {
-        if (typeof value === "object") {
-          formData.append(key, JSON.stringify(value));
-        } else {
-          formData.append(key, String(value));
-        }
+  useEffect(() => {
+    return () => {
+      if (previewBanner?.startsWith("blob:")) {
+        URL.revokeObjectURL(previewBanner);
       }
+    };
+  }, [previewBanner]);
+
+  const onSubmit = async (data: any) => {
+    if (!selectedFile) {
+      notify.error("Vui lòng chọn hình ảnh banner trước khi tải lên.");
+      return;
+    }
+    const formData = buildMultipartFormData(data, {
+      fileFields: ["bannerFile"],
+      omitFields: ["bannerUrl", "imageUrl", "is_active", "bannerFile"],
     });
-    formData.delete("bannerUrl");
+    formData.append("bannerFile", selectedFile);
+    formData.set("isActive", String(data.isActive ?? data.is_active ?? true));
 
     createBanner(formData, {
       onSuccess: () => {
         onClose();
         notify.success("Thêm banner mới thành công");
         methods.reset();
+        setSelectedFile(null);
         setPreviewBanner(null);
         refetchBanner();
       },
@@ -67,16 +79,14 @@ export default function AddBannerModal({
     });
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setPreviewBanner(url);
-    }
+  const handleFileSelect = (file: File, fileList: FileList) => {
+    setSelectedFile(file);
+    setPreviewBanner(URL.createObjectURL(file));
+    methods.setValue("bannerFile", fileList);
   };
 
   const removeImage = () => {
-    if (previewBanner) URL.revokeObjectURL(previewBanner);
+    setSelectedFile(null);
     setPreviewBanner(null);
     methods.setValue("bannerFile", null);
   };
@@ -126,86 +136,34 @@ export default function AddBannerModal({
           helperText={methods.formState.errors.linkUrl?.message as string}
         />
 
-        <AppInput
-          label="Vị Trí Hiển Thị (Thứ Tự Priority)"
-          type="number"
-          placeholder="1"
-          {...methods.register("position")}
-          error={!!methods.formState.errors.position}
-          helperText={methods.formState.errors.position?.message as string}
+        <Controller
+          name="position"
+          control={methods.control}
+          render={({ field }) => (
+            <AppSelect
+              label="Vị Trí Hiển Thị"
+              options={BANNER_POSITION_OPTIONS}
+              value={field.value || "HOME"}
+              onChange={field.onChange}
+              error={!!methods.formState.errors.position}
+              helperText={methods.formState.errors.position?.message as string}
+            />
+          )}
         />
 
-        <Box>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, mb: 1, display: "block" }}>
-            Hình Ảnh Banner (Tỉ lệ khuyến nghị 16:9)
-          </Typography>
-          <Box
-            sx={{
-              height: 160,
-              borderRadius: "2px",
-              border: "2px dashed",
-              borderColor: "divider",
-              bgcolor: "background.default",
-              position: "relative",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              overflow: "hidden",
-            }}
-          >
-            {previewBanner ? (
-              <Box sx={{ width: "100%", height: "100%", position: "relative" }}>
-                <img
-                  src={previewBanner}
-                  alt="Banner preview"
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
-                <Box sx={{ position: "absolute", top: 8, right: 8 }}>
-                  <AppIconButton title="Xóa ảnh banner" color="error" onClick={removeImage}>
-                    <Trash2 size={18} />
-                  </AppIconButton>
-                </Box>
-              </Box>
-            ) : (
-              <Box
-                component="label"
-                sx={{
-                  width: "100%",
-                  height: "100%",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                  gap: 1,
-                  color: "text.secondary",
-                  "&:hover": { color: "primary.main" },
-                }}
-              >
-                <UploadCloud size={32} />
-                <Box sx={{ textAlign: "center" }}>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: "inherit" }}>
-                    Tải ảnh banner 16:9 lên
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    PNG, JPG, WEBP tối đa 5MB
-                  </Typography>
-                </Box>
-                <input
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  {...methods.register("bannerFile", { onChange: handleFileChange })}
-                />
-              </Box>
-            )}
-          </Box>
-          {methods.formState.errors.bannerFile && (
-            <Typography variant="caption" color="error.main" sx={{ mt: 0.5, display: "block" }}>
-              {methods.formState.errors.bannerFile?.message as string}
-            </Typography>
-          )}
-        </Box>
+        <AppImageUploader
+          label="Hình Ảnh Banner (Tỉ lệ khuyến nghị 16:9)"
+          uploadText="Tải ảnh banner 16:9 lên"
+          hint="PNG, JPG, WEBP tối đa 5MB"
+          previewUrl={previewBanner}
+          alt="Banner preview"
+          height={160}
+          maxSizeMB={5}
+          onFileSelect={handleFileSelect}
+          onRemove={removeImage}
+          onError={(msg) => notify.error(msg)}
+          error={methods.formState.errors.bannerFile?.message as string | undefined}
+        />
       </Box>
     </AppDialog>
   );

@@ -24,7 +24,12 @@ function ResilientImageInner({
   ariaHidden,
 }: ResilientImageProps) {
   const candidates = useMemo(() => getMediaCandidates(src, fallback), [src, fallback]);
-  const [attempt, setAttempt] = useState(0);
+  const sourceKey = `${src ?? ""}||${fallback}`;
+  const [attemptState, setAttemptState] = useState<{ key: string; attempt: number }>({
+    key: sourceKey,
+    attempt: 0,
+  });
+  const attempt = attemptState.key === sourceKey ? attemptState.attempt : 0;
   const currentSrc = candidates[Math.min(attempt, candidates.length - 1)];
 
   return (
@@ -36,7 +41,12 @@ function ResilientImageInner({
       decoding="async"
       aria-hidden={ariaHidden}
       onError={() => {
-        setAttempt((prev) => (prev + 1 < candidates.length ? prev + 1 : prev));
+        setAttemptState((prev) => {
+          const currentAttempt = prev.key === sourceKey ? prev.attempt : 0;
+          const nextAttempt =
+            currentAttempt + 1 < candidates.length ? currentAttempt + 1 : currentAttempt;
+          return { key: sourceKey, attempt: nextAttempt };
+        });
       }}
       className={className}
     />

@@ -8,10 +8,12 @@ export interface IMovie {
   genre: string;
   language: string;
   format: string;
+  ageRating?: string;
+  agerating?: string;
   director: string;
   cast: string;
-  posterFile: FileList;
-  bannerFile: FileList;
+  posterFile?: FileList | null;
+  bannerFile?: FileList | null;
   trailerUrl: string;
   posterUrl: string;
   bannerUrl: string;
@@ -48,10 +50,11 @@ export interface MovieFormData {
   genre: string;
   language: string;
   format: string;
+  ageRating?: string;
   director: string;
   cast: string;
-  posterFile: FileList;
-  bannerFile: FileList;
+  posterFile?: FileList | null;
+  bannerFile?: FileList | null;
   posterUrl: string;
   bannerUrl: string;
   trailerUrl: string;

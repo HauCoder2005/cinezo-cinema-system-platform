@@ -27,3 +27,29 @@ export function formatTime(totalSeconds: number): string {
 
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
+
+/**
+ * Extracts uppercase 1-2 character avatar initials from a person's display name or email.
+ */
+export function getInitials(name?: string | null, fallback = "U"): string {
+  const trimmed = String(name ?? "").trim();
+  if (!trimmed) return fallback;
+  const parts = trimmed.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }
+  return trimmed.slice(0, 2).toUpperCase();
+}
+
+/**
+ * Normalizes backend boolean/int active flags (true/false, 1/0, "1"/"true").
+ */
+export function isRecordActive(value: unknown): boolean {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    return normalized === "1" || normalized === "true";
+  }
+  return false;
+}

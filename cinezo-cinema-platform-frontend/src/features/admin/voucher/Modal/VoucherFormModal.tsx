@@ -9,7 +9,9 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { useNotification } from "@/hooks/useNotification";
 import { createVoucherSchema } from "@/types/data/voucher/schema/voucher";
 import {
+  initialVoucherData,
   IVoucher,
+  useCreateVoucherMutation,
   useUpdateVoucherMutation,
   VoucherFormData,
 } from "@/types/data/voucher";
@@ -19,84 +21,119 @@ import AppInput from "@/components/common/AppInput";
 import AppSelect from "@/components/common/AppSelect";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 
-const FORM_ID = "edit-voucher-form";
-
 const DISCOUNT_TYPE_OPTIONS = [
   { value: "PERCENT", label: "Phần trăm (%)" },
   { value: "AMOUNT", label: "Số tiền cố định (VNĐ)" },
 ];
 
-export default function EditVoucherModal({
+const voucherResolver = yupResolver(createVoucherSchema());
+
+export interface VoucherFormModalProps {
+  mode: "create" | "edit";
+  open: boolean;
+  onClose: () => void;
+  refetchVoucher: () => void;
+  voucher?: IVoucher | null;
+}
+
+function normalizeDiscountType(raw?: string | null): string {
+  if (!raw) return "PERCENT";
+  return raw === "PERCENTAGE" ? "PERCENT" : raw;
+}
+
+export default function VoucherFormModal({
+  mode,
   open,
   onClose,
   refetchVoucher,
   voucher,
-}: {
-  open: boolean;
-  onClose: () => void;
-  refetchVoucher: () => void;
-  voucher: IVoucher;
-}) {
+}: VoucherFormModalProps) {
+  const isEdit = mode === "edit";
+  const formId = isEdit ? "edit-voucher-form" : "add-voucher-form";
   const n = useNotification();
+
   const methods = useForm<any>({
-    defaultValues: {
-      code: voucher.code,
-      description: voucher.description,
-      discount_type: voucher.discountType,
-      discount_value: voucher.discountValue,
-      min_order_amount: voucher.minOrderAmount,
-      start_at: voucher.startAt?.slice(0, 10),
-      end_at: voucher.endAt?.slice(0, 10),
-      usage_limit: voucher.usageLimit,
-    },
+    defaultValues:
+      isEdit && voucher
+        ? {
+            code: voucher.code,
+            description: voucher.description,
+            discount_type: normalizeDiscountType(voucher.discountType),
+            discount_value: voucher.discountValue,
+            min_order_amount: voucher.minOrderAmount,
+            start_at: voucher.startAt?.slice(0, 10),
+            end_at: voucher.endAt?.slice(0, 10),
+            usage_limit: voucher.usageLimit,
+          }
+        : initialVoucherData,
     mode: "onChange",
-    resolver: yupResolver(createVoucherSchema()),
+    resolver: voucherResolver,
   });
 
   useEffect(() => {
-    if (voucher) {
+    if (!open) return;
+    if (isEdit && voucher) {
       methods.reset({
         code: voucher.code,
         description: voucher.description,
-        discount_type: voucher.discountType,
+        discount_type: normalizeDiscountType(voucher.discountType),
         discount_value: voucher.discountValue,
         min_order_amount: voucher.minOrderAmount,
         start_at: voucher.startAt?.slice(0, 10),
         end_at: voucher.endAt?.slice(0, 10),
         usage_limit: voucher.usageLimit,
       });
+    } else {
+      methods.reset(initialVoucherData);
     }
-  }, [voucher, methods]);
+  }, [open, isEdit, voucher, methods]);
 
   const discountType = methods.watch("discount_type");
-  const { mutate: updateVoucher, isPending } = useUpdateVoucherMutation();
+  const { mutate: createVoucher, isPending: isCreating } = useCreateVoucherMutation();
+  const { mutate: updateVoucher, isPending: isUpdating } = useUpdateVoucherMutation();
+  const isPending = isCreating || isUpdating;
 
-  const onSubmit = async (data: VoucherFormData) => {
+  const onSubmit = (data: VoucherFormData) => {
     const formData = new FormData();
     Object.entries(data).forEach(([key, value]) => {
       if (value !== undefined && value !== null) {
-        if (typeof value === "object") {
-          formData.append(key, JSON.stringify(value));
-        } else {
-          formData.append(key, String(value));
-        }
+        formData.append(
+          key,
+          typeof value === "object" ? JSON.stringify(value) : String(value),
+        );
       }
     });
 
-    updateVoucher(
-      { id: voucher.id, payload: formData },
-      {
-        onSuccess: () => {
-          onClose();
-          n.success("Đã cập nhật mã giảm giá.");
-          methods.reset();
-          refetchVoucher();
+    if (isEdit) {
+      if (!voucher) return;
+      updateVoucher(
+        { id: voucher.id, payload: formData },
+        {
+          onSuccess: () => {
+            onClose();
+            n.success("Đã cập nhật mã giảm giá.");
+            methods.reset();
+            refetchVoucher();
+          },
+          onError: (error) => {
+            n.error(error.message);
+          },
         },
-        onError: (error) => {
-          n.error(error.message);
-        },
-      }
-    );
+      );
+      return;
+    }
+
+    createVoucher(formData, {
+      onSuccess: () => {
+        onClose();
+        n.success("Đã tạo mã giảm giá.");
+        methods.reset();
+        refetchVoucher();
+      },
+      onError: (error) => {
+        n.error(error.message);
+      },
+    });
   };
 
   const actions = (
@@ -106,11 +143,11 @@ export default function EditVoucherModal({
       </AppButton>
       <AppButton
         type="submit"
-        form={FORM_ID}
+        form={formId}
         variantType="primary"
         loading={isPending}
       >
-        Lưu thay đổi
+        {isEdit ? "Lưu thay đổi" : "Thêm mã giảm giá"}
       </AppButton>
     </>
   );
@@ -119,15 +156,21 @@ export default function EditVoucherModal({
     <AppDialog
       open={open}
       onClose={isPending ? undefined : onClose}
-      title="Chỉnh sửa mã giảm giá"
-      subtitle={voucher?.code ? `Cập nhật cấu hình cho mã "${voucher.code}"` : undefined}
+      title={isEdit ? "Chỉnh sửa mã giảm giá" : "Thêm mã giảm giá mới"}
+      subtitle={
+        isEdit
+          ? voucher?.code
+            ? `Cập nhật cấu hình cho mã "${voucher.code}"`
+            : undefined
+          : "Thiết lập mã khuyến mãi, mức giảm và thời gian áp dụng."
+      }
       actions={actions}
       maxWidth="md"
     >
       <Box
         component="form"
         method="post"
-        id={FORM_ID}
+        id={formId}
         onSubmit={methods.handleSubmit(onSubmit)}
       >
         <AdminSection>
@@ -139,6 +182,8 @@ export default function EditVoucherModal({
                   label="Mã giảm giá"
                   placeholder="Ví dụ: CINEZO50"
                   InputLabelProps={{ shrink: true }}
+                  error={!!methods.formState.errors.code}
+                  helperText={methods.formState.errors.code?.message as string}
                   {...methods.register("code")}
                 />
               </Grid>
@@ -174,6 +219,8 @@ export default function EditVoucherModal({
                   }}
                   placeholder={discountType === "PERCENT" ? "10" : "20000"}
                   InputLabelProps={{ shrink: true }}
+                  error={!!methods.formState.errors.discount_value}
+                  helperText={methods.formState.errors.discount_value?.message as string}
                   {...methods.register("discount_value", {
                     valueAsNumber: true,
                     validate: (value) =>

@@ -20,8 +20,8 @@ export class User extends Model {
     const { page, perPage, search } = params;
     return {
       queryKey: this.queryKeys.listUsers(page, perPage, search),
-      queryFn: async (): Promise<IPaginateResponse<IUser[]>> => {
-        const res = await this.api.get<IPaginateResponse<IUser[]>>({
+      queryFn: async (): Promise<IPaginateResponse<IUser>> => {
+        const res = await this.api.get<IPaginateResponse<IUser>>({
           url: "/users/customers",
           params: { page, perPage, search },
         });
@@ -40,8 +40,8 @@ export class User extends Model {
     const { page, perPage, search, cinemaId } = params;
     return {
       queryKey: this.queryKeys.listStaffs(page, perPage, search, cinemaId),
-      queryFn: async (): Promise<IPaginateResponse<IStaff[]>> => {
-        const res = await this.api.get<IPaginateResponse<IStaff[]>>({
+      queryFn: async (): Promise<IPaginateResponse<IStaff>> => {
+        const res = await this.api.get<IPaginateResponse<IStaff>>({
           url: "/users/staffs",
           params: { page, perPage, search, cinemaId },
         });

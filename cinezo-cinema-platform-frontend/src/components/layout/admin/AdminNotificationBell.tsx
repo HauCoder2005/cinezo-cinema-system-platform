@@ -20,6 +20,10 @@ import {
   type IUserNotificationItem,
 } from "@/types/data/notification";
 
+const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat("vi", {
+  numeric: "auto",
+});
+
 function formatRelativeTime(value?: string | null) {
   if (!value) return "Vừa xong";
 
@@ -28,19 +32,18 @@ function formatRelativeTime(value?: string | null) {
 
   const diffMs = target.getTime() - Date.now();
   const diffMinutes = Math.round(diffMs / (60 * 1000));
-  const rtf = new Intl.RelativeTimeFormat("vi", { numeric: "auto" });
 
   if (Math.abs(diffMinutes) < 60) {
-    return rtf.format(diffMinutes, "minute");
+    return RELATIVE_TIME_FORMATTER.format(diffMinutes, "minute");
   }
 
   const diffHours = Math.round(diffMinutes / 60);
   if (Math.abs(diffHours) < 24) {
-    return rtf.format(diffHours, "hour");
+    return RELATIVE_TIME_FORMATTER.format(diffHours, "hour");
   }
 
   const diffDays = Math.round(diffHours / 24);
-  return rtf.format(diffDays, "day");
+  return RELATIVE_TIME_FORMATTER.format(diffDays, "day");
 }
 
 function resolveActivityCenter(role?: string | null) {
@@ -72,14 +75,14 @@ export default function AdminNotificationBell({
     ...UserNotificationModel.getMyNotifications({
       limit: 8,
     }),
-    refetchInterval: 20000,
-    staleTime: 5000,
+    refetchInterval: 60000,
+    staleTime: 20000,
   });
 
   const qUnreadCount = useQuery({
     ...UserNotificationModel.getUnreadCount(),
-    refetchInterval: 15000,
-    staleTime: 5000,
+    refetchInterval: 45000,
+    staleTime: 15000,
   });
 
   const notifications = useMemo(

@@ -10,7 +10,7 @@ export type AppInputProps = Omit<TextFieldProps, "variant"> & {
 };
 
 const AppInput = forwardRef<HTMLInputElement, AppInputProps>(
-  ({ startAdornment, endAdornment, InputProps, inputRef, ...props }, ref) => {
+  ({ startAdornment, endAdornment, InputProps, inputRef, sx, ...props }, ref) => {
     return (
       <TextField
         inputRef={inputRef ?? ref}
@@ -30,12 +30,14 @@ const AppInput = forwardRef<HTMLInputElement, AppInputProps>(
             InputProps?.endAdornment
           ),
         }}
-        sx={{
-          "& .MuiOutlinedInput-root": {
-            borderRadius: "6px",
+        sx={[
+          {
+            "& .MuiOutlinedInput-root": {
+              borderRadius: "6px",
+            },
           },
-          ...props.sx,
-        }}
+          ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+        ]}
         {...props}
       />
     );

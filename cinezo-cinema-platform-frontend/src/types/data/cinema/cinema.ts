@@ -86,7 +86,7 @@ export class Cinema extends Model {
   }
 
   static updateImageCinema(id: number, payload: FormData) {
-    return this.api.put<ICinema>({
+    return this.api.postFormData<ICinema>({
       url: `/cinemas/${id}/upload-image`,
       data: payload,
     });

@@ -31,7 +31,7 @@ import type { ICinema } from "@/types/data/cinema/type";
 import type { IStaffScheduleItem } from "@/types/data/staff/schedule/type";
 import type { IStaffShiftTemplate } from "@/types/data/staff/type";
 
-import type { StaffScheduleOption } from "./AssignStaffModal";
+import type { StaffScheduleOption } from "./staffScheduleUtils";
 import {
   STAFF_SCHEDULE_MAX_ACTIVE_HOURS_PER_DAY,
   STAFF_SCHEDULE_MAX_ACTIVE_SHIFTS_PER_DAY,

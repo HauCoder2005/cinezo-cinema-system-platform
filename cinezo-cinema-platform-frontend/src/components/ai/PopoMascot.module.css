@@ -1,0 +1,193 @@
+.mascot {
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+  user-select: none;
+}
+
+.mascot :global(.eyes),
+.mascot :global(.mouth-sad),
+.mascot :global(.drop),
+.mascot :global(.dots) {
+  display: none;
+}
+
+.mascot:global(.st-idle) :global(.eyes-open),
+.mascot:global(.st-think) :global(.eyes-open) {
+  display: inline;
+}
+
+.mascot:global(.st-happy) :global(.eyes-happy) {
+  display: inline;
+}
+
+.mascot:global(.st-sorry) :global(.eyes-sad),
+.mascot:global(.st-sorry) :global(.mouth-sad),
+.mascot:global(.st-sorry) :global(.drop) {
+  display: inline;
+}
+
+.mascot:global(.st-sorry) :global(.mouth-smile) {
+  display: none;
+}
+
+.mascot:global(.st-think) :global(.dots) {
+  display: inline;
+}
+
+.mascot :global(g) {
+  transform-box: view-box;
+}
+
+.mascot :global(.panda) {
+  transform-origin: 100px 190px;
+  animation: bob 2.6s ease-in-out infinite;
+}
+
+.mascot :global(.shadow) {
+  transform-box: view-box;
+  transform-origin: 100px 190px;
+  animation: sh 2.6s ease-in-out infinite;
+}
+
+.mascot :global(.blink) {
+  transform-origin: 100px 95px;
+  animation: blink 4s infinite;
+}
+
+.mascot:global(.st-happy) :global(.panda) {
+  animation: hop 0.7s ease-in-out infinite;
+}
+
+.mascot:global(.st-happy) :global(.shadow) {
+  animation: sh 0.7s ease-in-out infinite;
+}
+
+.mascot:global(.st-happy) :global(.arm) {
+  transform-origin: 130px 130px;
+  animation: wave 0.45s ease-in-out infinite alternate;
+}
+
+.mascot:global(.st-think) :global(.head) {
+  transform-origin: 100px 140px;
+  animation: tilt 2.4s ease-in-out infinite;
+}
+
+.mascot:global(.st-think) :global(.dots circle) {
+  animation: dot 1.2s ease-in-out infinite;
+}
+
+.mascot:global(.st-think) :global(.dots circle:nth-child(2)) {
+  animation-delay: 0.2s;
+}
+
+.mascot:global(.st-think) :global(.dots circle:nth-child(3)) {
+  animation-delay: 0.4s;
+}
+
+.mascot:global(.st-sorry) :global(.head) {
+  transform-origin: 100px 140px;
+  transform: translateY(5px) rotate(6deg);
+}
+
+.mascot:global(.st-sorry) :global(.panda) {
+  animation: bob 4s ease-in-out infinite;
+}
+
+.mascot:global(.st-sorry) :global(.drop) {
+  animation: drip 1.6s ease-in infinite;
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes sh {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.28;
+  }
+  50% {
+    transform: scaleX(0.86);
+    opacity: 0.16;
+  }
+}
+
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  15% {
+    transform: translateY(0) scale(1.04, 0.96);
+  }
+  50% {
+    transform: translateY(-16px) scale(0.98, 1.03);
+  }
+}
+
+@keyframes wave {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-50deg);
+  }
+}
+
+@keyframes tilt {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes dot {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes drip {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot :global(*) {
+    animation: none !important;
+  }
+}

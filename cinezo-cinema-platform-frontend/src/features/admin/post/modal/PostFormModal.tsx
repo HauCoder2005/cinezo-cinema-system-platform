@@ -1,12 +1,10 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
-import React, { ChangeEvent, MouseEvent, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
-import { Trash2, UploadCloud } from "lucide-react";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { Controller, Resolver, SubmitHandler, useForm } from "react-hook-form";
 
@@ -14,45 +12,34 @@ import AppDialog from "@/components/common/AppDialog";
 import AppButton from "@/components/common/AppButton";
 import AppInput from "@/components/common/AppInput";
 import AppSelect from "@/components/common/AppSelect";
-import AppIconButton from "@/components/common/AppIconButton";
+import AppImageUploader from "@/components/common/AppImageUploader";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import { useNotification } from "@/hooks/useNotification";
 import { useThemeMode } from "@/providers/AppThemeProvider";
+import { isRecordActive } from "@/utils/format";
 import { createPostSchema } from "@/types/data/post/schema/post";
 import {
   Category,
   initialPostData,
+  IPost,
   PostFormValues,
   useCreatePostMutation,
+  useUpdatePostMutation,
 } from "@/types/data/post";
 
 const MDEditor = dynamic(() => import("@uiw/react-md-editor"), {
   ssr: false,
 });
 
-interface AddPostModalProps {
-  open: boolean;
-  onClose: () => void;
-  refetchPost: () => Promise<unknown> | void;
-}
-
-const FORM_ID = "add-post-form";
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const postResolver = yupResolver(createPostSchema()) as Resolver<PostFormValues>;
 
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message) return error.message;
-  if (typeof error === "object" && error !== null && "message" in error) {
-    const message = (error as { message?: unknown }).message;
-    if (typeof message === "string" && message) return message;
-  }
-  return "Không thể thêm bài viết. Vui lòng thử lại.";
-}
-
-const CATEGORY_OPTIONS = [
+const STANDARD_CATEGORIES = [
   { value: Category.HOME, label: "Trang chủ" },
   { value: Category.MOVIE_DETAIL, label: "Chi tiết phim" },
   { value: Category.PROMO, label: "Khuyến mãi" },
+  { value: "NEWS", label: "Tin tức" },
+  { value: "DISCOUNT", label: "Ưu đãi" },
 ];
 
 const STATUS_OPTIONS = [
@@ -60,80 +47,152 @@ const STATUS_OPTIONS = [
   { value: 1, label: "Xuất bản" },
 ];
 
-export default function AddPostModal({
+function toDateTimeLocal(value?: string | null): string {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value.slice(0, 16);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours(),
+  )}:${pad(d.getMinutes())}`;
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === "string" && message) return message;
+  }
+  return fallback;
+}
+
+export interface PostFormModalProps {
+  mode: "create" | "edit";
+  open: boolean;
+  onClose: () => void;
+  refetchPost: () => Promise<unknown> | void;
+  post?: IPost | null;
+}
+
+export default function PostFormModal({
+  mode,
   open,
   onClose,
   refetchPost,
-}: AddPostModalProps) {
+  post,
+}: PostFormModalProps) {
+  const isEdit = mode === "edit";
+  const formId = isEdit ? "edit-post-form" : "add-post-form";
   const notification = useNotification();
-  const { mode } = useThemeMode();
-  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const { mode: themeMode } = useThemeMode();
 
-  const { mutate: createPost, isPending: isCreatingPost } = useCreatePostMutation();
+  const ownerKey = isEdit ? `edit-${post?.id ?? "none"}` : "create";
+  const [imageState, setImageState] = useState<{
+    ownerKey: string;
+    file: File | null;
+    uploadedPreview: string | null;
+    cleared: boolean;
+  }>({ ownerKey, file: null, uploadedPreview: null, cleared: false });
 
-  const postResolver = yupResolver(createPostSchema()) as Resolver<PostFormValues>;
+  const activeImageState =
+    imageState.ownerKey === ownerKey
+      ? imageState
+      : { ownerKey, file: null, uploadedPreview: null, cleared: false };
+
+  const { mutate: createPost, isPending: isCreating } = useCreatePostMutation();
+  const { mutate: updatePost, isPending: isUpdating } = useUpdatePostMutation();
 
   const {
     register,
     control,
     handleSubmit,
     reset,
-    resetField,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<PostFormValues>({
-    defaultValues: initialPostData,
+    defaultValues:
+      isEdit && post
+        ? {
+            title: post.title ?? "",
+            slug: post.slug ?? "",
+            excerpt: post.excerpt ?? "",
+            content: post.content ?? "",
+            category: post.category ?? "",
+            cover_url: post.coverUrl ?? "",
+            coverUrl: post.coverUrl ?? "",
+            is_published: isRecordActive(post.published) ? 1 : 0,
+            published_at: toDateTimeLocal(post.publishedAt),
+          }
+        : initialPostData,
     mode: "onChange",
     resolver: postResolver,
   });
 
-  const isSaving = isSubmitting || isCreatingPost;
+  const isSaving = isSubmitting || isCreating || isUpdating;
 
-  const revokeBannerPreview = () => {
-    if (bannerPreview) {
-      URL.revokeObjectURL(bannerPreview);
+  useEffect(() => {
+    if (!open) return;
+    if (isEdit && post) {
+      reset({
+        title: post.title ?? "",
+        slug: post.slug ?? "",
+        excerpt: post.excerpt ?? "",
+        content: post.content ?? "",
+        category: post.category ?? "",
+        cover_url: post.coverUrl ?? "",
+        coverUrl: post.coverUrl ?? "",
+        is_published: isRecordActive(post.published) ? 1 : 0,
+        published_at: toDateTimeLocal(post.publishedAt),
+      });
+    } else {
+      reset(initialPostData);
     }
-  };
+  }, [open, isEdit, post, reset]);
 
-  const resetForm = () => {
-    revokeBannerPreview();
-    setBannerPreview(null);
-    reset(initialPostData);
-  };
+  useEffect(() => {
+    const url = imageState.uploadedPreview;
+    return () => {
+      if (url?.startsWith("blob:")) {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, [imageState.uploadedPreview]);
+
+  const postCategory = post?.category;
+  const categoryOptions = useMemo(() => {
+    if (
+      postCategory &&
+      !STANDARD_CATEGORIES.some((c) => c.value === postCategory)
+    ) {
+      return [{ value: postCategory, label: postCategory }, ...STANDARD_CATEGORIES];
+    }
+    return STANDARD_CATEGORIES;
+  }, [postCategory]);
+
+  const bannerPreview =
+    activeImageState.uploadedPreview ??
+    (!activeImageState.cleared && isEdit ? post?.coverUrl ?? null : null);
 
   const handleClose = () => {
     if (isSaving) return;
-    resetForm();
+    setImageState({ ownerKey, file: null, uploadedPreview: null, cleared: false });
+    reset(initialPostData);
     onClose();
   };
 
-  const handleBannerFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      notification.error("Ảnh banner chỉ hỗ trợ định dạng JPEG, PNG hoặc WEBP.");
-      event.target.value = "";
-      resetField("bannerFile");
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_SIZE) {
-      notification.error("Ảnh banner không được vượt quá 5 MB.");
-      event.target.value = "";
-      resetField("bannerFile");
-      return;
-    }
-
-    revokeBannerPreview();
-    setBannerPreview(URL.createObjectURL(file));
+  const handleFileSelect = (file: File) => {
+    setImageState({
+      ownerKey,
+      file,
+      uploadedPreview: URL.createObjectURL(file),
+      cleared: false,
+    });
   };
 
-  const removeBannerImage = (event: MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    revokeBannerPreview();
-    setBannerPreview(null);
-    resetField("bannerFile");
+  const handleRemoveImage = () => {
+    setImageState({ ownerKey, file: null, uploadedPreview: null, cleared: true });
+    setValue("coverUrl", "");
+    setValue("cover_url", "");
   };
 
   const onSubmit: SubmitHandler<PostFormValues> = (data) => {
@@ -149,20 +208,40 @@ export default function AddPostModal({
     if (data.published_at) {
       formData.append("publishedAt", data.published_at);
     }
+    if (activeImageState.file) {
+      formData.append("bannerFile", activeImageState.file);
+    }
 
-    if (data.bannerFile && data.bannerFile.length > 0) {
-      formData.append("bannerFile", data.bannerFile[0]);
+    if (isEdit) {
+      if (!post) return;
+      updatePost(
+        { id: post.id, payload: formData },
+        {
+          onSuccess: async () => {
+            notification.success("Cập nhật bài viết thành công!");
+            handleClose();
+            await Promise.resolve(refetchPost());
+          },
+          onError: (err) => {
+            notification.error(
+              getErrorMessage(err, "Cập nhật bài viết thất bại."),
+            );
+          },
+        },
+      );
+      return;
     }
 
     createPost(formData, {
       onSuccess: async () => {
         notification.success("Thêm bài viết thành công.");
-        resetForm();
-        onClose();
+        handleClose();
         await Promise.resolve(refetchPost());
       },
       onError: (error) => {
-        notification.error(getErrorMessage(error));
+        notification.error(
+          getErrorMessage(error, "Không thể thêm bài viết. Vui lòng thử lại."),
+        );
       },
     });
   };
@@ -174,11 +253,11 @@ export default function AddPostModal({
       </AppButton>
       <AppButton
         type="submit"
-        form={FORM_ID}
+        form={formId}
         variantType="primary"
         loading={isSaving}
       >
-        Thêm bài viết
+        {isEdit ? "Lưu thay đổi" : "Thêm bài viết"}
       </AppButton>
     </>
   );
@@ -187,18 +266,26 @@ export default function AddPostModal({
     <AppDialog
       open={open}
       onClose={isSaving ? undefined : handleClose}
-      title="Thêm bài viết mới"
-      subtitle="Soạn nội dung bài viết, ảnh bìa và cấu hình xuất bản."
+      title={isEdit ? "Chỉnh sửa bài viết" : "Thêm bài viết mới"}
+      subtitle={
+        isEdit
+          ? post?.title
+            ? `Cập nhật nội dung cho "${post.title}"`
+            : undefined
+          : "Soạn nội dung bài viết, ảnh bìa và cấu hình xuất bản."
+      }
       actions={actions}
       maxWidth={false}
-      PaperProps={{
-        sx: {
-          width: "min(96vw, 1380px)",
-          maxWidth: "none",
+      slotProps={{
+        paper: {
+          sx: {
+            width: "min(96vw, 1380px)",
+            maxWidth: "none",
+          },
         },
       }}
     >
-      <Box component="form" id={FORM_ID} onSubmit={handleSubmit(onSubmit)}>
+      <Box component="form" id={formId} onSubmit={handleSubmit(onSubmit)}>
         <Grid container spacing={2.5} alignItems="stretch">
           <Grid size={{ xs: 12, lg: 5 }}>
             <AdminSection sx={{ height: "100%" }}>
@@ -246,7 +333,7 @@ export default function AddPostModal({
                             size="small"
                             label="Danh mục *"
                             placeholder="Chọn danh mục"
-                            options={CATEGORY_OPTIONS}
+                            options={categoryOptions}
                             value={field.value ?? ""}
                             onChange={field.onChange}
                             error={!!errors.category}
@@ -283,81 +370,20 @@ export default function AddPostModal({
                     {...register("published_at")}
                   />
 
-                  <Box>
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ fontWeight: 700, mb: 1, display: "block" }}
-                    >
-                      Ảnh bìa bài viết
-                    </Typography>
-                    <Box
-                      sx={{
-                        height: 190,
-                        borderRadius: "8px",
-                        border: "1px dashed",
-                        borderColor: "divider",
-                        bgcolor: "background.default",
-                        overflow: "hidden",
-                        position: "relative",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {bannerPreview ? (
-                        <>
-                          <img
-                            src={bannerPreview}
-                            alt="Xem trước ảnh bìa bài viết"
-                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                          />
-                          <Box sx={{ position: "absolute", top: 8, right: 8 }}>
-                            <AppIconButton
-                              title="Xóa ảnh bìa"
-                              color="error"
-                              onClick={removeBannerImage}
-                              sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
-                            >
-                              <Trash2 size={16} />
-                            </AppIconButton>
-                          </Box>
-                        </>
-                      ) : (
-                        <Box
-                          component="label"
-                          sx={{
-                            width: "100%",
-                            height: "100%",
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: 0.75,
-                            cursor: "pointer",
-                            p: 2,
-                            textAlign: "center",
-                          }}
-                        >
-                          <UploadCloud size={26} color="var(--cz-accent)" />
-                          <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                            Tải ảnh bìa lên
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            JPEG, PNG hoặc WEBP, tối đa 5 MB
-                          </Typography>
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            hidden
-                            {...register("bannerFile", {
-                              onChange: handleBannerFileChange,
-                            })}
-                          />
-                        </Box>
-                      )}
-                    </Box>
-                  </Box>
+                  <AppImageUploader
+                    label="Ảnh bìa bài viết"
+                    uploadText="Tải ảnh bìa lên"
+                    hint="JPEG, PNG hoặc WEBP, tối đa 5 MB"
+                    previewUrl={bannerPreview}
+                    alt="Xem trước ảnh bìa bài viết"
+                    height={190}
+                    accept="image/jpeg,image/png,image/webp"
+                    acceptedMimeTypes={ACCEPTED_IMAGE_TYPES}
+                    maxSizeMB={5}
+                    onFileSelect={handleFileSelect}
+                    onRemove={handleRemoveImage}
+                    onError={(msg) => notification.error(msg)}
+                  />
                 </Box>
               </AdminSectionBlock>
             </AdminSection>
@@ -365,7 +391,14 @@ export default function AddPostModal({
 
           <Grid size={{ xs: 12, lg: 7 }}>
             <AdminSection sx={{ height: "100%" }}>
-              <AdminSectionBlock sx={{ py: 1.5, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <AdminSectionBlock
+                sx={{
+                  py: 1.5,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
                 <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                   Nội dung bài viết *
                 </Typography>
@@ -379,7 +412,7 @@ export default function AddPostModal({
                   control={control}
                   render={({ field }) => (
                     <Box
-                      data-color-mode={mode}
+                      data-color-mode={themeMode}
                       sx={{
                         overflow: "hidden",
                         borderRadius: "6px",
@@ -404,7 +437,11 @@ export default function AddPostModal({
                   )}
                 />
                 {errors.content?.message && (
-                  <Typography variant="caption" color="error.main" sx={{ mt: 0.75, display: "block" }}>
+                  <Typography
+                    variant="caption"
+                    color="error.main"
+                    sx={{ mt: 0.75, display: "block" }}
+                  >
                     {String(errors.content.message)}
                   </Typography>
                 )}

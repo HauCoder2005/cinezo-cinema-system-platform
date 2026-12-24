@@ -17,12 +17,14 @@ export default function AppIconButton({
   const button = (
     <IconButton
       size="small"
-      sx={{
-        borderRadius: "6px",
-        p: 0.75,
-        "&:hover": { bgcolor: "action.hover" },
-        ...sx,
-      }}
+      sx={[
+        {
+          borderRadius: "6px",
+          p: 0.75,
+          "&:hover": { bgcolor: "action.hover" },
+        },
+        ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+      ]}
       {...props}
     >
       {children}
@@ -32,7 +34,7 @@ export default function AppIconButton({
   if (title) {
     return (
       <Tooltip title={title} arrow>
-        {button}
+        {props.disabled ? <span style={{ display: "inline-flex" }}>{button}</span> : button}
       </Tooltip>
     );
   }

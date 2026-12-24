@@ -17,6 +17,7 @@ import { useAppSelector } from "@/store/hooks";
 import {
   selectBooking,
   selectSeatPrice,
+  selectServerCalculation,
   selectTotalPrice,
   selectVoucherDiscountAmount,
 } from "@/store/selectors";
@@ -46,8 +47,12 @@ export default function BookingSidebar({
   const seatPrice = useAppSelector(selectSeatPrice);
   const totalPrice = useAppSelector(selectTotalPrice);
   const voucherDiscountAmount = useAppSelector(selectVoucherDiscountAmount);
+  const serverCalculation = useAppSelector(selectServerCalculation);
 
   const hasCombos = step >= 2 && booking.combos.some((c) => c.quantity > 0);
+  const holidaySurcharge =
+    step >= 3 ? Number(serverCalculation?.holidaySurcharge ?? 0) : 0;
+  const holidayName = serverCalculation?.breakdown?.holiday?.holidayName;
 
   const rawPosterUrl = seatMapData?.moviePosterUrl || booking.moviePosterUrl;
   const posterUrl = rawPosterUrl ? resolveMediaUrl(rawPosterUrl) : "";
@@ -198,6 +203,17 @@ export default function BookingSidebar({
 
         {/* PHẦN DƯỚI: TỔNG TIỀN + NÚT */}
         <div className="bg-[var(--cz-elevated)] p-6 border-t border-[var(--cz-border)]">
+          {holidaySurcharge > 0 && (
+            <div className="flex justify-between items-center mb-3 text-sm">
+              <span className="text-[var(--cz-text-muted)] font-medium">
+                Phụ thu{holidayName ? ` (${holidayName})` : " ngày lễ"}:
+              </span>
+              <span className="font-semibold text-[var(--cz-warning)] tabular-nums">
+                +{holidaySurcharge.toLocaleString("vi-VN")}đ
+              </span>
+            </div>
+          )}
+
           {showVoucherDiscount && (
             <div className="flex justify-between items-center mb-3 text-sm">
               <span className="text-[var(--cz-text-muted)] font-medium">

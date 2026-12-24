@@ -4,7 +4,7 @@ export interface IUser {
   fullName: string;
   phone: string;
   createdAt: string;
-  isActive: boolean;
+  isActive: boolean | number;
   avatarUrl?: string;
 }
 
@@ -14,7 +14,7 @@ export interface IStaff {
   fullName: string;
   phone: string;
   createdAt: string;
-  isActive: boolean;
+  isActive: boolean | number;
   avatarUrl?: string;
   cinemaId: string;
   role?: string;

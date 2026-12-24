@@ -69,7 +69,7 @@ export default function AppPageHeader({
         }}
       >
         <Box>
-          <Typography variant="h4" component="h1" sx={{ fontWeight: 700, tracking: "-0.02em" }}>
+          <Typography variant="h4" component="h1" sx={{ fontWeight: 700, letterSpacing: "-0.02em" }}>
             {title}
           </Typography>
           {subtitle && (

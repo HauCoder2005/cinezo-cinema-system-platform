@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
   Typography,
@@ -172,11 +172,14 @@ export default function RoomDetailModal({
   }, [open, roomId, loadRoomDetail]);
 
   // ================= HANDLE CHANGE =================
-  const handleSeatChange = (layout: string, total: number) => {
+  const initialSeatLayoutRef = useRef(initialSeatLayout);
+  initialSeatLayoutRef.current = initialSeatLayout;
+
+  const handleSeatChange = useCallback((layout: string, total: number) => {
     setSeatLayout(layout);
     setTotalSeats(total);
-    setHasChanges(layout !== initialSeatLayout);
-  };
+    setHasChanges(layout !== initialSeatLayoutRef.current);
+  }, []);
 
   // ================= SAVE LAYOUT =================
   const handleSaveLayout = () => {
@@ -257,14 +260,13 @@ export default function RoomDetailModal({
   };
 
   // ================= PARSE FOR BUILDER =================
-  let parsedLayout: any[] = [];
-
-  try {
-    parsedLayout =
-      seatLayout && seatLayout !== "[]" ? JSON.parse(seatLayout) : [];
-  } catch {
-    parsedLayout = [];
-  }
+  const parsedLayout = useMemo<any[]>(() => {
+    try {
+      return seatLayout && seatLayout !== "[]" ? JSON.parse(seatLayout) : [];
+    } catch {
+      return [];
+    }
+  }, [seatLayout]);
 
   const seatPriceLabels: Record<SeatType, string> = {
     STANDARD: "Ghế thường",

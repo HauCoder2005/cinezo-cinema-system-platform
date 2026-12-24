@@ -14,8 +14,6 @@ import {
   Image as ImageIcon,
   Link2,
   Play,
-  Trash2,
-  UploadCloud,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
@@ -28,12 +26,13 @@ import {
   useUpdateMovieMutation,
 } from "@/types/data/movie";
 import { useNotification } from "@/hooks/useNotification";
-import { resolveMediaUrl } from "@/utils/media";
+import { buildMultipartFormData } from "@/utils/form-data";
+import { getYouTubeEmbedUrl } from "@/utils/youtube";
 import AppPageHeader from "@/components/common/AppPageHeader";
 import AppButton from "@/components/common/AppButton";
 import AppInput from "@/components/common/AppInput";
 import AppSelect from "@/components/common/AppSelect";
-import AppIconButton from "@/components/common/AppIconButton";
+import AppImageUploader from "@/components/common/AppImageUploader";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 
 interface EditMovieDetailProps {
@@ -44,6 +43,21 @@ const STATUS_OPTIONS = [
   { value: "NOW_SHOWING", label: "Đang chiếu" },
   { value: "COMING_SOON", label: "Sắp chiếu" },
   { value: "ENDED", label: "Ngừng chiếu" },
+];
+
+const FORMAT_OPTIONS = [
+  { value: "2D", label: "2D Phổ Thông" },
+  { value: "3D", label: "3D Nổi" },
+  { value: "IMAX", label: "IMAX 3D" },
+  { value: "4DX", label: "4DX" },
+];
+
+const AGE_RATING_OPTIONS = [
+  { value: "P", label: "P - Phổ biến mọi lứa tuổi" },
+  { value: "K", label: "K - Dưới 13 tuổi xem cùng phụ huynh" },
+  { value: "T13", label: "T13 - Từ đủ 13 tuổi" },
+  { value: "T16", label: "T16 - Từ đủ 16 tuổi" },
+  { value: "T18", label: "T18 - Từ đủ 18 tuổi" },
 ];
 
 export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
@@ -61,24 +75,6 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
     banner: null,
   });
 
-  const getYouTubeEmbedUrl = (url: string | undefined): string | null => {
-    if (!url) return null;
-    const patterns = [
-      /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
-      /youtube\.com\/watch\?.*v=([^&\n?#]+)/,
-    ];
-    for (const pattern of patterns) {
-      const match = url.match(pattern);
-      if (match && match[1]) {
-        return `https://www.youtube.com/embed/${match[1]}`;
-      }
-    }
-    if (url.includes("youtube.com/embed/")) {
-      return url;
-    }
-    return null;
-  };
-
   const method = useForm<MovieFormData>({
     defaultValues: {
       title: "",
@@ -88,6 +84,7 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
       genre: "",
       language: "",
       format: "",
+      ageRating: "P",
       status: "COMING_SOON",
       releaseDate: "",
       endDate: "",
@@ -110,8 +107,9 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
       durationMinutes: movieData.data.durationMinutes,
       cast: movieData.data.cast,
       genre: movieData.data.genre,
-      language: movieData.data.language,
-      format: movieData.data.format,
+      language: movieData.data.language || "",
+      format: movieData.data.format || "",
+      ageRating: movieData.data.ageRating || movieData.data.agerating || "P",
       status: movieData.data.status,
       shortDescription: movieData.data.shortDescription,
       releaseDate: movieData.data.releaseDate
@@ -130,26 +128,10 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
   }, [id, method, movieData]);
 
   const onSubmit = (data: MovieFormData) => {
-    const formData = new FormData();
-    Object.entries(data).forEach(([key, value]) => {
-      if (key === "posterFile" && value instanceof FileList && value.length > 0) {
-        formData.append("posterFile", value[0]);
-      } else if (
-        key === "bannerFile" &&
-        value instanceof FileList &&
-        value.length > 0
-      ) {
-        formData.append("bannerFile", value[0]);
-      } else if (value !== undefined && value !== null) {
-        if (typeof value === "object") {
-          formData.append(key, JSON.stringify(value));
-        } else {
-          formData.append(key, String(value));
-        }
-      }
+    const formData = buildMultipartFormData(data as unknown as Record<string, unknown>, {
+      fileFields: ["posterFile", "bannerFile"],
+      omitFields: ["posterUrl", "bannerUrl"],
     });
-    formData.delete("posterUrl");
-    formData.delete("bannerUrl");
 
     updateMovie(
       { id: Number(id), payload: formData },
@@ -166,29 +148,22 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
   };
 
   const trailerUrl = method.watch("trailerUrl") || movieData?.data.trailerUrl;
-  const embedUrl = getYouTubeEmbedUrl(trailerUrl);
+  const embedUrl = getYouTubeEmbedUrl(trailerUrl, { strictYouTubeOnly: true });
 
-  const handleFileChange = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    fieldName: "posterFile" | "bannerFile"
+  const handleFileSelect = (
+    file: File,
+    fileList: FileList,
+    fieldName: "posterFile" | "bannerFile",
   ) => {
-    const file = e.target.files;
-    if (file && file[0]) {
-      const url = URL.createObjectURL(file[0]);
-      setPreviews((prev) => ({
-        ...prev,
-        [fieldName === "posterFile" ? "poster" : "banner"]: url,
-      }));
-      method.setValue(fieldName, file);
-    }
+    const url = URL.createObjectURL(file);
+    setPreviews((prev) => ({
+      ...prev,
+      [fieldName === "posterFile" ? "poster" : "banner"]: url,
+    }));
+    method.setValue(fieldName, fileList);
   };
 
-  const removeImage = (
-    e: React.MouseEvent<HTMLButtonElement>,
-    fieldName: "posterFile" | "bannerFile"
-  ) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const removeImage = (fieldName: "posterFile" | "bannerFile") => {
     setPreviews((prev) => ({
       ...prev,
       [fieldName === "posterFile" ? "poster" : "banner"]: null,
@@ -344,6 +319,49 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
                   />
                 </Grid>
 
+                <Grid size={{ xs: 12, sm: 4 }}>
+                  <Controller
+                    name="format"
+                    control={method.control}
+                    render={({ field }) => (
+                      <AppSelect
+                        size="small"
+                        label="Định dạng chiếu"
+                        placeholder="Chọn định dạng"
+                        options={FORMAT_OPTIONS}
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 4 }}>
+                  <Controller
+                    name="ageRating"
+                    control={method.control}
+                    render={({ field }) => (
+                      <AppSelect
+                        size="small"
+                        label="Phân loại độ tuổi"
+                        options={AGE_RATING_OPTIONS}
+                        value={field.value ?? "P"}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 4 }}>
+                  <AppInput
+                    size="small"
+                    label="Ngôn ngữ / Phụ đề"
+                    placeholder="Ví dụ: Phụ đề Việt"
+                    InputLabelProps={{ shrink: true }}
+                    {...method.register("language")}
+                  />
+                </Grid>
+
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <AppInput
                     size="small"
@@ -404,85 +422,20 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
                 </Box>
               </AdminSectionBlock>
               <AdminSectionBlock noBorder>
-                <Box
-                  sx={{
-                    position: "relative",
-                    aspectRatio: "2 / 3",
-                    width: "100%",
-                    maxWidth: 260,
-                    mx: "auto",
-                    borderRadius: "8px",
-                    overflow: "hidden",
-                    border: "1px dashed",
-                    borderColor: "divider",
-                    bgcolor: "background.default",
-                  }}
-                >
-                  {previews.poster ? (
-                    <>
-                      <img
-                        alt="Xem trước poster"
-                        src={previews.poster}
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      />
-                      <Box sx={{ position: "absolute", top: 8, right: 8 }}>
-                        <AppIconButton
-                          type="button"
-                          title="Xóa ảnh mới chọn"
-                          color="error"
-                          onClick={(e) => removeImage(e, "posterFile")}
-                          sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
-                        >
-                          <Trash2 size={16} />
-                        </AppIconButton>
-                      </Box>
-                    </>
-                  ) : (
-                    <Box
-                      component="label"
-                      sx={{
-                        display: "block",
-                        width: "100%",
-                        height: "100%",
-                        cursor: "pointer",
-                        position: "relative",
-                        "&:hover .poster-overlay": { opacity: 1 },
-                      }}
-                    >
-                      <img
-                        alt="Poster phim"
-                        src={resolveMediaUrl(movieData?.data.posterUrl, "/poster/poster.jpg")}
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      />
-                      <Box
-                        className="poster-overlay"
-                        sx={{
-                          position: "absolute",
-                          inset: 0,
-                          bgcolor: "rgba(0,0,0,0.55)",
-                          color: "#fff",
-                          opacity: 0,
-                          transition: "opacity 200ms ease",
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: 0.75,
-                        }}
-                      >
-                        <UploadCloud size={26} />
-                        <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                          Tải poster mới
-                        </Typography>
-                      </Box>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        onChange={(e) => handleFileChange(e, "posterFile")}
-                      />
-                    </Box>
-                  )}
+                <Box sx={{ maxWidth: 260, mx: "auto" }}>
+                  <AppImageUploader
+                    uploadText="Tải poster mới"
+                    hint="Định dạng 2:3 (1000x1500px), JPG/PNG"
+                    previewUrl={previews.poster ?? movieData?.data.posterUrl ?? null}
+                    alt="Poster phim"
+                    aspectRatio="2 / 3"
+                    removable={Boolean(previews.poster)}
+                    replaceButtonText="Tải poster mới"
+                    onFileSelect={(file, list) =>
+                      handleFileSelect(file, list, "posterFile")
+                    }
+                    onRemove={() => removeImage("posterFile")}
+                  />
                 </Box>
                 <Typography
                   variant="caption"
@@ -505,84 +458,19 @@ export default function EditMovieDetail({ movieId }: EditMovieDetailProps) {
                 </Box>
               </AdminSectionBlock>
               <AdminSectionBlock noBorder>
-                <Box
-                  sx={{
-                    position: "relative",
-                    aspectRatio: "16 / 9",
-                    width: "100%",
-                    borderRadius: "8px",
-                    overflow: "hidden",
-                    border: "1px dashed",
-                    borderColor: "divider",
-                    bgcolor: "background.default",
-                  }}
-                >
-                  {previews.banner ? (
-                    <>
-                      <img
-                        alt="Xem trước banner"
-                        src={previews.banner}
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      />
-                      <Box sx={{ position: "absolute", top: 8, right: 8 }}>
-                        <AppIconButton
-                          type="button"
-                          title="Xóa ảnh mới chọn"
-                          color="error"
-                          onClick={(e) => removeImage(e, "bannerFile")}
-                          sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
-                        >
-                          <Trash2 size={16} />
-                        </AppIconButton>
-                      </Box>
-                    </>
-                  ) : (
-                    <Box
-                      component="label"
-                      sx={{
-                        display: "block",
-                        width: "100%",
-                        height: "100%",
-                        cursor: "pointer",
-                        position: "relative",
-                        "&:hover .banner-overlay": { opacity: 1 },
-                      }}
-                    >
-                      <img
-                        alt="Banner phim"
-                        src={resolveMediaUrl(movieData?.data.bannerUrl, "/poster/poster.jpg")}
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      />
-                      <Box
-                        className="banner-overlay"
-                        sx={{
-                          position: "absolute",
-                          inset: 0,
-                          bgcolor: "rgba(0,0,0,0.55)",
-                          color: "#fff",
-                          opacity: 0,
-                          transition: "opacity 200ms ease",
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: 0.75,
-                        }}
-                      >
-                        <UploadCloud size={26} />
-                        <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                          Tải banner mới
-                        </Typography>
-                      </Box>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        onChange={(e) => handleFileChange(e, "bannerFile")}
-                      />
-                    </Box>
-                  )}
-                </Box>
+                <AppImageUploader
+                  uploadText="Tải banner mới"
+                  hint="Tỷ lệ ngang 16:9 (JPG, PNG, WEBP)"
+                  previewUrl={previews.banner ?? movieData?.data.bannerUrl ?? null}
+                  alt="Banner phim"
+                  aspectRatio="16 / 9"
+                  removable={Boolean(previews.banner)}
+                  replaceButtonText="Tải banner mới"
+                  onFileSelect={(file, list) =>
+                    handleFileSelect(file, list, "bannerFile")
+                  }
+                  onRemove={() => removeImage("bannerFile")}
+                />
               </AdminSectionBlock>
             </AdminSection>
 

@@ -47,6 +47,7 @@ export default function TicketHistory({
     goDetail,
     filteredTickets,
     perPage,
+    handlePageChange,
     metaTicket,
   } = useTicketHistory(initialCode);
 
@@ -257,7 +258,9 @@ export default function TicketHistory({
                       <AppPagination
                         count={Math.ceil(metaTicket.total / perPage)}
                         page={page}
-                        onChange={(_, p) => {}}
+                        onChange={(_, p) => {
+                          if (typeof p === "number") handlePageChange(p);
+                        }}
                       />
                     </Box>
                   )}

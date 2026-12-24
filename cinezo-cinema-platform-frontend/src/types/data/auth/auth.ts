@@ -115,14 +115,14 @@ export class Auth extends Model {
 
     static register({ payload }: { payload: IRegisterPayload }) {
       return this.api.post<IResponse<any>>({
-        url: "/auth/register/client",
+        url: "/auth/register/verify",
         data: payload,
       });
     }
 
     static registerClient(payload: Partial<IRegisterPayload>) {
       return this.api.post<IResponse<any>>({
-        url: "/auth/register/client",
+        url: "/auth/register/verify",
         data: payload,
       });
     }
@@ -134,23 +134,23 @@ export class Auth extends Model {
       });
     }
 
-    static forgotVerifyOtp(data: { email: string; otp: string }) {
+    static forgotVerifyOtp(data: { email: string; otp: string; newPassword?: string }) {
       return this.api.post<IResponse<string>>({
-        url: "/auth/forgot/verify-otp",
+        url: "/auth/forgot/verify",
         data,
       });
     }
 
     static forgotResetPassword(data: { email: string; otp: string; newPassword: string }) {
       return this.api.post<IResponse<string>>({
-        url: "/auth/forgot/reset-password",
+        url: "/auth/forgot/verify",
         data,
       });
     }
 
-    static changePassword(data: { oldPassword?: string; newPassword?: string; currentPassword?: string }) {
+    static changePassword(data: { otp: string; newPassword: string }) {
       return this.api.post<IResponse<string>>({
-        url: "/auth/password/change",
+        url: "/auth/password/verify",
         data,
       });
     }

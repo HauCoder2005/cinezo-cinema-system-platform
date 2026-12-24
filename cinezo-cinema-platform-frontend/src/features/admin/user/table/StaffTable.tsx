@@ -1,25 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  Table,
-  TableHead,
-  TableRow,
-  TableCell,
-  TableBody,
-  TableContainer,
-  IconButton,
-  Box,
-  Typography,
-  Tooltip,
-} from "@mui/material";
+import React, { useMemo, useState } from "react";
+import Box from "@mui/material/Box";
+import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
 import { Lock, LockOpen, Pencil } from "lucide-react";
 import dayjs from "dayjs";
 
 import { IStaff } from "../type";
-import DeletePopup from "../DeletePopup";
+import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
+import AppConfirmDialog from "@/components/common/AppConfirmDialog";
 import { useLockStaffMutation, useUnlockStaffMutation } from "../user";
 import { resolveMediaUrl } from "@/utils/media";
+import { isRecordActive } from "@/utils/format";
 import type { StaffTableProps } from "./table.types";
 
 function getPositionMeta(staff: IStaff): {
@@ -109,7 +102,7 @@ export default function StaffTable({
 
   const handleConfirm = () => {
     if (!selectedStaff) return;
-    const action = selectedStaff.isActive ? lockMutation : unlockMutation;
+    const action = isRecordActive(selectedStaff.isActive) ? lockMutation : unlockMutation;
     action.mutate(Number(selectedStaff.id), {
       onSuccess: () => {
         refetch();
@@ -119,223 +112,195 @@ export default function StaffTable({
     });
   };
 
+  const columns = useMemo<AppDataTableColumn<IStaff>[]>(
+    () => [
+      {
+        id: "index",
+        header: "STT",
+        width: 52,
+        render: (_, idx) => (
+          <span className="font-mono text-xs font-semibold text-[var(--cz-text-muted)]">
+            {idx + 1}
+          </span>
+        ),
+      },
+      {
+        id: "staff",
+        header: "Nhân sự",
+        render: (staff) => (
+          <div className="flex items-center gap-3">
+            <Box
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: "6px",
+                border: "1px solid",
+                borderColor: "divider",
+                backgroundImage: `url(${resolveMediaUrl(staff.avatarUrl, "/default-avatar.png")})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                flexShrink: 0,
+              }}
+            />
+            <div className="min-w-0">
+              <div className="truncate text-sm font-bold text-[var(--cz-text)]">
+                {staff.fullName}
+              </div>
+              <div className="truncate text-xs text-[var(--cz-text-muted)]">
+                {staff.email}
+              </div>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: "position",
+        header: "Vị trí",
+        render: (staff) => {
+          const posMeta = getPositionMeta(staff);
+          return (
+            <span
+              className={`inline-flex items-center rounded-[5px] border px-2 py-0.5 text-xs font-bold ${posMeta.badgeClass}`}
+            >
+              {posMeta.label}
+            </span>
+          );
+        },
+      },
+      {
+        id: "phone",
+        header: "Liên hệ",
+        render: (staff) => (
+          <span className="font-mono text-xs text-[var(--cz-text)]">
+            {staff.phone || "—"}
+          </span>
+        ),
+      },
+      {
+        id: "cinema",
+        header: "Chi nhánh",
+        render: (staff) => (
+          <span className="text-xs font-semibold text-[var(--cz-text)]">
+            {cinemaMap.get(String(staff.cinemaId)) ?? "—"}
+          </span>
+        ),
+      },
+      {
+        id: "status",
+        header: "Trạng thái",
+        render: (staff) => {
+          const active = isRecordActive(staff.isActive);
+          return (
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-xs font-bold ${
+                active
+                  ? "border-[var(--cz-success)]/40 bg-[var(--cz-success-soft)] text-[var(--cz-success)]"
+                  : "border-[var(--cz-danger)]/40 bg-[var(--cz-danger-soft)] text-[var(--cz-danger)]"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  active ? "bg-[var(--cz-success)]" : "bg-[var(--cz-danger)]"
+                }`}
+              />
+              {active ? "Hoạt động" : "Bị khóa"}
+            </span>
+          );
+        },
+      },
+      {
+        id: "createdAt",
+        header: "Ngày tạo",
+        render: (staff) => (
+          <span className="font-mono text-xs text-[var(--cz-text-muted)]">
+            {dayjs(staff.createdAt).format("DD/MM/YYYY")}
+          </span>
+        ),
+      },
+      {
+        id: "actions",
+        header: "Thao tác",
+        align: "center",
+        width: 104,
+        render: (staff) => {
+          const active = isRecordActive(staff.isActive);
+          return (
+            <Box display="flex" gap={0.75} justifyContent="center">
+              <Tooltip title="Chỉnh sửa thông tin & vị trí">
+                <IconButton
+                  size="small"
+                  onClick={() => onEdit(staff)}
+                  sx={{
+                    borderRadius: "6px",
+                    border: "1px solid",
+                    borderColor: "divider",
+                    color: "text.primary",
+                    "&:hover": {
+                      borderColor: "primary.main",
+                      color: "primary.main",
+                    },
+                  }}
+                >
+                  <Pencil size={14} />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title={active ? "Khóa tài khoản" : "Mở khóa tài khoản"}>
+                <IconButton
+                  size="small"
+                  onClick={() => handleClickLockUnlock(staff)}
+                  sx={{
+                    borderRadius: "6px",
+                    border: "1px solid",
+                    borderColor: active ? "error.main" : "success.main",
+                    color: active ? "error.main" : "success.main",
+                    opacity: 0.9,
+                    "&:hover": {
+                      opacity: 1,
+                      bgcolor: active
+                        ? "rgba(239,68,68,0.12)"
+                        : "rgba(34,197,94,0.12)",
+                    },
+                  }}
+                >
+                  {active ? <Lock size={14} /> : <LockOpen size={14} />}
+                </IconButton>
+              </Tooltip>
+            </Box>
+          );
+        },
+      },
+    ],
+    [cinemaMap, onEdit],
+  );
+
   return (
     <>
-      <TableContainer sx={{ bgcolor: "transparent" }}>
-        <Table size="small">
-          <TableHead>
-            <TableRow
-              sx={{
-                bgcolor: "background.default",
-                "& th": {
-                  fontWeight: 700,
-                  fontSize: "0.72rem",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
-                  color: "text.secondary",
-                  borderBottom: "1px solid",
-                  borderColor: "divider",
-                  py: 1.5,
-                  whiteSpace: "nowrap",
-                },
-              }}
-            >
-              <TableCell width={52}>STT</TableCell>
-              <TableCell>Nhân sự</TableCell>
-              <TableCell>Vị trí</TableCell>
-              <TableCell>Liên hệ</TableCell>
-              <TableCell>Chi nhánh</TableCell>
-              <TableCell>Trạng thái</TableCell>
-              <TableCell>Ngày tạo</TableCell>
-              <TableCell align="center" width={104}>
-                Thao tác
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody
-            sx={{
-              "& td": {
-                borderBottom: "1px solid",
-                borderColor: "divider",
-                py: 1.35,
-              },
-              "& tr:last-child td": {
-                borderBottom: "none",
-              },
-            }}
-          >
-            {staffs.length ? (
-              staffs.map((staff, idx) => {
-                const posMeta = getPositionMeta(staff);
-                return (
-                  <TableRow
-                    key={staff.id}
-                    hover
-                    sx={{
-                      "&:hover": { bgcolor: "action.hover" },
-                    }}
-                  >
-                    <TableCell>
-                      <span className="font-mono text-xs font-semibold text-[var(--cz-text-muted)]">
-                        {idx + 1}
-                      </span>
-                    </TableCell>
+      <AppDataTable
+        columns={columns}
+        rows={staffs}
+        rowKey={(staff) => staff.id}
+        emptyMessage={emptyMessage}
+        size="small"
+        headerVariant="uppercase"
+        minWidth={760}
+      />
 
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Box
-                          sx={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: "6px",
-                            border: "1px solid",
-                            borderColor: "divider",
-                            backgroundImage: `url(${resolveMediaUrl(staff.avatarUrl, "/default-avatar.png")})`,
-                            backgroundSize: "cover",
-                            backgroundPosition: "center",
-                            flexShrink: 0,
-                          }}
-                        />
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-bold text-[var(--cz-text)]">
-                            {staff.fullName}
-                          </div>
-                          <div className="truncate text-xs text-[var(--cz-text-muted)]">
-                            {staff.email}
-                          </div>
-                        </div>
-                      </div>
-                    </TableCell>
-
-                    <TableCell>
-                      <span
-                        className={`inline-flex items-center rounded-[5px] border px-2 py-0.5 text-xs font-bold ${posMeta.badgeClass}`}
-                      >
-                        {posMeta.label}
-                      </span>
-                    </TableCell>
-
-                    <TableCell>
-                      <span className="font-mono text-xs text-[var(--cz-text)]">
-                        {staff.phone || "—"}
-                      </span>
-                    </TableCell>
-
-                    <TableCell>
-                      <span className="text-xs font-semibold text-[var(--cz-text)]">
-                        {cinemaMap.get(String(staff.cinemaId)) ?? "—"}
-                      </span>
-                    </TableCell>
-
-                    <TableCell>
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-xs font-bold ${
-                          staff.isActive
-                            ? "border-[var(--cz-success)]/40 bg-[var(--cz-success-soft)] text-[var(--cz-success)]"
-                            : "border-[var(--cz-danger)]/40 bg-[var(--cz-danger-soft)] text-[var(--cz-danger)]"
-                        }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            staff.isActive
-                              ? "bg-[var(--cz-success)]"
-                              : "bg-[var(--cz-danger)]"
-                          }`}
-                        />
-                        {staff.isActive ? "Hoạt động" : "Bị khóa"}
-                      </span>
-                    </TableCell>
-
-                    <TableCell>
-                      <span className="font-mono text-xs text-[var(--cz-text-muted)]">
-                        {dayjs(staff.createdAt).format("DD/MM/YYYY")}
-                      </span>
-                    </TableCell>
-
-                    <TableCell align="center">
-                      <Box display="flex" gap={0.75} justifyContent="center">
-                        <Tooltip title="Chỉnh sửa thông tin & vị trí">
-                          <IconButton
-                            size="small"
-                            onClick={() => onEdit(staff)}
-                            sx={{
-                              borderRadius: "6px",
-                              border: "1px solid",
-                              borderColor: "divider",
-                              color: "text.primary",
-                              "&:hover": {
-                                borderColor: "primary.main",
-                                color: "primary.main",
-                              },
-                            }}
-                          >
-                            <Pencil size={14} />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip
-                          title={
-                            staff.isActive ? "Khóa tài khoản" : "Mở khóa tài khoản"
-                          }
-                        >
-                          <IconButton
-                            size="small"
-                            onClick={() => handleClickLockUnlock(staff)}
-                            sx={{
-                              borderRadius: "6px",
-                              border: "1px solid",
-                              borderColor: staff.isActive
-                                ? "error.main"
-                                : "success.main",
-                              color: staff.isActive
-                                ? "error.main"
-                                : "success.main",
-                              opacity: 0.9,
-                              "&:hover": {
-                                opacity: 1,
-                                bgcolor: staff.isActive
-                                  ? "rgba(239,68,68,0.12)"
-                                  : "rgba(34,197,94,0.12)",
-                              },
-                            }}
-                          >
-                            {staff.isActive ? (
-                              <Lock size={14} />
-                            ) : (
-                              <LockOpen size={14} />
-                            )}
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            ) : (
-              <TableRow>
-                <TableCell colSpan={8}>
-                  <Box sx={{ py: 5, textAlign: "center" }}>
-                    <Typography
-                      variant="body2"
-                      sx={{ fontWeight: 600, color: "text.secondary" }}
-                    >
-                      {emptyMessage}
-                    </Typography>
-                  </Box>
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
-
-      <DeletePopup
+      <AppConfirmDialog
         open={openPopup}
         onClose={() => setOpenPopup(false)}
         onConfirm={handleConfirm}
-        description={
-          selectedStaff?.isActive
-            ? `Khóa tài khoản "${selectedStaff.fullName}"?`
-            : `Mở khóa tài khoản "${selectedStaff?.fullName}"?`
+        loading={lockMutation.isPending || unlockMutation.isPending}
+        severity={isRecordActive(selectedStaff?.isActive) ? "danger" : "info"}
+        title={
+          isRecordActive(selectedStaff?.isActive)
+            ? "Xác nhận khóa tài khoản"
+            : "Xác nhận mở khóa tài khoản"
+        }
+        confirmText={isRecordActive(selectedStaff?.isActive) ? "Khóa" : "Mở khóa"}
+        message={
+          isRecordActive(selectedStaff?.isActive)
+            ? `Bạn có chắc chắn muốn khóa tài khoản "${selectedStaff?.fullName}"?`
+            : `Bạn có chắc chắn muốn mở khóa tài khoản "${selectedStaff?.fullName}"?`
         }
       />
     </>

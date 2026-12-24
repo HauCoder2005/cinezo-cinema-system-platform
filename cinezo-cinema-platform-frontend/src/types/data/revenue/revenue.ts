@@ -45,14 +45,8 @@ export class RevenueAdmin extends Model {
       ],
       queryFn: async () => {
         const queryParams: Record<string, any> = {};
-        if (startDate) {
-          queryParams.startDate = startDate;
-          queryParams.fromDate = startDate;
-        }
-        if (endDate) {
-          queryParams.endDate = endDate;
-          queryParams.toDate = endDate;
-        }
+        if (startDate) queryParams.startDate = startDate;
+        if (endDate) queryParams.endDate = endDate;
         if (cinemaId !== null) queryParams.cinemaId = cinemaId;
         if (movieId !== null) queryParams.movieId = movieId;
 

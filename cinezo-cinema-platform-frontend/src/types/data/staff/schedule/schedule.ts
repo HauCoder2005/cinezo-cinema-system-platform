@@ -77,8 +77,6 @@ export class Schedule extends Model {
   }
 
   static getMySchedule(filters: ScheduleQueryFilters = {}) {
-    const fromDate = filters.startDate || "";
-    const toDate = filters.endDate || "";
     return {
       queryKey: [
         this.queryKeys.mySchedule,
@@ -87,23 +85,11 @@ export class Schedule extends Model {
         filters.status ?? null,
       ],
       queryFn: async () => {
-        try {
-          const res = await this.api.get<IResponse<IStaffScheduleItem[]>>({
-            url: "/staff/my-shifts",
-            params: {
-              ...(fromDate ? { fromDate, startDate: fromDate } : {}),
-              ...(toDate ? { toDate, endDate: toDate } : {}),
-              ...(filters.status ? { status: filters.status } : {}),
-            },
-          });
-          return res.data;
-        } catch {
-          const res = await this.api.get<IResponse<IStaffScheduleItem[]>>({
-            url: "/staff/schedule/my",
-            params: toQueryParams(filters),
-          });
-          return res.data;
-        }
+        const res = await this.api.get<IResponse<IStaffScheduleItem[]>>({
+          url: "/staff/schedule/my",
+          params: toQueryParams(filters),
+        });
+        return res.data;
       },
     };
   }
@@ -135,11 +121,8 @@ export class Schedule extends Model {
     });
   }
 
-  static registerShift(data: any) {
-    return this.api.post<IResponse<string>>({
-      url: "/staff/register-shift",
-      data,
-    });
+  static registerShift(data: ScheduleFormData) {
+    return this.upsert(data);
   }
 
   static deleteSchedule(id: number) {

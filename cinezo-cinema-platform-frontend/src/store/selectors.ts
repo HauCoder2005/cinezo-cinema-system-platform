@@ -3,6 +3,7 @@ import type { RootState } from "./store";
 export const selectBooking = (state: RootState) => state.booking;
 
 export const selectBookingStep = (state: RootState) => state.booking.step;
+export const selectBookingShowtimeId = (state: RootState) => state.booking.showtimeId;
 export const selectBookingSeats = (state: RootState) => state.booking.seats;
 export const selectBookingCombos = (state: RootState) => state.booking.combos;
 export const selectBookingFee = (state: RootState) => state.booking.bookingFee;
@@ -10,6 +11,8 @@ export const selectVoucherDiscountAmount = (state: RootState) =>
   state.booking.voucherDiscountAmount;
 export const selectHoldExpiresAt = (state: RootState) =>
   state.booking.holdExpiresAt;
+export const selectServerCalculation = (state: RootState) =>
+  state.booking.serverCalculation;
 
 export const selectSeatPrice = (state: RootState) =>
   state.booking.seats.reduce(
@@ -23,11 +26,15 @@ export const selectComboPrice = (state: RootState) =>
     0
   );
 
-export const selectTotalPrice = (state: RootState) =>
-  Math.max(
+export const selectTotalPrice = (state: RootState) => {
+  if (state.booking.step >= 3 && state.booking.serverCalculation?.totalPrice != null) {
+    return Math.max(0, Number(state.booking.serverCalculation.totalPrice));
+  }
+  return Math.max(
     0,
     selectSeatPrice(state) +
       selectComboPrice(state) +
       state.booking.bookingFee -
       state.booking.voucherDiscountAmount,
   );
+};

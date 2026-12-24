@@ -2,8 +2,6 @@
 
 import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import Box from "@mui/material/Box";
-import Paper from "@mui/material/Paper";
 import Grid from "@mui/material/Grid";
 import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
@@ -12,7 +10,7 @@ import { Plus, Search } from "lucide-react";
 import ConcessionTable from "./concessions/ConcessionTable";
 import AddConcessionModal from "./concessions/modal/AddConcessionModal";
 import { Combo } from "@/types/data/concession/combo";
-import AppPageHeader from "@/components/common/AppPageHeader";
+import AdminListPageShell from "@/components/common/AdminListPageShell";
 import AppInput from "@/components/common/AppInput";
 import AppButton from "@/components/common/AppButton";
 
@@ -21,12 +19,7 @@ export default function ConcessionManagement() {
   const [activeType, setActiveType] = useState<"COMBO" | "SINGLE">("COMBO");
   const [searchTerm, setSearchTerm] = useState("");
 
-  const queryParams = useMemo(() => {
-    return {
-      page: 1,
-      size: 1000,
-    };
-  }, []);
+  const queryParams = useMemo(() => ({ page: 1, size: 1000 }), []);
 
   const { data: summaryData, refetch: refetchSummary } = useQuery({
     ...Combo.adminPaginateQueryFactory(queryParams),
@@ -35,51 +28,36 @@ export default function ConcessionManagement() {
   const allItems = useMemo(() => summaryData?.data ?? [], [summaryData]);
   const comboItems = useMemo(
     () => allItems.filter((item) => item.type === "COMBO"),
-    [allItems]
+    [allItems],
   );
   const singleItems = useMemo(
     () => allItems.filter((item) => item.type === "SINGLE"),
-    [allItems]
+    [allItems],
   );
   const tableItems = activeType === "COMBO" ? comboItems : singleItems;
 
   const searchCon = useMemo(() => {
     if (!tableItems.length) return [];
     if (!searchTerm.trim()) return tableItems;
-
     return tableItems.filter((item) =>
-      item.name?.toLowerCase().includes(searchTerm.toLowerCase())
+      item.name?.toLowerCase().includes(searchTerm.toLowerCase()),
     );
   }, [tableItems, searchTerm]);
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3 }, bgcolor: "background.default", color: "text.primary", minHeight: "100vh" }}>
-      <AppPageHeader
-        title="Quản Lý Đồ Ăn &amp; Bắp Nước"
-        subtitle="Cấu hình các combo xem phim, sản phẩm bắp nước đơn lẻ và giá niêm yết"
-        actions={
-          <AppButton
-            variantType="primary"
-            startIcon={<Plus size={18} />}
-            onClick={() => setOpenAddConcessionModal(true)}
-          >
-            Thêm Sản Phẩm Mới
-          </AppButton>
-        }
-      />
-
-      {/* Filter and Tab Section */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: 2.5,
-          mb: 2.5,
-          borderRadius: "2px",
-          border: "1px solid",
-          borderColor: "divider",
-          bgcolor: "background.paper",
-        }}
-      >
+    <AdminListPageShell
+      title="Quản Lý Đồ Ăn & Bắp Nước"
+      subtitle="Cấu hình các combo xem phim, sản phẩm bắp nước đơn lẻ và giá niêm yết"
+      headerActions={
+        <AppButton
+          variantType="primary"
+          startIcon={<Plus size={18} />}
+          onClick={() => setOpenAddConcessionModal(true)}
+        >
+          Thêm Sản Phẩm Mới
+        </AppButton>
+      }
+      filters={
         <Grid container spacing={2} alignItems="center">
           <Grid size={{ xs: 12, md: 6 }}>
             <Tabs
@@ -114,19 +92,18 @@ export default function ConcessionManagement() {
             />
           </Grid>
         </Grid>
-      </Paper>
-
-      {/* Table Section */}
+      }
+      modals={
+        openAddConcessionModal && (
+          <AddConcessionModal
+            open={openAddConcessionModal}
+            onClose={() => setOpenAddConcessionModal(false)}
+            refetchCombo={refetchSummary}
+          />
+        )
+      }
+    >
       <ConcessionTable combo={searchCon} refetchCombo={refetchSummary} />
-
-      {/* Modals */}
-      {openAddConcessionModal && (
-        <AddConcessionModal
-          open={openAddConcessionModal}
-          onClose={() => setOpenAddConcessionModal(false)}
-          refetchCombo={refetchSummary}
-        />
-      )}
-    </Box>
+    </AdminListPageShell>
   );
 }

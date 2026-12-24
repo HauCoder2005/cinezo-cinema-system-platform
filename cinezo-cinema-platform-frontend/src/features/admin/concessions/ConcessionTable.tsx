@@ -1,13 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Paper from "@mui/material/Paper";
+import React, { useCallback, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { Pencil, Trash2, ToggleRight, ToggleLeft } from "lucide-react";
@@ -20,7 +13,10 @@ import {
   useUpdateProductActiveMutation,
 } from "@/types/data/concession";
 import { notify } from "@/lib/notifications";
+import { isRecordActive } from "@/utils/format";
+import { resolveMediaUrl } from "@/utils/media";
 import EditComboModal from "./modal/EditConcessionModal";
+import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
 import AppStatusBadge from "@/components/common/AppStatusBadge";
 import AppIconButton from "@/components/common/AppIconButton";
 import AppConfirmDialog from "@/components/common/AppConfirmDialog";
@@ -34,8 +30,6 @@ export default function ConcessionTable({
   combo,
   refetchCombo,
 }: IConcessionTableProps) {
-  const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL || "";
-
   const [openEditComboModal, setEditComboModal] = useState(false);
   const [openDeletePopup, setOpenDeletePopup] = useState(false);
   const [selectedCombo, setSelectedCombo] = useState<ICombo | null>(null);
@@ -86,175 +80,192 @@ export default function ConcessionTable({
     }
   };
 
-  const handleToggleStatus = (item: ICombo) => {
-    const isActive = item.isActive === true;
-    const nextIsActive = !isActive;
-    setTogglingId(item.id);
+  const handleToggleStatus = useCallback(
+    (item: ICombo) => {
+      const isActive = isRecordActive(item.isActive);
+      const nextIsActive = !isActive;
+      setTogglingId(item.id);
 
-    const mutation =
-      item.type === "COMBO"
-        ? updateComboActiveMutation
-        : updateProductActiveMutation;
+      const mutation =
+        item.type === "COMBO"
+          ? updateComboActiveMutation
+          : updateProductActiveMutation;
 
-    mutation.mutate(
-      { id: item.id, nextIsActive },
-      {
-        onSuccess: async () => {
-          await Promise.resolve(refetchCombo());
-          notify.success(
-            nextIsActive
-              ? `Đã bật mở bán "${item.name}"`
-              : `Đã ngưng mở bán "${item.name}"`
-          );
+      mutation.mutate(
+        { id: item.id, nextIsActive },
+        {
+          onSuccess: async () => {
+            await Promise.resolve(refetchCombo());
+            notify.success(
+              nextIsActive
+                ? `Đã bật mở bán "${item.name}"`
+                : `Đã ngưng mở bán "${item.name}"`,
+            );
+          },
+          onError: (error: any) => {
+            notify.error(error?.message || "Cập nhật trạng thái thất bại");
+          },
+          onSettled: () => {
+            setTogglingId(null);
+          },
         },
-        onError: (error: any) => {
-          notify.error(error?.message || "Cập nhật trạng thái thất bại");
-        },
-        onSettled: () => {
-          setTogglingId(null);
-        },
-      },
-    );
-  };
+      );
+    },
+    [refetchCombo, updateComboActiveMutation, updateProductActiveMutation],
+  );
 
   const tableData = useMemo(() => combo || [], [combo]);
 
+  const columns = useMemo<AppDataTableColumn<ICombo>[]>(
+    () => [
+      {
+        id: "product",
+        header: "Sản phẩm",
+        render: (item) => {
+          const imageUrl = item.imageUrl ? resolveMediaUrl(item.imageUrl) : "";
+          return (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+              <Box
+                sx={{
+                  width: 48,
+                  height: 48,
+                  backgroundImage: imageUrl ? `url(${imageUrl})` : "none",
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                  borderRadius: "4px",
+                  bgcolor: "background.default",
+                  border: "1px solid",
+                  borderColor: "divider",
+                  flexShrink: 0,
+                }}
+              />
+              <Box>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  {item.name}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Mã #{item.id}
+                </Typography>
+              </Box>
+            </Box>
+          );
+        },
+      },
+      {
+        id: "description",
+        header: "Thành phần / Mô tả",
+        cellSx: { maxWidth: 240 },
+        render: (item) =>
+          item.type === "COMBO" && item.itemList?.length ? (
+            <Box
+              sx={{
+                p: 1,
+                borderRadius: "4px",
+                border: "1px solid",
+                borderColor: "divider",
+                bgcolor: "background.default",
+              }}
+            >
+              <Typography
+                variant="caption"
+                sx={{ fontWeight: 700, color: "primary.main", display: "block", mb: 0.5 }}
+              >
+                Combo gồm:
+              </Typography>
+              {item.itemList.map((cItem, i) => (
+                <Typography key={i} variant="caption" display="block" color="text.secondary">
+                  • {cItem.quantity}x {cItem.productName}
+                </Typography>
+              ))}
+            </Box>
+          ) : (
+            <Typography variant="caption" color="text.secondary">
+              {item.description || "Sản phẩm lẻ"}
+            </Typography>
+          ),
+      },
+      {
+        id: "type",
+        header: "Loại",
+        render: (item) => {
+          const isCombo = item.type === "COMBO";
+          return (
+            <AppStatusBadge
+              status={isCombo ? "info" : "neutral"}
+              label={isCombo ? "Combo" : "Món lẻ"}
+            />
+          );
+        },
+      },
+      {
+        id: "price",
+        header: "Giá bán",
+        render: (item) => (
+          <Typography variant="body2" sx={{ fontWeight: 700, color: "primary.main" }}>
+            {Number(item.price).toLocaleString("vi-VN")}đ
+          </Typography>
+        ),
+      },
+      {
+        id: "status",
+        header: "Trạng thái",
+        render: (item) => {
+          const isActive = isRecordActive(item.isActive);
+          return (
+            <AppStatusBadge
+              status={isActive ? "success" : "neutral"}
+              label={isActive ? "Đang bán" : "Tạm ngưng"}
+            />
+          );
+        },
+      },
+      {
+        id: "actions",
+        header: "Thao tác",
+        align: "right",
+        render: (item) => {
+          const isActive = isRecordActive(item.isActive);
+          return (
+            <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.5 }}>
+              <AppIconButton
+                title="Chỉnh sửa"
+                color="primary"
+                onClick={() => handleOpenEditModal(item)}
+              >
+                <Pencil size={16} />
+              </AppIconButton>
+              <AppIconButton
+                title={isActive ? "Tạm ngưng mở bán" : "Kích hoạt mở bán"}
+                color={isActive ? "success" : "error"}
+                onClick={() => handleToggleStatus(item)}
+                disabled={togglingId === item.id}
+              >
+                {isActive ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
+              </AppIconButton>
+              <AppIconButton
+                title="Xóa"
+                color="error"
+                onClick={() => handleClickIconDelete(item)}
+              >
+                <Trash2 size={16} />
+              </AppIconButton>
+            </Box>
+          );
+        },
+      },
+    ],
+    [handleToggleStatus, togglingId],
+  );
+
   return (
     <>
-      <TableContainer
-        component={Paper}
-        elevation={0}
-        sx={{
-          border: "1px solid",
-          borderColor: "divider",
-          borderRadius: "2px",
-          bgcolor: "background.paper",
-        }}
-      >
-        <Table sx={{ minWidth: 800 }}>
-          <TableHead sx={{ bgcolor: "action.hover" }}>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 700 }}>Sản phẩm</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Thành phần / Mô tả</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Loại</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Giá bán</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700 }}>Thao tác</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {tableData.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} align="center" sx={{ py: 6, color: "text.secondary" }}>
-                  Chưa có sản phẩm nào.
-                </TableCell>
-              </TableRow>
-            ) : (
-              tableData.map((item) => {
-                const imageUrl = item.imageUrl ? `${urlImage}${item.imageUrl}` : "";
-                const isCombo = item.type === "COMBO";
-                const isActive = item.isActive === true;
-
-                return (
-                  <TableRow key={item.id} hover sx={{ "&:last-child td, &:last-child th": { border: 0 } }}>
-                    <TableCell>
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                        <Box
-                          sx={{
-                            width: 48,
-                            height: 48,
-                            backgroundImage: imageUrl ? `url(${imageUrl})` : "none",
-                            backgroundSize: "cover",
-                            backgroundPosition: "center",
-                            borderRadius: "2px",
-                            bgcolor: "background.default",
-                            border: "1px solid",
-                            borderColor: "divider",
-                            flexShrink: 0,
-                          }}
-                        />
-                        <Box>
-                          <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                            {item.name}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            Mã #{item.id}
-                          </Typography>
-                        </Box>
-                      </Box>
-                    </TableCell>
-                    <TableCell sx={{ maxWidth: 240 }}>
-                      {isCombo && item.itemList?.length ? (
-                        <Box sx={{ p: 1, borderRadius: "2px", border: "1px solid", borderColor: "divider", bgcolor: "background.default" }}>
-                          <Typography variant="caption" sx={{ fontWeight: 700, color: "primary.main", display: "block", mb: 0.5 }}>
-                            Combo gồm:
-                          </Typography>
-                          {item.itemList.map((cItem, i) => (
-                            <Typography key={i} variant="caption" display="block" color="text.secondary">
-                              • {cItem.quantity}x {cItem.productName}
-                            </Typography>
-                          ))}
-                        </Box>
-                      ) : (
-                        <Typography variant="caption" color="text.secondary">
-                          {item.description || "Sản phẩm lẻ"}
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <AppStatusBadge
-                        status={isCombo ? "info" : "neutral"}
-                        label={isCombo ? "Combo" : "Món lẻ"}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 700, color: "primary.main" }}>
-                        {Number(item.price).toLocaleString("vi-VN")}đ
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <AppStatusBadge
-                        status={isActive ? "success" : "neutral"}
-                        label={isActive ? "Đang bán" : "Tạm ngưng"}
-                      />
-                    </TableCell>
-                    <TableCell align="right">
-                      <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.5 }}>
-                        <AppIconButton
-                          title="Chỉnh sửa"
-                          color="primary"
-                          onClick={() => handleOpenEditModal(item)}
-                        >
-                          <Pencil size={16} />
-                        </AppIconButton>
-                        <AppIconButton
-                          title={isActive ? "Tạm ngưng mở bán" : "Kích hoạt mở bán"}
-                          color={isActive ? "success" : "error"}
-                          onClick={() => handleToggleStatus(item)}
-                          disabled={togglingId === item.id}
-                        >
-                          {isActive ? (
-                            <ToggleRight size={16} />
-                          ) : (
-                            <ToggleLeft size={16} />
-                          )}
-                        </AppIconButton>
-                        <AppIconButton
-                          title="Xóa"
-                          color="error"
-                          onClick={() => handleClickIconDelete(item)}
-                        >
-                          <Trash2 size={16} />
-                        </AppIconButton>
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <AppDataTable
+        columns={columns}
+        rows={tableData}
+        rowKey={(item) => item.id}
+        emptyMessage="Chưa có sản phẩm nào."
+        minWidth={800}
+      />
 
       {selectedCombo && openEditComboModal && (
         <EditComboModal
@@ -263,7 +274,9 @@ export default function ConcessionTable({
             setEditComboModal(false);
             setSelectedCombo(null);
           }}
-          refetchCombo={() => { refetchCombo(); }}
+          refetchCombo={() => {
+            refetchCombo();
+          }}
           combo={selectedCombo}
           type={selectedCombo.type === "SINGLE" ? "single" : "combo"}
           comboItem={selectedCombo.itemList || []}

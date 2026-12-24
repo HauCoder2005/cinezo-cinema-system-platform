@@ -42,30 +42,29 @@ async function serverFetchJson<T>(
 }
 
 export const fetchPublicMovies = cache(
-  async (): Promise<IPaginateResponse<IMoviePublic> | null> => {
-    return serverFetchJson<IPaginateResponse<IMoviePublic>>("/public/movies", 30);
+  async (perPage = 100): Promise<IPaginateResponse<IMoviePublic> | null> => {
+    return serverFetchJson<IPaginateResponse<IMoviePublic>>(
+      `/public/movies?page=1&perPage=${perPage}`,
+      30,
+    );
   },
 );
 
 export const fetchPublicBanners = cache(
-  async (): Promise<IPaginateResponse<IBanner> | null> => {
-    return serverFetchJson<IPaginateResponse<IBanner>>("/public/banner", 60);
+  async (): Promise<IResponse<IBanner[]> | null> => {
+    return serverFetchJson<IResponse<IBanner[]>>("/public/banner", 60);
   },
 );
 
 export async function fetchPublicPostsPage(
   page = 1,
   pageSize = 10,
+  keyword = "",
 ): Promise<IPostPageResponse | null> {
-  const limit = pageSize;
-  const offset = (page - 1) * pageSize;
   const qs = new URLSearchParams({
-    keyword: "",
-    search: "",
+    keyword,
     page: String(page),
     pageSize: String(pageSize),
-    limit: String(limit),
-    offset: String(offset),
   }).toString();
 
   const raw = await serverFetchJson<any>(`/public/posts?${qs}`, 60);
@@ -82,12 +81,16 @@ export async function fetchPublicPostsPage(
   }
 
   if (Array.isArray(raw.data)) {
+    const totalItems = Number(raw.totalItems ?? raw.meta?.total ?? raw.data.length);
+    const totalPages = Number(
+      raw.totalPages ?? Math.max(1, Math.ceil(totalItems / Math.max(1, pageSize))),
+    );
     return {
       data: raw.data as IPost[],
-      totalItems: raw.totalItems ?? raw.meta?.total ?? raw.data.length,
-      page,
-      pageSize,
-      totalPages: raw.totalPages ?? 1,
+      totalItems,
+      page: Number(raw.page ?? page),
+      pageSize: Number(raw.pageSize ?? pageSize),
+      totalPages,
     };
   }
 
@@ -96,14 +99,10 @@ export async function fetchPublicPostsPage(
 
 export async function fetchPublicPostsPaginate(
   page = 1,
-  perPage = 7,
-): Promise<IPaginateResponse<IPost> | null> {
-  const qs = new URLSearchParams({
-    page: String(page),
-    perPage: String(perPage),
-  }).toString();
-
-  return serverFetchJson<IPaginateResponse<IPost>>(`/public/posts?${qs}`, 60);
+  pageSize = 7,
+  keyword = "",
+): Promise<IPostPageResponse | null> {
+  return fetchPublicPostsPage(page, pageSize, keyword);
 }
 
 export const fetchPublicPostById = cache(async (id: number): Promise<IPost | null> => {
@@ -125,7 +124,7 @@ export async function fetchPublicCinemas(
 
 export interface HomePageInitialData {
   movies?: IPaginateResponse<IMoviePublic> | null;
-  banners?: IPaginateResponse<IBanner> | null;
+  banners?: IResponse<IBanner[]> | null;
   posts?: IPostPageResponse | null;
 }
 
@@ -142,7 +141,7 @@ export const fetchHomePageData = cache(async (): Promise<HomePageInitialData> =>
 export interface MovieDetailInitialData {
   movie?: IResponse<IMoviePublic> | null;
   showtimes?: ICinemaMovieShowtimeItem[] | null;
-  reviews?: IPaginateResponse<IMovieReview[]> | null;
+  reviews?: IPaginateResponse<IMovieReview> | null;
   rating?: IResponse<IRatingSummary> | null;
   relatedMovies?: IMoviePublicGenre[] | null;
 }
@@ -159,7 +158,7 @@ export const fetchPublicMovieDetail = cache(
         `/public/${movieId}/cinemas-showtimes`,
         15,
       ),
-      serverFetchJson<IPaginateResponse<IMovieReview[]>>(
+      serverFetchJson<IPaginateResponse<IMovieReview>>(
         `/client/reviews/${movieId}/comment?page=1&perPage=20`,
         30,
       ),
@@ -169,14 +168,6 @@ export const fetchPublicMovieDetail = cache(
       ),
     ]);
 
-    const genre = movie?.data?.genre?.trim();
-    const relatedMovies = genre
-      ? await serverFetchJson<IMoviePublicGenre[]>(
-          `/public/movies/related?${new URLSearchParams({ genre, limit: "9" }).toString()}`,
-          60,
-        )
-      : null;
-
-    return { movie, showtimes, reviews, rating, relatedMovies };
+    return { movie, showtimes, reviews, rating, relatedMovies: null };
   },
 );

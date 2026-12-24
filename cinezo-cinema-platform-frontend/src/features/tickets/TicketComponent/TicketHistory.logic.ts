@@ -1,14 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { useDebounce } from "use-debounce";
 import { Tickets } from "@/types/data/tickets/tickets";
 import type { ITicket } from "@/types/data/tickets/type";
 import { resolveMediaUrl } from "@/utils/media";
 
 type TabKey = "all" | "PENDING" | "PAID" | "CANCELLED";
 type PaymentStatus = "PAID" | "PENDING" | "CANCELLED" | "FAILED";
+
+const DATE_FORMATTER = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+const TIME_FORMATTER = new Intl.DateTimeFormat("vi-VN", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+const VND_FORMATTER = new Intl.NumberFormat("vi-VN");
 
 const norm = (s: string) => s.trim().toLowerCase();
 
@@ -22,27 +35,19 @@ const toInt = (v: string | null, fallback: number) => {
 export const formatDate = (iso: string) => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(d);
+  return DATE_FORMATTER.format(d);
 };
 
 export const formatTime = (iso: string) => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(d);
+  return TIME_FORMATTER.format(d);
 };
 
 export const formatVnd = (value: number) => {
   const n = Number(value);
   if (Number.isNaN(n)) return "";
-  return new Intl.NumberFormat("vi-VN").format(n) + "đ";
+  return VND_FORMATTER.format(n) + "đ";
 };
 
 export const splitSeats = (seats: string) =>
@@ -55,10 +60,12 @@ export const buildPosterSrc = (posterUrl: string) => resolveMediaUrl(posterUrl);
 
 export function useTicketHistory(initialCode: string) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const [tab, setTab] = useState<TabKey>("all");
   const [draft, setDraft] = useState(initialCode);
+  const [debouncedDraft] = useDebounce(draft, 300);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
@@ -78,7 +85,18 @@ export function useTicketHistory(initialCode: string) {
   const page = toInt(searchParams.get("page"), 1);
   const perPage = toInt(searchParams.get("perPage"), 10);
 
-  const searchValue = draft.trim();
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (nextPage <= 1) params.delete("page");
+      else params.set("page", String(nextPage));
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  const searchValue = debouncedDraft.trim();
   const isBookingCode = /^BK-/i.test(searchValue);
   const movieTitleFilter = isBookingCode ? "" : searchValue;
 
@@ -130,6 +148,7 @@ export function useTicketHistory(initialCode: string) {
     setEndDate,
     page,
     perPage,
+    handlePageChange,
     commit,
     goDetail,
     ticketList,

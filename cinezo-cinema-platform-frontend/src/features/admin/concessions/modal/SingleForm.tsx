@@ -1,14 +1,12 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import type { ChangeEvent, MouseEvent } from "react";
 import React, { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
-import { FileText, Package, Trash2, UploadCloud } from "lucide-react";
+import { FileText, Package } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
   ICombo,
@@ -16,12 +14,12 @@ import {
   useCreateProductMutation,
   useEditProductMutation,
 } from "@/types/data/concession";
-import { createVoucherSchema } from "@/types/data/voucher/schema/voucher";
 import { notify } from "@/lib/notifications";
+import { buildMultipartFormData } from "@/utils/form-data";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import AppInput from "@/components/common/AppInput";
 import AppButton from "@/components/common/AppButton";
-import AppIconButton from "@/components/common/AppIconButton";
+import AppImageUploader from "@/components/common/AppImageUploader";
 
 export default function SingleForm({
   onClose,
@@ -40,11 +38,9 @@ export default function SingleForm({
   hideFooter?: boolean;
   onPendingChange?: (_pending: boolean) => void;
 }) {
-  const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL || "";
   const methods = useForm<any>({
     defaultValues: combo,
     mode: "onChange",
-    resolver: yupResolver(createVoucherSchema()),
   });
 
   const { mutate: createCombo, isPending: isCreating } = useCreateProductMutation();
@@ -65,35 +61,22 @@ export default function SingleForm({
   }, [type, combo, methods]);
 
   const existingPreview =
-    type === "edit" && combo?.imageUrl && !imageCleared
-      ? combo.imageUrl.startsWith("http")
-        ? combo.imageUrl
-        : `${urlImage}${combo.imageUrl}`
-      : null;
+    type === "edit" && combo?.imageUrl && !imageCleared ? combo.imageUrl : null;
   const bannerPreview = uploadedPreview ?? existingPreview;
 
-  const onSubmit = async (data: IProductData) => {
-    const formData = new FormData();
-
-    Object.entries(data).forEach(([key, value]) => {
-      if (key === "posterFile" && value instanceof FileList && value.length > 0) {
-        formData.append("posterFile", value[0]);
-      } else if (
-        key === "bannerFile" &&
-        value instanceof FileList &&
-        value.length > 0
-      ) {
-        formData.append("bannerFile", value[0]);
-      } else if (value !== undefined && value !== null) {
-        if (typeof value === "object") {
-          formData.append(key, JSON.stringify(value));
-        } else {
-          formData.append(key, String(value));
-        }
+  useEffect(() => {
+    return () => {
+      if (uploadedPreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(uploadedPreview);
       }
-    });
+    };
+  }, [uploadedPreview]);
 
-    formData.delete("bannerUrl");
+  const onSubmit = async (data: IProductData) => {
+    const formData = buildMultipartFormData(data as unknown as Record<string, unknown>, {
+      fileFields: ["bannerFile", "posterFile"],
+      omitFields: ["bannerUrl", "imageUrl", "itemList", "type", "isActive"],
+    });
 
     if (type === "create") {
       createCombo(formData, {
@@ -135,18 +118,13 @@ export default function SingleForm({
     }
   };
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setUploadedPreview(url);
-      setImageCleared(false);
-    }
+  const handleFileSelect = (file: File, fileList: FileList) => {
+    setUploadedPreview(URL.createObjectURL(file));
+    setImageCleared(false);
+    methods.setValue("bannerFile", fileList);
   };
 
-  const removeImage = (e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const removeImage = () => {
     setUploadedPreview(null);
     setImageCleared(true);
     methods.setValue("bannerFile", null as any);
@@ -252,80 +230,16 @@ export default function SingleForm({
             </Grid>
 
             <Grid size={{ xs: 12, lg: 4 }}>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ fontWeight: 700, mb: 1, display: "block" }}
-              >
-                Ảnh sản phẩm
-              </Typography>
-
-              <Box
-                sx={{
-                  height: 196,
-                  borderRadius: "8px",
-                  border: "1px dashed",
-                  borderColor: "divider",
-                  bgcolor: "background.default",
-                  overflow: "hidden",
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {bannerPreview ? (
-                  <>
-                    <img
-                      src={bannerPreview}
-                      alt="Xem trước sản phẩm"
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                    <Box sx={{ position: "absolute", top: 8, right: 8 }}>
-                      <AppIconButton
-                        title="Xóa ảnh"
-                        color="error"
-                        onClick={removeImage}
-                        sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
-                      >
-                        <Trash2 size={16} />
-                      </AppIconButton>
-                    </Box>
-                  </>
-                ) : (
-                  <Box
-                    component="label"
-                    sx={{
-                      width: "100%",
-                      height: "100%",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 0.75,
-                      cursor: "pointer",
-                      p: 2,
-                      textAlign: "center",
-                    }}
-                  >
-                    <UploadCloud size={26} color="var(--cz-accent)" />
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      Tải ảnh sản phẩm
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      JPEG, PNG, WEBP
-                    </Typography>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      hidden
-                      {...methods.register("bannerFile", {
-                        onChange: handleFileChange,
-                      })}
-                    />
-                  </Box>
-                )}
-              </Box>
+              <AppImageUploader
+                label="Ảnh sản phẩm"
+                uploadText="Tải ảnh sản phẩm"
+                hint="JPEG, PNG, WEBP"
+                previewUrl={bannerPreview}
+                alt="Xem trước sản phẩm"
+                height={196}
+                onFileSelect={handleFileSelect}
+                onRemove={removeImage}
+              />
             </Grid>
           </Grid>
         </AdminSectionBlock>

@@ -1,5 +1,9 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import type { BookingState, ICombo } from "@/types/data/booking/type";
+import type {
+  BookingState,
+  IBookingCalculateResponse,
+  ICombo,
+} from "@/types/data/booking/type";
 
 const initialBookingState: BookingState = {
   step: 1,
@@ -14,6 +18,7 @@ const initialBookingState: BookingState = {
   bookingFee: 0,
   voucherCode: "",
   voucherDiscountAmount: 0,
+  serverCalculation: null,
 };
 
 const bookingSlice = createSlice({
@@ -43,6 +48,7 @@ const bookingSlice = createSlice({
     },
     setCombos: (state, action: PayloadAction<ICombo[]>) => {
       state.combos = action.payload;
+      state.serverCalculation = null;
     },
     updateComboQuantity: (
       state,
@@ -51,6 +57,7 @@ const bookingSlice = createSlice({
       const combo = state.combos.find((c) => c.id === action.payload.comboId);
       if (combo) {
         combo.quantity = action.payload.quantity;
+        state.serverCalculation = null;
       }
     },
     setVoucherInfo: (
@@ -59,10 +66,21 @@ const bookingSlice = createSlice({
     ) => {
       state.voucherCode = action.payload.voucherCode;
       state.voucherDiscountAmount = action.payload.discountAmount;
+      state.serverCalculation = null;
     },
     clearVoucherInfo: (state) => {
       state.voucherCode = "";
       state.voucherDiscountAmount = 0;
+      state.serverCalculation = null;
+    },
+    setServerCalculation: (
+      state,
+      action: PayloadAction<IBookingCalculateResponse | null>
+    ) => {
+      state.serverCalculation = action.payload;
+      if (action.payload) {
+        state.voucherDiscountAmount = Number(action.payload.discountAmount ?? state.voucherDiscountAmount);
+      }
     },
     setMovieInfo: (
       state,
@@ -112,6 +130,7 @@ export const {
   updateComboQuantity,
   setVoucherInfo,
   clearVoucherInfo,
+  setServerCalculation,
   setMovieInfo,
   setHoldInfo,
   resetBooking,

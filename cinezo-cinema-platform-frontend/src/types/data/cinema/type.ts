@@ -5,6 +5,6 @@ export interface ICinema {
   phone: string;
   description: string;
   imageUrl: string;
-  isActive: boolean;
+  isActive: boolean | number;
   createdAt: string;
 }

@@ -17,6 +17,7 @@ import { IconSwapShift } from "@/components/icons/CinezoIcons";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/hooks/useNotification";
+import AppConfirmDialog from "@/components/common/AppConfirmDialog";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import {
   Schedule,
@@ -445,7 +446,6 @@ export default function MySchedule({
 }) {
   const { user, loading } = useAuth();
   const n = useNotification();
-  const { ConfirmDialog } = n;
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
@@ -528,15 +528,15 @@ export default function MySchedule({
   const qMySchedule = useQuery({
     ...Schedule.getMySchedule({ startDate, endDate }),
     enabled: isStaff,
-    refetchInterval: 15000,
-    staleTime: 5000,
+    refetchInterval: 45000,
+    staleTime: 15000,
   });
 
   const qCinemaSchedule = useQuery({
     ...Schedule.getCinemaSchedule({ startDate, endDate }),
     enabled: isStaff && !isRequestMode,
-    refetchInterval: 15000,
-    staleTime: 5000,
+    refetchInterval: 45000,
+    staleTime: 15000,
   });
 
   const qIncomingSwapRequests = useQuery({
@@ -552,8 +552,8 @@ export default function MySchedule({
   const qUrgentRequests = useQuery({
     ...Schedule.getUrgentRequests({ box: "outgoing" }),
     enabled: isStaff,
-    refetchInterval: 15000,
-    staleTime: 5000,
+    refetchInterval: 45000,
+    staleTime: 15000,
   });
 
   const shifts = useMemo(
@@ -930,7 +930,7 @@ export default function MySchedule({
 
   return (
     <AdminSection>
-      <ConfirmDialog />
+      <AppConfirmDialog {...n.confirmDialogProps} />
 
       {/* Header + Tabs */}
       <AdminSectionBlock>

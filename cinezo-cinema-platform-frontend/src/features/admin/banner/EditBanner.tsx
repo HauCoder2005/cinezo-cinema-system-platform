@@ -11,13 +11,12 @@ import {
   ArrowLeft,
   FileText,
   Image as ImageIcon,
-  Trash2,
-  UploadCloud,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 
 import { useNotification } from "@/hooks/useNotification";
+import { buildMultipartFormData } from "@/utils/form-data";
 import {
   Banner,
   BannerFormData,
@@ -27,7 +26,7 @@ import AppPageHeader from "@/components/common/AppPageHeader";
 import AppButton from "@/components/common/AppButton";
 import AppInput from "@/components/common/AppInput";
 import AppSelect from "@/components/common/AppSelect";
-import AppIconButton from "@/components/common/AppIconButton";
+import AppImageUploader from "@/components/common/AppImageUploader";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 
 const POSITION_OPTIONS = [
@@ -76,19 +75,11 @@ export default function EditBanner() {
   }, [id, method, bannerData]);
 
   const onSubmit = (data: BannerFormData) => {
-    const formData = new FormData();
-    Object.entries(data).forEach(([key, value]) => {
-      if (key === "bannerFile" && value instanceof FileList && value.length > 0) {
-        formData.append("bannerFile", value[0]);
-      } else if (value !== undefined && value !== null) {
-        if (typeof value === "object") {
-          formData.append(key, JSON.stringify(value));
-        } else {
-          formData.append(key, String(value));
-        }
-      }
+    const formData = buildMultipartFormData(data as unknown as Record<string, unknown>, {
+      fileFields: ["bannerFile"],
+      omitFields: ["bannerUrl", "is_active"],
     });
-    formData.delete("bannerUrl");
+    formData.set("isActive", String(data.isActive ?? data.is_active ?? true));
 
     updateBanner(
       { id: Number(id), payload: formData },
@@ -104,42 +95,20 @@ export default function EditBanner() {
     );
   };
 
-  const urlImage = (process.env.NEXT_PUBLIC_IMAGE_URL || "") + "/media";
-
-  const handleFileChange = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    fieldName: "bannerFile"
-  ) => {
-    const file = e.target.files;
-    if (file && file[0]) {
-      const url = URL.createObjectURL(file[0]);
-      setUploadedPreview(url);
-      setImageCleared(false);
-      method.setValue(fieldName, file);
-    }
+  const handleFileSelect = (file: File, fileList: FileList) => {
+    setUploadedPreview(URL.createObjectURL(file));
+    setImageCleared(false);
+    method.setValue("bannerFile", fileList);
   };
 
-  const removeImage = (
-    e: React.MouseEvent<HTMLButtonElement>,
-    fieldName: "bannerFile"
-  ) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const removeImage = () => {
     setUploadedPreview(null);
     setImageCleared(true);
-    (method.setValue as any)(fieldName, null);
+    (method.setValue as any)("bannerFile", null);
   };
 
   const rawBanner =
     uploadedPreview ?? (imageCleared ? null : bannerData?.data?.imageUrl ?? null);
-
-  const getImageSrc = () => {
-    if (!rawBanner) return "";
-    if (rawBanner.startsWith("blob:") || rawBanner.startsWith("http")) {
-      return rawBanner;
-    }
-    return `${urlImage}/${rawBanner}`;
-  };
 
   useEffect(() => {
     return () => {
@@ -259,72 +228,15 @@ export default function EditBanner() {
             </AdminSectionBlock>
 
             <AdminSectionBlock noBorder>
-              <Box
-                sx={{
-                  position: "relative",
-                  aspectRatio: "16 / 9",
-                  width: "100%",
-                  borderRadius: "8px",
-                  overflow: "hidden",
-                  border: "1px dashed",
-                  borderColor: "divider",
-                  bgcolor: "background.default",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {rawBanner ? (
-                  <>
-                    <img
-                      alt="Xem trước banner"
-                      src={getImageSrc()}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                    <Box sx={{ position: "absolute", top: 8, right: 8 }}>
-                      <AppIconButton
-                        type="button"
-                        title="Xóa ảnh"
-                        color="error"
-                        onClick={(e) => removeImage(e, "bannerFile")}
-                        sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
-                      >
-                        <Trash2 size={16} />
-                      </AppIconButton>
-                    </Box>
-                  </>
-                ) : (
-                  <Box
-                    component="label"
-                    sx={{
-                      width: "100%",
-                      height: "100%",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 0.75,
-                      cursor: "pointer",
-                      p: 3,
-                      textAlign: "center",
-                    }}
-                  >
-                    <UploadCloud size={28} color="var(--cz-accent)" />
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      Tải ảnh banner lên
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Khuyến nghị tỷ lệ ngang 16:9 (JPG, PNG, WEBP)
-                    </Typography>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      hidden
-                      onChange={(e) => handleFileChange(e, "bannerFile")}
-                    />
-                  </Box>
-                )}
-              </Box>
+              <AppImageUploader
+                uploadText="Tải ảnh banner lên"
+                hint="Khuyến nghị tỷ lệ ngang 16:9 (JPG, PNG, WEBP)"
+                previewUrl={rawBanner}
+                alt="Xem trước banner"
+                aspectRatio="16 / 9"
+                onFileSelect={handleFileSelect}
+                onRemove={removeImage}
+              />
             </AdminSectionBlock>
           </AdminSection>
         </Grid>

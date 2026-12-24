@@ -10,14 +10,15 @@ import { ICinema } from "@/types/data/cinema/type";
 import { PageContainer } from "@/components/ui/SectionWindow";
 import ResilientImage from "@/components/common/ResilientImage";
 import {
+  ClientPagination,
+  ClientSearchInput,
+  ClientStateBox,
+} from "@/components/common/client";
+import { isRecordActive } from "@/utils/format";
+import {
   IconBuilding,
-  IconChevronLeft,
-  IconChevronRight,
-  IconClose,
   IconMapPin,
   IconPhone,
-  IconReset,
-  IconSearch,
   IconTicket,
 } from "@/components/icons/CinezoIcons";
 
@@ -91,37 +92,18 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
               </div>
             </div>
 
-            {/* Search Input */}
-            <div className="relative w-full lg:w-96">
-              <IconSearch
-                size={18}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--cz-text-subtle)]"
-              />
-              <input
-                type="search"
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Tìm theo tên rạp hoặc địa chỉ..."
-                aria-label="Tìm kiếm cụm rạp"
-                className="h-11 w-full rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] pl-10 pr-9 text-sm font-medium text-[var(--cz-text)] placeholder:text-[var(--cz-text-subtle)] focus:border-[var(--cz-brand-blue)] focus:outline-none"
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchTerm("");
-                    setPage(1);
-                  }}
-                  aria-label="Xóa từ khóa tìm rạp"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[4px] p-1 text-[var(--cz-text-muted)] hover:bg-[var(--cz-subtle)]"
-                >
-                  <IconClose size={15} />
-                </button>
-              )}
-            </div>
+            <ClientSearchInput
+              value={searchTerm}
+              onChange={(val) => {
+                setSearchTerm(val);
+                setPage(1);
+              }}
+              placeholder="Tìm theo tên rạp hoặc địa chỉ..."
+              ariaLabel="Tìm kiếm cụm rạp"
+              clearAriaLabel="Xóa từ khóa tìm rạp"
+              className="w-full lg:w-96"
+              surface="elevated"
+            />
           </div>
 
           {/* Highlight Specs Strip */}
@@ -152,43 +134,28 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
             ))}
           </div>
         ) : isError ? (
-          <div className="rounded-[8px] border border-[var(--cz-danger)] bg-[var(--cz-window)] py-16 text-center">
-            <p className="font-heading text-xl font-bold text-[var(--cz-text)]">
-              Không thể tải danh sách cụm rạp
-            </p>
-            <p className="mt-1.5 text-sm text-[var(--cz-text-muted)]">
-              Vui lòng kiểm tra kết nối máy chủ rồi thử lại.
-            </p>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="mt-5 inline-flex items-center gap-2 rounded-[6px] bg-[var(--cz-accent)] px-6 py-2.5 text-sm font-bold text-white hover:bg-[var(--cz-accent-hover)]"
-            >
-              <IconReset size={16} />
-              Tải lại ngay
-            </button>
-          </div>
+          <ClientStateBox
+            variant="error"
+            title="Không thể tải danh sách cụm rạp"
+            description="Vui lòng kiểm tra kết nối máy chủ rồi thử lại."
+            actionLabel="Tải lại ngay"
+            onAction={() => refetch()}
+          />
         ) : cinemas.length === 0 ? (
-          <div className="rounded-[8px] border border-dashed border-[var(--cz-border-strong)] bg-[var(--cz-window)] py-16 text-center">
-            <p className="font-heading text-xl font-bold text-[var(--cz-text)]">
-              Không tìm thấy cụm rạp phù hợp
-            </p>
-            <p className="mt-1.5 text-sm text-[var(--cz-text-muted)]">
-              Thử nhập tên quận, thành phố hoặc xóa từ khóa tìm kiếm.
-            </p>
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchTerm("");
-                  setPage(1);
-                }}
-                className="mt-5 rounded-[6px] border border-[var(--cz-brand-blue)] px-5 py-2.5 text-sm font-bold text-[var(--cz-brand-blue)] hover:border-[var(--cz-brand-blue-fill)] hover:bg-[var(--cz-brand-blue-fill)] hover:text-white"
-              >
-                Xem tất cả rạp
-              </button>
-            )}
-          </div>
+          <ClientStateBox
+            variant="empty"
+            title="Không tìm thấy cụm rạp phù hợp"
+            description="Thử nhập tên quận, thành phố hoặc xóa từ khóa tìm kiếm."
+            actionLabel={searchTerm ? "Xem tất cả rạp" : undefined}
+            onAction={
+              searchTerm
+                ? () => {
+                    setSearchTerm("");
+                    setPage(1);
+                  }
+                : undefined
+            }
+          />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -219,12 +186,12 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                       <div className="absolute left-3 top-3 flex items-center gap-2">
                         <span
                           className={`rounded-[4px] px-2.5 py-1 text-xs font-bold shadow-sm ${
-                            cinema.isActive === false
+                            !isRecordActive(cinema.isActive)
                               ? "bg-amber-500 text-slate-950"
                               : "bg-emerald-600 text-white"
                           }`}
                         >
-                          {cinema.isActive === false ? "Tạm bảo trì" : "Đang mở cửa"}
+                          {!isRecordActive(cinema.isActive) ? "Tạm bảo trì" : "Đang mở cửa"}
                         </span>
                       </div>
                     </div>
@@ -286,45 +253,12 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
               })}
             </div>
 
-            {totalPages > 1 && (
-              <nav
-                aria-label="Phân trang cụm rạp"
-                className="mt-12 flex items-center justify-center gap-2"
-              >
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex h-10 items-center gap-1 rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] px-3.5 text-sm font-bold text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)] disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <IconChevronLeft size={16} />
-                  Trước
-                </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPage(p)}
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-[6px] border text-sm font-bold ${
-                      p === page
-                        ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
-                        : "border-[var(--cz-border-strong)] bg-[var(--cz-window)] text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)]"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex h-10 items-center gap-1 rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] px-3.5 text-sm font-bold text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)] disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  Sau
-                  <IconChevronRight size={16} />
-                </button>
-              </nav>
-            )}
+            <ClientPagination
+              page={page}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              ariaLabel="Phân trang cụm rạp"
+            />
           </>
         )}
       </PageContainer>

@@ -172,11 +172,13 @@ export function useQuickBooking() {
       const target = `/booking/${showtimeId}`;
       setSelectedMovie(null);
 
-      // Verify live JWT/cookie session if auth is loading or currently marked authenticated
-      const activeUser =
-        authLoading || isAuthenticated ? await verifySession() : null;
+      // Only verify live session if initial auth check is still in flight;
+      // when already authenticated, navigate immediately without blocking the click.
+      const hasActiveSession = authLoading
+        ? Boolean(await verifySession())
+        : isAuthenticated;
 
-      if (!activeUser) {
+      if (!hasActiveSession) {
         savePendingAuthRedirect(target);
         notify.info("Vui lòng đăng nhập để chọn ghế và thanh toán vé.");
         router.push(buildLoginRedirectUrl(target));

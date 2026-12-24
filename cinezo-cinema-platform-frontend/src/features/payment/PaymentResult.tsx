@@ -34,10 +34,31 @@ interface PaymentResultProps {
   bookingCode: string;
 }
 
+const PENDING_BOOKING_CODE_KEY = "cz_pending_booking_code";
+
+function readPendingBookingCode(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.sessionStorage.getItem(PENDING_BOOKING_CODE_KEY)?.trim() ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function clearPendingBookingCode(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(PENDING_BOOKING_CODE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function TicketSuccess({ bookingCode }: { bookingCode: string }) {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
+    clearPendingBookingCode();
     dispatch(resetBooking());
   }, [dispatch]);
 
@@ -297,10 +318,14 @@ export default function PaymentResult({
   status,
   bookingCode,
 }: PaymentResultProps) {
+  const [fallbackCode] = useState<string>(() =>
+    bookingCode ? "" : readPendingBookingCode(),
+  );
+  const resolvedBookingCode = bookingCode || fallbackCode;
   const isSuccess = SUCCESS_STATUSES.has(String(status ?? "").trim().toUpperCase());
   return isSuccess ? (
-    <TicketSuccess bookingCode={bookingCode} />
+    <TicketSuccess bookingCode={resolvedBookingCode} />
   ) : (
-    <TicketFailed bookingCode={bookingCode} />
+    <TicketFailed bookingCode={resolvedBookingCode} />
   );
 }

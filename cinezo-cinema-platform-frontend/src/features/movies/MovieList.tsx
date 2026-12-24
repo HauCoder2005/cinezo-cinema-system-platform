@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounce } from "use-debounce";
 import type { IPaginateResponse } from "@/types/core/api-types";
@@ -10,6 +10,12 @@ import { MoviePublic, IMoviePublic } from "@/types/data/movie-public";
 import { useQuickBooking } from "@/hooks/useQuickBooking";
 import { PageContainer } from "@/components/ui/SectionWindow";
 import MovieCard from "@/components/common/MovieCard";
+import {
+  ClientPagination,
+  ClientSearchInput,
+  ClientStateBox,
+  MovieStatusTabs,
+} from "@/components/common/client";
 import { MovieStatusTab } from "@/constants/movie";
 import {
   extractGenreOptions,
@@ -17,14 +23,7 @@ import {
   filterMoviesByCriteria,
   partitionMoviesByStatus,
 } from "@/lib/movie-catalog";
-import {
-  IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
-  IconClose,
-  IconReset,
-  IconSearch,
-} from "@/components/icons/CinezoIcons";
+import { IconChevronDown } from "@/components/icons/CinezoIcons";
 
 const QuickBookingModal = dynamic(() => import("@/features/home/QuickBookingModal"));
 
@@ -43,7 +42,6 @@ export default function CinemaList({
   initialMoviesData,
   initialQuery,
 }: CinemaListProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const quickBooking = useQuickBooking();
   const { openForMovie } = quickBooking;
@@ -82,9 +80,15 @@ export default function CinemaList({
       if (perPage !== 12) qs.set("perPage", String(perPage));
 
       const queryStr = qs.toString();
-      router.replace(queryStr ? `${pathname}?${queryStr}` : pathname, { scroll: false });
+      if (typeof window !== "undefined") {
+        window.history.replaceState(
+          null,
+          "",
+          queryStr ? `${pathname}?${queryStr}` : pathname,
+        );
+      }
     },
-    [currentTab, debouncedTitle, page, pathname, perPage, router, selectedGenre],
+    [currentTab, debouncedTitle, page, pathname, perPage, selectedGenre],
   );
 
   const isFirstSearchEffect = useRef(true);
@@ -174,52 +178,15 @@ export default function CinemaList({
   return (
     <main className="min-h-[calc(100vh-120px)] bg-[var(--cz-canvas)] py-8 sm:py-10">
       <PageContainer>
-        {/* Ultra-clean Beta-style Centered Status Tabs */}
-        <div
-          role="tablist"
-          aria-label="Danh mục phim"
-          className="flex flex-wrap items-center justify-center gap-8 border-b border-[var(--cz-border)] sm:gap-14"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === "NOW_SHOWING"}
-            onClick={() => handleTabChange("NOW_SHOWING")}
-            className={`relative pb-3.5 font-heading text-xl font-bold uppercase tracking-wide transition-colors sm:text-2xl lg:text-[28px] ${
-              currentTab === "NOW_SHOWING"
-                ? "text-[var(--cz-brand-blue)]"
-                : "text-[var(--cz-text-muted)] hover:text-[var(--cz-text)]"
-            }`}
-          >
-            Phim đang chiếu
-            <span className="ml-1.5 text-sm font-bold opacity-70 sm:text-base">
-              ({nowShowing.length})
-            </span>
-            {currentTab === "NOW_SHOWING" && (
-              <span className="absolute inset-x-0 -bottom-[1px] h-[3.5px] rounded-t-[2px] bg-[var(--cz-brand-blue)]" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === "COMING_SOON"}
-            onClick={() => handleTabChange("COMING_SOON")}
-            className={`relative pb-3.5 font-heading text-xl font-bold uppercase tracking-wide transition-colors sm:text-2xl lg:text-[28px] ${
-              currentTab === "COMING_SOON"
-                ? "text-[var(--cz-brand-blue)]"
-                : "text-[var(--cz-text-muted)] hover:text-[var(--cz-text)]"
-            }`}
-          >
-            Phim sắp chiếu
-            <span className="ml-1.5 text-sm font-bold opacity-70 sm:text-base">
-              ({comingSoon.length})
-            </span>
-            {currentTab === "COMING_SOON" && (
-              <span className="absolute inset-x-0 -bottom-[1px] h-[3.5px] rounded-t-[2px] bg-[var(--cz-brand-blue)]" />
-            )}
-          </button>
-        </div>
+        <MovieStatusTabs
+          activeTab={currentTab}
+          onTabChange={handleTabChange}
+          nowShowingCount={nowShowing.length}
+          comingSoonCount={comingSoon.length}
+          order="showing-first"
+          ariaLabel="Danh mục phim"
+          size="md"
+        />
 
         {/* Single Minimal Filter Row */}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -263,31 +230,16 @@ export default function CinemaList({
             )}
           </div>
 
-          {/* Compact Search Input */}
-          <div className="relative w-full sm:w-72">
-            <IconSearch
-              size={16}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--cz-text-subtle)]"
-            />
-            <input
-              type="search"
-              value={titleInput}
-              onChange={(e) => setTitleInput(e.target.value)}
-              placeholder="Tìm tên phim..."
-              aria-label="Tìm kiếm phim"
-              className="h-10 w-full rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] pl-9 pr-8 text-sm font-medium text-[var(--cz-text)] placeholder:text-[var(--cz-text-subtle)] focus:border-[var(--cz-brand-blue)] focus:outline-none"
-            />
-            {titleInput && (
-              <button
-                type="button"
-                onClick={() => setTitleInput("")}
-                aria-label="Xóa từ khóa"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[4px] p-1 text-[var(--cz-text-muted)] hover:bg-[var(--cz-subtle)]"
-              >
-                <IconClose size={14} />
-              </button>
-            )}
-          </div>
+          <ClientSearchInput
+            value={titleInput}
+            onChange={setTitleInput}
+            placeholder="Tìm tên phim..."
+            ariaLabel="Tìm kiếm phim"
+            clearAriaLabel="Xóa từ khóa"
+            size="sm"
+            surface="window"
+            className="w-full sm:w-72"
+          />
         </div>
 
         {/* Movie Grid */}
@@ -302,34 +254,20 @@ export default function CinemaList({
               ))}
             </div>
           ) : isError ? (
-            <div className="rounded-[8px] border border-[var(--cz-border)] bg-[var(--cz-window)] py-16 text-center">
-              <p className="font-heading text-xl font-bold text-[var(--cz-text)]">
-                Không thể tải danh sách phim
-              </p>
-              <button
-                type="button"
-                onClick={() => refetch()}
-                className="mt-4 inline-flex items-center gap-2 rounded-[6px] bg-[var(--cz-brand-blue-fill)] px-5 py-2.5 text-sm font-bold text-white hover:bg-[var(--cz-brand-blue-fill-hover)]"
-              >
-                <IconReset size={16} />
-                Thử lại
-              </button>
-            </div>
+            <ClientStateBox
+              variant="error"
+              title="Không thể tải danh sách phim"
+              actionLabel="Thử lại"
+              actionTone="blue"
+              onAction={() => refetch()}
+            />
           ) : paginatedMovies.length === 0 ? (
-            <div className="rounded-[8px] border border-dashed border-[var(--cz-border-strong)] bg-[var(--cz-window)] py-16 text-center">
-              <p className="font-heading text-lg font-bold text-[var(--cz-text)]">
-                Không tìm thấy phim phù hợp
-              </p>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={handleClearFilters}
-                  className="mt-4 rounded-[6px] border border-[var(--cz-brand-blue)] px-5 py-2 text-sm font-bold text-[var(--cz-brand-blue)] hover:border-[var(--cz-brand-blue-fill)] hover:bg-[var(--cz-brand-blue-fill)] hover:text-white"
-                >
-                  Đặt lại bộ lọc
-                </button>
-              )}
-            </div>
+            <ClientStateBox
+              variant="empty"
+              title="Không tìm thấy phim phù hợp"
+              actionLabel={hasActiveFilters ? "Đặt lại bộ lọc" : undefined}
+              onAction={hasActiveFilters ? handleClearFilters : undefined}
+            />
           ) : (
             <>
               <div className="grid grid-cols-2 gap-x-5 gap-y-9 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-10">
@@ -349,47 +287,12 @@ export default function CinemaList({
                 ))}
               </div>
 
-              {totalPages > 1 && (
-                <nav
-                  aria-label="Phân trang danh sách phim"
-                  className="mt-12 flex items-center justify-center gap-2"
-                >
-                  <button
-                    type="button"
-                    disabled={safePage <= 1}
-                    onClick={() => handlePageChange(safePage - 1)}
-                    className="inline-flex h-10 items-center gap-1 rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] px-3.5 text-sm font-bold text-[var(--cz-text)] transition-colors hover:border-[var(--cz-brand-blue)] disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <IconChevronLeft size={16} />
-                    Trước
-                  </button>
-
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => handlePageChange(p)}
-                      className={`inline-flex h-10 w-10 items-center justify-center rounded-[6px] border text-sm font-bold transition-colors ${
-                        p === safePage
-                          ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
-                          : "border-[var(--cz-border-strong)] bg-[var(--cz-window)] text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)]"
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ))}
-
-                  <button
-                    type="button"
-                    disabled={safePage >= totalPages}
-                    onClick={() => handlePageChange(safePage + 1)}
-                    className="inline-flex h-10 items-center gap-1 rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] px-3.5 text-sm font-bold text-[var(--cz-text)] transition-colors hover:border-[var(--cz-brand-blue)] disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    Sau
-                    <IconChevronRight size={16} />
-                  </button>
-                </nav>
-              )}
+              <ClientPagination
+                page={safePage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                ariaLabel="Phân trang danh sách phim"
+              />
             </>
           )}
         </div>

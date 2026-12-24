@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import MovieDetail from "@/features/movies/MovieDetail";
 import { fetchPublicMovieDetail } from "@/lib/server-api";
 
+export const revalidate = 30;
+
 type Params = Promise<{ id: string }>;
 
 export async function generateMetadata({

@@ -9,8 +9,7 @@ import { notify } from "@/lib/notifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { IUser } from "@/types/data/auth/type";
 import { Profile } from "@/types/data/user/user";
-import AccountSidebar from "@/components/layout/account-sidebar/AccountSidebar";
-import { PageContainer } from "@/components/ui/SectionWindow";
+import { AccountPageShell } from "@/components/common/client";
 import {
   IconArrowUpRight,
   IconCalendar,
@@ -96,23 +95,11 @@ export default function AccountProfilePage() {
     "h-11 w-full rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] px-3.5 text-sm font-medium text-[var(--cz-text)] placeholder:text-[var(--cz-text-subtle)] transition-colors focus:border-[var(--cz-brand-blue)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-65";
 
   return (
-    <main className="min-h-[calc(100vh-124px)] bg-[var(--cz-canvas)] py-8 text-[var(--cz-text)] sm:py-10">
-      <PageContainer>
-        {/* Page Heading */}
-        <div className="mb-6">
-          <h1 className="font-heading text-2xl font-bold text-[var(--cz-text)] sm:text-3xl">
-            Tài khoản cá nhân
-          </h1>
-          <p className="mt-1 text-sm text-[var(--cz-text-muted)]">
-            Quản lý thông tin hồ sơ, liên hệ và bảo mật tài khoản Cinezo của bạn.
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-          <AccountSidebar />
-
-          {/* Main Content Column */}
-          <div className="min-w-0 flex-1 space-y-5">
+    <AccountPageShell
+      title="Tài khoản cá nhân"
+      subtitle="Quản lý thông tin hồ sơ, liên hệ và bảo mật tài khoản Cinezo của bạn."
+    >
+      <div className="space-y-5">
             <section className="overflow-hidden rounded-[10px] border border-[var(--cz-border)] bg-[var(--cz-window)] shadow-[var(--cz-shadow-window)]">
               {/* Panel Header */}
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--cz-border)] px-5 py-4 sm:px-6 sm:py-5">
@@ -361,8 +348,6 @@ export default function AccountProfilePage() {
               </Link>
             </div>
           </div>
-        </div>
-      </PageContainer>
-    </main>
+    </AccountPageShell>
   );
 }

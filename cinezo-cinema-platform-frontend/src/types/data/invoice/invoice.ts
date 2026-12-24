@@ -29,28 +29,40 @@ export class Invoice extends Model {
     modelConfig,
     this.queryKeys,
   );
-  static getInvoices(params: { cinemaId?: number | null; limit?: number; offset?: number; search?: string; page?: number; perPage?: number } = {}) {
-    const limit = params.limit ?? params.perPage ?? 10;
-    const offset = params.offset ?? ((params.page ? params.page - 1 : 0) * limit);
+  static getInvoices(params: {
+    cinemaId?: number | null;
+    keyword?: string;
+    search?: string;
+    status?: string;
+    startDate?: string;
+    endDate?: string;
+    page?: number;
+    perPage?: number;
+  } = {}) {
+    const page = params.page ?? 1;
+    const perPage = params.perPage ?? 10;
     const cinemaId = params.cinemaId ?? null;
-    const search = params.search ?? "";
+    const keyword = (params.keyword ?? params.search ?? "").trim();
 
     return {
-      queryKey: [this.queryKeys.paginate, cinemaId, limit, offset, search],
+      queryKey: [this.queryKeys.paginate, cinemaId, page, perPage, keyword, params.status ?? null, params.startDate ?? null, params.endDate ?? null],
       queryFn: async () => {
         const res = await this.api.get<any>({
           url: "/admin/invoices",
           params: {
             ...(cinemaId !== null ? { cinemaId } : {}),
-            limit,
-            offset,
-            ...(search ? { search } : {}),
+            page,
+            perPage,
+            ...(keyword ? { keyword } : {}),
+            ...(params.status ? { status: params.status } : {}),
+            ...(params.startDate ? { startDate: params.startDate } : {}),
+            ...(params.endDate ? { endDate: params.endDate } : {}),
           },
         });
         const raw = res.data;
         const data = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
         const total = raw?.meta?.total ?? raw?.total ?? data.length;
-        return { message: "Success", data, meta: { total, perPage: limit, page: Math.floor(offset / limit) + 1 } };
+        return { message: "Success", data, meta: { total, perPage, page } };
       },
     };
   }

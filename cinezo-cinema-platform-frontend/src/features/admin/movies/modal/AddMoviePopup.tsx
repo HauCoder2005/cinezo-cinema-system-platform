@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
-import { UploadCloud, Trash2, Film } from "lucide-react";
+import { Film } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { createMovieSchema } from "@/types/data/movie/schema/movie";
@@ -16,11 +16,14 @@ import {
   useCreateMovieMutation,
 } from "@/types/data/movie";
 import { notify } from "@/lib/notifications";
+import { buildMultipartFormData } from "@/utils/form-data";
 import AppDialog from "@/components/common/AppDialog";
 import AppButton from "@/components/common/AppButton";
 import AppInput from "@/components/common/AppInput";
 import AppSelect from "@/components/common/AppSelect";
-import AppIconButton from "@/components/common/AppIconButton";
+import AppImageUploader from "@/components/common/AppImageUploader";
+
+const movieResolver = yupResolver(createMovieSchema());
 
 export default function AddMovieModal({
   open,
@@ -42,7 +45,7 @@ export default function AddMovieModal({
   const methods = useForm<any>({
     defaultValues: initialData,
     mode: "onChange",
-    resolver: yupResolver(createMovieSchema()),
+    resolver: movieResolver,
   });
 
   const { mutate: createMovie, isPending } = useCreateMovieMutation();
@@ -61,23 +64,27 @@ export default function AddMovieModal({
   }, [previews]);
 
   const onSubmit = async (data: MovieFormData) => {
+    const hasPoster =
+      data.posterFile instanceof FileList && data.posterFile.length > 0;
+    const hasBanner =
+      data.bannerFile instanceof FileList && data.bannerFile.length > 0;
+
+    if (!hasPoster) {
+      notify.error("Vui lòng chọn ảnh Poster cho phim.");
+      return;
+    }
+    if (!hasBanner) {
+      notify.error("Vui lòng chọn ảnh Banner cho phim.");
+      return;
+    }
+
     const payload = {
       ...data,
       durationMinutes: Number(data.durationMinutes),
     };
-    const formData = new FormData();
-    Object.entries(payload).forEach(([key, value]) => {
-      if (key === "posterFile" && value instanceof FileList && value.length > 0) {
-        formData.append("posterFile", value[0]);
-      } else if (key === "bannerFile" && value instanceof FileList && value.length > 0) {
-        formData.append("bannerFile", value[0]);
-      } else if (value !== undefined && value !== null) {
-        if (typeof value === "object") {
-          formData.append(key, JSON.stringify(value));
-        } else {
-          formData.append(key, String(value));
-        }
-      }
+    const formData = buildMultipartFormData(payload as unknown as Record<string, unknown>, {
+      fileFields: ["posterFile", "bannerFile"],
+      omitFields: ["posterUrl", "bannerUrl"],
     });
 
     createMovie(formData, {
@@ -92,25 +99,21 @@ export default function AddMovieModal({
     });
   };
 
-  const handleFileChange = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    fieldName: "posterFile" | "bannerFile"
+  const handleFileSelect = (
+    file: File,
+    fileList: FileList,
+    fieldName: "posterFile" | "bannerFile",
   ) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setPreviews((prev) => ({
-        ...prev,
-        [fieldName === "posterFile" ? "poster" : "banner"]: url,
-      }));
-    }
+    const url = URL.createObjectURL(file);
+    setPreviews((prev) => ({
+      ...prev,
+      [fieldName === "posterFile" ? "poster" : "banner"]: url,
+    }));
+    methods.setValue(fieldName, fileList);
   };
 
   const removeFile = (fieldName: "posterFile" | "bannerFile") => {
     const previewKey = fieldName === "posterFile" ? "poster" : "banner";
-    if (previews[previewKey]) {
-      URL.revokeObjectURL(previews[previewKey]!);
-    }
     setPreviews((prev) => ({ ...prev, [previewKey]: null }));
     methods.setValue(fieldName, null);
   };
@@ -306,108 +309,34 @@ export default function AddMovieModal({
             5. Hình Ảnh Poster (2:3) &amp; Banner (16:9)
           </Typography>
           <Grid container spacing={2}>
-            {/* Poster Upload Box 2:3 */}
             <Grid size={{ xs: 12, md: 5 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, mb: 1, display: "block" }}>
-                Poster Phim (Tỉ lệ chuẩn 2:3)
-              </Typography>
-              <Box
-                sx={{
-                  height: 180,
-                  borderRadius: "2px",
-                  border: "2px dashed",
-                  borderColor: "divider",
-                  bgcolor: "background.default",
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  overflow: "hidden",
-                }}
-              >
-                {previews.poster ? (
-                  <Box sx={{ width: "100%", height: "100%", position: "relative" }}>
-                    <img src={previews.poster} alt="Poster preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                    <Box sx={{ position: "absolute", top: 8, right: 8 }}>
-                      <AppIconButton title="Xóa ảnh poster" color="error" onClick={() => removeFile("posterFile")}>
-                        <Trash2 size={18} />
-                      </AppIconButton>
-                    </Box>
-                  </Box>
-                ) : (
-                  <Box
-                    component="label"
-                    sx={{
-                      width: "100%",
-                      height: "100%",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer",
-                      gap: 1,
-                      color: "text.secondary",
-                      "&:hover": { color: "primary.main" },
-                    }}
-                  >
-                    <UploadCloud size={28} />
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>Tải ảnh Poster 2:3</Typography>
-                    <input type="file" accept="image/*" hidden {...methods.register("posterFile", { onChange: (e) => handleFileChange(e, "posterFile") })} />
-                  </Box>
-                )}
-              </Box>
+              <AppImageUploader
+                label="Poster Phim (Tỉ lệ chuẩn 2:3)"
+                uploadText="Tải ảnh Poster 2:3"
+                hint="JPG, PNG hoặc WEBP"
+                previewUrl={previews.poster}
+                alt="Poster preview"
+                height={180}
+                onFileSelect={(file, list) =>
+                  handleFileSelect(file, list, "posterFile")
+                }
+                onRemove={() => removeFile("posterFile")}
+              />
             </Grid>
 
-            {/* Banner Upload Box 16:9 */}
             <Grid size={{ xs: 12, md: 7 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, mb: 1, display: "block" }}>
-                Banner Phim (Tỉ lệ chuẩn 16:9)
-              </Typography>
-              <Box
-                sx={{
-                  height: 180,
-                  borderRadius: "2px",
-                  border: "2px dashed",
-                  borderColor: "divider",
-                  bgcolor: "background.default",
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  overflow: "hidden",
-                }}
-              >
-                {previews.banner ? (
-                  <Box sx={{ width: "100%", height: "100%", position: "relative" }}>
-                    <img src={previews.banner} alt="Banner preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                    <Box sx={{ position: "absolute", top: 8, right: 8 }}>
-                      <AppIconButton title="Xóa ảnh banner" color="error" onClick={() => removeFile("bannerFile")}>
-                        <Trash2 size={18} />
-                      </AppIconButton>
-                    </Box>
-                  </Box>
-                ) : (
-                  <Box
-                    component="label"
-                    sx={{
-                      width: "100%",
-                      height: "100%",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer",
-                      gap: 1,
-                      color: "text.secondary",
-                      "&:hover": { color: "primary.main" },
-                    }}
-                  >
-                    <UploadCloud size={28} />
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>Tải ảnh Banner 16:9</Typography>
-                    <input type="file" accept="image/*" hidden {...methods.register("bannerFile", { onChange: (e) => handleFileChange(e, "bannerFile") })} />
-                  </Box>
-                )}
-              </Box>
+              <AppImageUploader
+                label="Banner Phim (Tỉ lệ chuẩn 16:9)"
+                uploadText="Tải ảnh Banner 16:9"
+                hint="JPG, PNG hoặc WEBP"
+                previewUrl={previews.banner}
+                alt="Banner preview"
+                height={180}
+                onFileSelect={(file, list) =>
+                  handleFileSelect(file, list, "bannerFile")
+                }
+                onRemove={() => removeFile("bannerFile")}
+              />
             </Grid>
           </Grid>
         </Box>

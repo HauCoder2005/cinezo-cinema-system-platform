@@ -43,7 +43,7 @@ function MovieCardInner({
       {/* Friendly Beta-style floating rounded poster */}
       <Link
         href={`/movies/${id}`}
-        className="relative block aspect-[2/3] w-full overflow-hidden rounded-[14px] bg-[var(--cz-subtle)] shadow-[0_6px_18px_rgba(1,81,152,0.12)] transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_14px_28px_rgba(1,81,152,0.20)]"
+        className="relative block aspect-[2/3] w-full overflow-hidden rounded-[14px] bg-[var(--cz-subtle)] shadow-[0_6px_18px_rgba(1,81,152,0.12)] transition-transform duration-200 group-hover:-translate-y-1"
       >
         <ResilientImage
           key={posterUrl ?? `movie-${id}`}
@@ -107,7 +107,7 @@ function MovieCardInner({
             <button
               type="button"
               onClick={() => onBookClick(id)}
-              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2.5 rounded-[6px] bg-[linear-gradient(90deg,#0A64A7_0%,#258DCF_52%,#3DB1F3_100%)] px-4 py-2 text-sm font-extrabold uppercase tracking-wider text-white shadow-sm transition-all hover:brightness-105 active:scale-[0.99]"
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2.5 rounded-[6px] bg-[linear-gradient(90deg,#0A64A7_0%,#258DCF_52%,#3DB1F3_100%)] px-4 py-2 text-sm font-extrabold uppercase tracking-wider text-white shadow-sm transition-transform hover:brightness-105 active:scale-[0.99]"
             >
               <IconTicket size={18} className="-rotate-12 text-[#FFE066]" />
               Mua vé
@@ -115,7 +115,7 @@ function MovieCardInner({
           ) : (
             <Link
               href={`/movies/${id}`}
-              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2.5 rounded-[6px] px-4 py-2 text-sm font-extrabold uppercase tracking-wider text-white shadow-sm transition-all hover:brightness-105 active:scale-[0.99] ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2.5 rounded-[6px] px-4 py-2 text-sm font-extrabold uppercase tracking-wider text-white shadow-sm transition-transform hover:brightness-105 active:scale-[0.99] ${
                 isNowShowing
                   ? "bg-[linear-gradient(90deg,#0A64A7_0%,#258DCF_52%,#3DB1F3_100%)]"
                   : "bg-[linear-gradient(90deg,#FF4D5E_0%,#FF7583_100%)]"
