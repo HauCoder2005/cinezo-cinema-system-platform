@@ -409,7 +409,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                         color: isActive ? "var(--cz-accent)" : "inherit",
                       }}
                     >
-                      <GroupIcon size={20} />
+                      <GroupIcon size={18} />
                     </Box>
                     {!isMini && (
                       <ListItemText
@@ -455,8 +455,10 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                         bgcolor: hasActiveChild ? "var(--cz-elevated)" : "transparent",
                         border: "1px solid",
                         borderColor: hasActiveChild ? "var(--cz-border)" : "transparent",
+                        color: hasActiveChild ? "var(--cz-accent)" : "text.secondary",
                         "&:hover": {
                           bgcolor: hasActiveChild ? "var(--cz-elevated)" : "action.hover",
+                          color: hasActiveChild ? "var(--cz-accent)" : "text.primary",
                         },
                       }}
                     >
@@ -468,7 +470,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                           color: hasActiveChild ? "var(--cz-accent)" : "text.secondary",
                         }}
                       >
-                        <GroupIcon size={20} />
+                        <GroupIcon size={18} />
                       </Box>
                       {hasActiveChild && (
                         <Box
@@ -529,7 +531,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                         color: hasActiveChild ? "var(--cz-accent)" : "inherit",
                       }}
                     >
-                      <GroupIcon size={20} />
+                      <GroupIcon size={18} />
                     </Box>
 
                     <ListItemText
@@ -627,7 +629,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                                 opacity: isChildActive ? 1 : 0.85,
                               }}
                             >
-                              <ChildIcon size={17} />
+                              <ChildIcon size={15} />
                             </Box>
                             <ListItemText
                               primary={child.label}
@@ -676,7 +678,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                 "&:hover": { bgcolor: "action.hover" },
               }}
             >
-              <IconStorefront size={20} />
+              <IconStorefront size={17} />
             </IconButton>
           </Tooltip>
         ) : (
@@ -695,7 +697,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                 "&:hover": { bgcolor: "action.hover" },
               }}
             >
-              <IconStorefront size={20} />
+              <IconStorefront size={17} />
               <ListItemText
                 primary="Về trang đặt vé"
                 primaryTypographyProps={{ fontSize: "0.8125rem", fontWeight: 700 }}
@@ -813,15 +815,15 @@ export default function DashboardShell({ children }: { children: React.ReactNode
 
           {/* Right: Essential Utility Actions */}
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
-            <Tooltip title="Quét vé QR Check-in" arrow>
+            <Tooltip title="Quét mã QR soát vé" arrow>
               <IconButton
                 onClick={() => setScanDialogOpen(true)}
-                aria-label="Quét vé QR Check-in"
+                aria-label="Quét mã QR soát vé"
                 size="small"
                 sx={{
                   border: "1px solid var(--cz-border-strong)",
                   bgcolor: "var(--cz-elevated)",
-                  color: "text.secondary",
+                  color: "text.primary",
                   width: 38,
                   height: 38,
                   borderRadius: "6px",
@@ -831,7 +833,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                   },
                 }}
               >
-                <IconQrCode size={19} />
+                <IconQrCode size={17} />
               </IconButton>
             </Tooltip>
 
@@ -1025,7 +1027,15 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                       },
                     }}
                   >
-                    <ChildIcon size={17} />
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        color: isChildActive ? "var(--cz-accent)" : "inherit",
+                      }}
+                    >
+                      <ChildIcon size={15} />
+                    </Box>
                     <ListItemText
                       primary={child.label}
                       primaryTypographyProps={{
@@ -1062,7 +1072,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
       <AppDialog
         open={scanDialogOpen}
         onClose={() => setScanDialogOpen(false)}
-        title="Quét vé QR Check-in"
+        title="Quét mã QR soát vé"
         maxWidth="sm"
       >
         <Typography variant="body2" color="text.secondary">

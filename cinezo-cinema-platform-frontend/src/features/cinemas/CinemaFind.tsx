@@ -9,18 +9,18 @@ import { Cinema } from "@/types/data/cinema/cinema";
 import { ICinema } from "@/types/data/cinema/type";
 import { PageContainer } from "@/components/ui/SectionWindow";
 import ResilientImage from "@/components/common/ResilientImage";
+import {
+  IconArrowUpRight,
+  IconBuilding,
+  IconClose,
+  IconMapPin,
+  IconPhone,
+  IconReset,
+  IconSearch,
+  IconTicket,
+} from "@/components/icons/CinezoIcons";
 import { ClientPagination } from "@/components/common/client";
 import { isRecordActive } from "@/utils/format";
-import {
-  ArrowUpRight,
-  Building2,
-  MapPin,
-  Phone,
-  RotateCcw,
-  Search,
-  Ticket,
-  X,
-} from "lucide-react";
 
 const FALLBACK_CINEMA_IMAGES = [
   "/cinemas/cinema-1.jpeg",
@@ -77,32 +77,28 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
       <PageContainer>
         {/* Clean Editorial Page Header */}
         <header className="mb-8 flex flex-col justify-between gap-5 border-b border-[var(--cz-border)] pb-6 lg:flex-row lg:items-end">
-          <div className="flex items-start gap-3.5">
-            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-[var(--cz-border)] bg-[var(--cz-window)] text-[var(--cz-brand-blue)] shadow-xs">
-              <Building2 className="h-5 w-5" strokeWidth={1.85} />
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <IconBuilding size={26} className="shrink-0 text-[var(--cz-text)]" />
+              <h1 className="font-heading text-2xl font-bold tracking-tight text-[var(--cz-text)] sm:text-3xl">
+                Hệ Thống Cụm Rạp
+              </h1>
+              {!isLoading && !isError && (
+                <span className="inline-flex items-center rounded-full border border-[var(--cz-border)] bg-[var(--cz-window)] px-2.5 py-0.5 text-xs font-semibold text-[var(--cz-text-muted)]">
+                  {total} cụm rạp
+                </span>
+              )}
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="font-heading text-2xl font-bold tracking-tight text-[var(--cz-text)] sm:text-3xl">
-                  Hệ Thống Cụm Rạp
-                </h1>
-                {!isLoading && !isError && (
-                  <span className="inline-flex items-center rounded-full border border-[var(--cz-border)] bg-[var(--cz-window)] px-2.5 py-0.5 text-xs font-semibold text-[var(--cz-text-muted)]">
-                    {total} cụm rạp
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 text-sm text-[var(--cz-text-muted)]">
-                Tìm cụm rạp Cinezo gần bạn nhất — phòng chiếu 2D, 3D, IMAX cùng check-in QR tức thì.
-              </p>
-            </div>
+            <p className="mt-1.5 text-sm text-[var(--cz-text-muted)]">
+              Tìm cụm rạp Cinezo gần bạn nhất — phòng chiếu 2D, 3D, IMAX cùng vào rạp bằng mã QR tức thì.
+            </p>
           </div>
 
           {/* Compact Search Input */}
           <div className="relative w-full lg:w-80">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--cz-text-subtle)]"
-              strokeWidth={1.85}
+            <IconSearch
+              size={15}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--cz-text-subtle)]"
             />
             <input
               type="search"
@@ -125,7 +121,7 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                 aria-label="Xóa từ khóa tìm rạp"
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[5px] p-1 text-[var(--cz-text-muted)] transition-colors hover:bg-[var(--cz-subtle)] hover:text-[var(--cz-text)]"
               >
-                <X className="h-3.5 w-3.5" strokeWidth={2} />
+                <IconClose size={13} />
               </button>
             )}
           </div>
@@ -143,9 +139,7 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
           </div>
         ) : isError ? (
           <div className="rounded-[10px] border border-[var(--cz-danger)]/40 bg-[var(--cz-window)] px-6 py-16 text-center">
-            <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--cz-danger-soft)] text-[var(--cz-danger)]">
-              <Building2 className="h-5 w-5" strokeWidth={1.85} />
-            </div>
+            <IconBuilding size={28} className="mx-auto mb-3 text-[var(--cz-danger)]" />
             <p className="font-heading text-lg font-bold text-[var(--cz-text)]">
               Không thể tải danh sách cụm rạp
             </p>
@@ -157,15 +151,13 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
               onClick={() => refetch()}
               className="mt-5 inline-flex h-10 items-center gap-2 rounded-[8px] bg-[var(--cz-brand-blue)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-hover)]"
             >
-              <RotateCcw className="h-4 w-4" strokeWidth={2} />
+              <IconReset size={15} />
               Tải lại ngay
             </button>
           </div>
         ) : cinemas.length === 0 ? (
           <div className="rounded-[10px] border border-dashed border-[var(--cz-border-strong)] bg-[var(--cz-window)] px-6 py-16 text-center">
-            <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--cz-border)] bg-[var(--cz-elevated)] text-[var(--cz-text-muted)]">
-              <Building2 className="h-5 w-5" strokeWidth={1.85} />
-            </div>
+            <IconBuilding size={28} className="mx-auto mb-3 text-[var(--cz-text-muted)]" />
             <p className="font-heading text-lg font-bold text-[var(--cz-text)]">
               Không tìm thấy cụm rạp phù hợp
             </p>
@@ -238,9 +230,9 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
 
                       <div className="mt-3 space-y-2 text-sm text-[var(--cz-text-muted)]">
                         <p className="flex items-start gap-2">
-                          <MapPin
-                            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cz-text-subtle)]"
-                            strokeWidth={1.85}
+                          <IconMapPin
+                            size={15}
+                            className="mt-0.5 shrink-0 text-[var(--cz-text-subtle)]"
                           />
                           <span className="leading-snug">
                             {cinema.address || "Đang cập nhật địa chỉ"}
@@ -249,9 +241,9 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
 
                         {cinema.phone && (
                           <p className="flex items-center gap-2">
-                            <Phone
-                              className="h-4 w-4 shrink-0 text-[var(--cz-text-subtle)]"
-                              strokeWidth={1.85}
+                            <IconPhone
+                              size={14}
+                              className="shrink-0 text-[var(--cz-text-subtle)]"
                             />
                             <span className="font-mono text-[13px] font-medium text-[var(--cz-text)]">
                               {cinema.phone}
@@ -272,7 +264,7 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                           href="/movies"
                           className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-[8px] bg-[var(--cz-accent)] px-4 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-accent-hover)]"
                         >
-                          <Ticket className="h-4 w-4" strokeWidth={1.85} />
+                          <IconTicket size={15} />
                           Xem lịch chiếu
                         </Link>
                         {cinema.address && (
@@ -283,7 +275,7 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                             className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[8px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] px-3.5 text-sm font-semibold text-[var(--cz-text)] transition-colors hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-brand-blue)]"
                           >
                             Bản đồ
-                            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
+                            <IconArrowUpRight size={13} />
                           </a>
                         )}
                       </div>

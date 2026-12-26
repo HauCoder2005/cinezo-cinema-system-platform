@@ -2,8 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { LayoutDashboard, Ticket } from "lucide-react";
 import { PageContainer } from "@/components/ui/SectionWindow";
+import { IconDashboard, IconPhone, IconTicket } from "@/components/icons/CinezoIcons";
 
 interface TopUtilityBarProps {
   isAuthenticated: boolean;
@@ -17,39 +17,44 @@ export default function TopUtilityBar({
   onAdminNav,
 }: TopUtilityBarProps) {
   return (
-    <div className="border-b border-transparent bg-[var(--cz-topbar)] text-white dark:border-[var(--cz-border)]">
+    <div className="border-b border-white/10 bg-[var(--cz-topbar)] text-white dark:border-[var(--cz-border)]">
       <PageContainer>
-        <div className="flex h-9 items-center justify-between gap-3 text-xs sm:text-[13px]">
-          <div className="flex min-w-0 flex-1 items-center gap-3 text-white/90">
-            <span className="hidden shrink-0 sm:inline">
-              Hotline:{" "}
-              <strong className="font-mono font-bold text-white">1900 1234</strong>
+        <div className="flex h-9 items-center justify-between gap-4 text-xs sm:text-[13px]">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 text-white/90">
+            <span className="hidden shrink-0 items-center gap-1.5 sm:inline-flex">
+              <IconPhone size={13} className="text-[#7DD3FC]" />
+              <span>
+                Tổng đài:{" "}
+                <strong className="font-mono font-bold tracking-tight text-white">
+                  1900 1234
+                </strong>
+              </span>
             </span>
-            <span className="hidden shrink-0 text-white/35 sm:inline">|</span>
-            <span className="truncate font-medium">
-              Cinezo Cinema — Đặt vé nhanh, trải nghiệm rạp vui mỗi ngày
+            <span className="hidden text-white/30 sm:inline">|</span>
+            <span className="truncate font-medium text-white/85">
+              Cinezo — Đặt vé nhanh, trải nghiệm điện ảnh vui mỗi ngày
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3.5 whitespace-nowrap">
+          <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
             {isAuthenticated ? (
               <>
                 <Link
                   href="/my-tickets"
                   className="hidden items-center gap-1.5 font-semibold text-white/95 transition-colors hover:text-[#FFE082] sm:inline-flex"
                 >
-                  <Ticket className="h-3.5 w-3.5 text-[#FF8FA3]" strokeWidth={2} />
+                  <IconTicket size={14} className="text-[#FF8FA3]" />
                   Vé của tôi
                 </Link>
                 {isStaffOrAdmin && (
                   <>
-                    <span className="hidden text-white/35 sm:inline">|</span>
+                    <span className="hidden text-white/30 sm:inline">|</span>
                     <button
                       type="button"
                       onClick={onAdminNav}
                       className="inline-flex items-center gap-1.5 font-bold text-[#FFD166] transition-colors hover:text-amber-200"
                     >
-                      <LayoutDashboard className="h-3.5 w-3.5" strokeWidth={2} />
+                      <IconDashboard size={13} />
                       Quản trị
                     </button>
                   </>
@@ -59,11 +64,11 @@ export default function TopUtilityBar({
               <div className="flex items-center gap-2.5">
                 <Link
                   href="/login"
-                  className="font-semibold text-white transition-colors hover:text-[#FFD166]"
+                  className="font-semibold text-white/95 transition-colors hover:text-[#FFD166]"
                 >
                   Đăng nhập
                 </Link>
-                <span className="text-white/45">|</span>
+                <span className="text-white/35">|</span>
                 <Link
                   href="/register"
                   className="font-bold text-[#FFD6DF] transition-colors hover:text-white"

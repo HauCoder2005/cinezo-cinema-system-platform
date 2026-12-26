@@ -5,19 +5,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounce } from "use-debounce";
-import { Post, IPost, type IPostPageResponse } from "@/types/data/post";
+import { Post, IPost, type IPostPageResponse, formatPostCategoryLabel } from "@/types/data/post";
 import { formatDateVi } from "@/utils/format";
 import { PageContainer } from "@/components/ui/SectionWindow";
 import ResilientImage from "@/components/common/ResilientImage";
-import { ClientPagination } from "@/components/common/client";
 import {
-  ArrowRight,
-  Calendar,
-  Newspaper,
-  RotateCcw,
-  Search,
-  X,
-} from "lucide-react";
+  IconCalendar,
+  IconChevronRight,
+  IconClose,
+  IconNews,
+  IconReset,
+  IconSearch,
+} from "@/components/icons/CinezoIcons";
+import { ClientPagination } from "@/components/common/client";
 
 interface NewsListProps {
   initialData?: IPostPageResponse | null;
@@ -94,7 +94,8 @@ export default function NewsList({
         (p) =>
           p.title?.toLowerCase().includes(q) ||
           p.excerpt?.toLowerCase().includes(q) ||
-          p.category?.toLowerCase().includes(q),
+          p.category?.toLowerCase().includes(q) ||
+          formatPostCategoryLabel(p.category, "").toLowerCase().includes(q),
       );
     }
 
@@ -117,26 +118,24 @@ export default function NewsList({
       <PageContainer>
         {/* Clean Editorial Page Header */}
         <header className="mb-7 flex flex-col justify-between gap-5 border-b border-[var(--cz-border)] pb-6 lg:flex-row lg:items-end">
-          <div className="flex items-start gap-3.5">
-            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-[var(--cz-border)] bg-[var(--cz-window)] text-[var(--cz-brand-blue)] shadow-xs">
-              <Newspaper className="h-5 w-5" strokeWidth={1.85} />
-            </div>
-            <div>
+          <div>
+            <div className="flex items-center gap-3">
+              <IconNews size={26} className="shrink-0 text-[var(--cz-text)]" />
               <h1 className="font-heading text-2xl font-bold tracking-tight text-[var(--cz-text)] sm:text-3xl">
                 Tin Mới & Ưu Đãi
               </h1>
-              <p className="mt-1 text-sm text-[var(--cz-text-muted)]">
-                Cập nhật tin điện ảnh nóng hổi, lịch sự kiện và khuyến mãi vé bắp nước độc quyền.
-              </p>
             </div>
+            <p className="mt-1.5 text-sm text-[var(--cz-text-muted)]">
+              Cập nhật tin điện ảnh nóng hổi, lịch sự kiện và khuyến mãi vé bắp nước độc quyền.
+            </p>
           </div>
 
           {/* Search & Sort Controls */}
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <div className="relative w-full sm:w-64 lg:w-72">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--cz-text-subtle)]"
-                strokeWidth={1.85}
+              <IconSearch
+                size={15}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--cz-text-subtle)]"
               />
               <input
                 type="search"
@@ -153,7 +152,7 @@ export default function NewsList({
                   aria-label="Xóa từ khóa"
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[5px] p-1 text-[var(--cz-text-muted)] transition-colors hover:bg-[var(--cz-subtle)] hover:text-[var(--cz-text)]"
                 >
-                  <X className="h-3.5 w-3.5" strokeWidth={2} />
+                  <IconClose size={13} />
                 </button>
               )}
             </div>
@@ -212,7 +211,7 @@ export default function NewsList({
                       : "border-[var(--cz-border-strong)] bg-[var(--cz-window)] text-[var(--cz-text-muted)] hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-text)]"
                   }`}
                 >
-                  {cat}
+                  {formatPostCategoryLabel(cat)}
                 </button>
               );
             })}
@@ -231,9 +230,7 @@ export default function NewsList({
           </div>
         ) : isError ? (
           <div className="rounded-[10px] border border-[var(--cz-danger)]/40 bg-[var(--cz-window)] px-6 py-16 text-center">
-            <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--cz-danger-soft)] text-[var(--cz-danger)]">
-              <Newspaper className="h-5 w-5" strokeWidth={1.85} />
-            </div>
+            <IconNews size={28} className="mx-auto mb-3 text-[var(--cz-danger)]" />
             <p className="font-heading text-lg font-bold text-[var(--cz-text)]">
               Không thể tải tin tức & ưu đãi
             </p>
@@ -245,15 +242,13 @@ export default function NewsList({
               onClick={() => refetch()}
               className="mt-5 inline-flex h-10 items-center gap-2 rounded-[8px] bg-[var(--cz-brand-blue)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-hover)]"
             >
-              <RotateCcw className="h-4 w-4" strokeWidth={2} />
+              <IconReset size={15} />
               Tải lại ngay
             </button>
           </div>
         ) : filteredPosts.length === 0 ? (
           <div className="rounded-[10px] border border-dashed border-[var(--cz-border-strong)] bg-[var(--cz-window)] px-6 py-16 text-center">
-            <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--cz-border)] bg-[var(--cz-elevated)] text-[var(--cz-text-muted)]">
-              <Newspaper className="h-5 w-5" strokeWidth={1.85} />
-            </div>
+            <IconNews size={28} className="mx-auto mb-3 text-[var(--cz-text-muted)]" />
             <p className="font-heading text-lg font-bold text-[var(--cz-text)]">
               Chưa có bài viết phù hợp
             </p>
@@ -294,11 +289,11 @@ export default function NewsList({
                 <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-5 lg:p-9">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="rounded-[5px] bg-[var(--cz-brand-blue-soft)] px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-[var(--cz-brand-blue)]">
-                      {spotlightPost.category || "Nổi bật"}
+                      {formatPostCategoryLabel(spotlightPost.category, "Nổi bật")}
                     </span>
                     {spotlightPost.publishedAt && (
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--cz-text-muted)]">
-                        <Calendar className="h-3.5 w-3.5" strokeWidth={1.85} />
+                        <IconCalendar size={13} />
                         {formatDateVi(spotlightPost.publishedAt)}
                       </span>
                     )}
@@ -313,9 +308,9 @@ export default function NewsList({
                   )}
                   <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--cz-brand-blue)]">
                     Đọc bài viết
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                      strokeWidth={2}
+                    <IconChevronRight
+                      size={14}
+                      className="transition-transform group-hover:translate-x-0.5"
                     />
                   </span>
                 </div>
@@ -340,11 +335,11 @@ export default function NewsList({
                   <div className="flex flex-1 flex-col p-5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="rounded-[5px] bg-[var(--cz-brand-blue-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--cz-brand-blue)]">
-                        {post.category || "Tin tức"}
+                        {formatPostCategoryLabel(post.category, "Tin tức")}
                       </span>
                       {post.publishedAt && (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--cz-text-muted)]">
-                          <Calendar className="h-3.5 w-3.5" strokeWidth={1.85} />
+                          <IconCalendar size={12} />
                           {formatDateVi(post.publishedAt)}
                         </span>
                       )}
@@ -362,9 +357,9 @@ export default function NewsList({
 
                     <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-[var(--cz-brand-blue)]">
                       Xem chi tiết
-                      <ArrowRight
-                        className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-                        strokeWidth={2}
+                      <IconChevronRight
+                        size={13}
+                        className="transition-transform group-hover:translate-x-0.5"
                       />
                     </span>
                   </div>
