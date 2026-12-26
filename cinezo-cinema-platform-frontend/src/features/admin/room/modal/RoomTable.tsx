@@ -1,133 +1,166 @@
 "use client";
 
-import React from "react";
-import Table from "@mui/material/Table";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import TableCell from "@mui/material/TableCell";
-import TableBody from "@mui/material/TableBody";
-import Paper from "@mui/material/Paper";
-import TableContainer from "@mui/material/TableContainer";
+import React, { useCallback, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { Eye, ToggleRight, ToggleLeft } from "lucide-react";
+import { Pencil, Trash2, RotateCcw } from "lucide-react";
 
 import { IRoom } from "../type";
 import { useToggleRoomStatusMutation } from "../room";
 import { notify } from "@/lib/notifications";
 import { mapNumberToStatus } from "../roomStatus";
+import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
 import AppStatusBadge from "@/components/common/AppStatusBadge";
 import AppIconButton from "@/components/common/AppIconButton";
+import AppConfirmDialog from "@/components/common/AppConfirmDialog";
 
 interface Props {
   rooms: IRoom[];
   setSelectedRoom: (_room: IRoom) => void;
+  loading?: boolean;
 }
 
-export default function RoomTable({ rooms, setSelectedRoom }: Props) {
+export default function RoomTable({ rooms, setSelectedRoom, loading = false }: Props) {
   const toggleStatusMutation = useToggleRoomStatusMutation();
+  const [confirmRoom, setConfirmRoom] = useState<IRoom | null>(null);
 
-  const handleToggleStatus = (room: IRoom) => {
-    const newStatus = room.status === 1 ? 0 : 1;
+  const handleToggleStatus = useCallback(
+    (room: IRoom) => {
+      const newStatus = room.status === 1 ? 0 : 1;
 
-    toggleStatusMutation.mutate(
+      toggleStatusMutation.mutate(
+        {
+          id: room.id,
+          status: newStatus,
+        },
+        {
+          onSuccess: () => {
+            const next = newStatus === 1 ? "HOẠT ĐỘNG" : "TẠM NGƯNG";
+            notify.success(`Đã đổi trạng thái phòng "${room.name}" thành ${next}`);
+            setConfirmRoom(null);
+          },
+          onError: (error: any) => {
+            notify.error(error?.message || "Cập nhật trạng thái thất bại");
+          },
+        },
+      );
+    },
+    [toggleStatusMutation],
+  );
+
+  const columns = useMemo<AppDataTableColumn<IRoom>[]>(
+    () => [
       {
-        id: room.id,
-        status: newStatus,
+        id: "id",
+        header: "ID",
+        render: (room) => `#${room.id}`,
       },
       {
-        onSuccess: () => {
-          const next = newStatus === 1 ? "HOẠT ĐỘNG" : "TẠM NGƯNG";
-          notify.success(`Đã đổi trạng thái phòng "${room.name}" thành ${next}`);
-        },
-        onError: (error: any) => {
-          notify.error(error?.message || "Cập nhật trạng thái thất bại");
+        id: "name",
+        header: "Tên Phòng",
+        render: (room) => (
+          <Typography
+            variant="body2"
+            onClick={() => setSelectedRoom(room)}
+            sx={{ fontWeight: 700, color: "primary.main", cursor: "pointer" }}
+          >
+            {room.name}
+          </Typography>
+        ),
+      },
+      {
+        id: "cinemaName",
+        header: "Rạp Chiếu",
+        render: (room) => room.cinemaName || "—",
+      },
+      {
+        id: "type",
+        header: "Loại Phòng",
+        render: (room) => room.type || "2D",
+      },
+      {
+        id: "totalSeats",
+        header: "Tổng Ghế",
+        render: (room) => `${room.totalSeats ?? 0} ghế`,
+      },
+      {
+        id: "status",
+        header: "Trạng Thái",
+        render: (room) => {
+          const isActive = mapNumberToStatus(room.status) === "ACTIVE";
+          return (
+            <AppStatusBadge
+              status={isActive ? "success" : "neutral"}
+              label={isActive ? "Hoạt động" : "Tạm ngưng"}
+            />
+          );
         },
       },
-    );
-  };
+      {
+        id: "actions",
+        header: "Thao tác",
+        align: "right",
+        render: (room) => {
+          const isActive = mapNumberToStatus(room.status) === "ACTIVE";
+          return (
+            <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.5 }}>
+              <AppIconButton
+                title="Chỉnh sửa phòng & sơ đồ ghế"
+                color="primary"
+                onClick={() => setSelectedRoom(room)}
+              >
+                <Pencil size={16} />
+              </AppIconButton>
+              {isActive ? (
+                <AppIconButton
+                  title="Tạm ngưng phòng"
+                  color="error"
+                  onClick={() => setConfirmRoom(room)}
+                >
+                  <Trash2 size={16} />
+                </AppIconButton>
+              ) : (
+                <AppIconButton
+                  title="Kích hoạt lại phòng"
+                  color="success"
+                  onClick={() => handleToggleStatus(room)}
+                  disabled={toggleStatusMutation.isPending}
+                >
+                  <RotateCcw size={16} />
+                </AppIconButton>
+              )}
+            </Box>
+          );
+        },
+      },
+    ],
+    [handleToggleStatus, setSelectedRoom, toggleStatusMutation.isPending],
+  );
 
   return (
-    <TableContainer
-      component={Paper}
-      elevation={0}
-      sx={{
-        borderRadius: "2px",
-        border: "1px solid",
-        borderColor: "divider",
-        bgcolor: "background.paper",
-      }}
-    >
-      <Table sx={{ minWidth: 900 }}>
-        <TableHead sx={{ bgcolor: "action.hover" }}>
-          <TableRow>
-            <TableCell sx={{ fontWeight: 700 }}>ID</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Tên Phòng</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Rạp Chiếu</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Loại Phòng</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Tổng Ghế</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Trạng Thái</TableCell>
-            <TableCell align="right" sx={{ fontWeight: 700 }}>Thao Tác</TableCell>
-          </TableRow>
-        </TableHead>
+    <>
+      <AppDataTable
+        columns={columns}
+        rows={rooms}
+        rowKey={(room) => room.id}
+        loading={loading}
+        loadingMessage="Đang tải danh sách phòng chiếu..."
+        emptyMessage="Chưa có phòng chiếu nào."
+        minWidth={800}
+      />
 
-        <TableBody>
-          {rooms.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} align="center" sx={{ py: 6, color: "text.secondary" }}>
-                Chưa có phòng chiếu nào.
-              </TableCell>
-            </TableRow>
-          ) : (
-            rooms.map((room) => {
-              const statusName = mapNumberToStatus(room.status);
-              const isActive = statusName === "ACTIVE";
-
-              return (
-                <TableRow key={room.id} hover sx={{ "&:last-child td, &:last-child th": { border: 0 } }}>
-                  <TableCell>#{room.id}</TableCell>
-                  <TableCell onClick={() => setSelectedRoom(room)} sx={{ cursor: "pointer" }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: "primary.main" }}>
-                      {room.name}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>{room.cinemaName || "—"}</TableCell>
-                  <TableCell>{room.type || "2D"}</TableCell>
-                  <TableCell>{room.totalSeats ?? 0} ghế</TableCell>
-                  <TableCell>
-                    <AppStatusBadge
-                      status={isActive ? "success" : "neutral"}
-                      label={isActive ? "HOẠT ĐỘNG" : "TẠM NGƯNG"}
-                    />
-                  </TableCell>
-                  <TableCell align="right">
-                    <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.5 }}>
-                      <AppIconButton
-                        title="Xem sơ đồ ghế &amp; chi tiết"
-                        color="primary"
-                        onClick={() => setSelectedRoom(room)}
-                      >
-                        <Eye size={16} />
-                      </AppIconButton>
-                      <AppIconButton
-                        title={isActive ? "Tạm ngưng phòng" : "Kích hoạt phòng"}
-                        color={isActive ? "success" : "error"}
-                        onClick={() => handleToggleStatus(room)}
-                      >
-                        {isActive ? (
-                          <ToggleRight size={16} />
-                        ) : (
-                          <ToggleLeft size={16} />
-                        )}
-                      </AppIconButton>
-                    </Box>
-                  </TableCell>
-                </TableRow>
-              );
-            })
-          )}
-        </TableBody>
-      </Table>
-    </TableContainer>
+      <AppConfirmDialog
+        open={!!confirmRoom}
+        onClose={() => setConfirmRoom(null)}
+        onConfirm={() => {
+          if (confirmRoom) handleToggleStatus(confirmRoom);
+        }}
+        title="Xác nhận tạm ngưng phòng chiếu"
+        message={`Bạn có chắc chắn muốn chuyển "${confirmRoom?.name}" sang trạng thái tạm ngưng?`}
+        confirmText="Tạm ngưng"
+        severity="danger"
+        loading={toggleStatusMutation.isPending}
+      />
+    </>
   );
 }

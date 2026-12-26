@@ -133,7 +133,7 @@ export default function SocialOAuthButtons({
               disabled={isHardDisabled}
               title={tooltip}
               aria-disabled={!isLoading && !isConfigured}
-              className={`flex h-11 w-full items-center justify-center gap-2.5 rounded-[6px] border px-4 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+              className={`flex h-11 min-h-[44px] w-full items-center justify-center gap-2.5 rounded-[6px] border px-4 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                 !isLoading && !isConfigured
                   ? "cursor-not-allowed border-dashed border-[var(--cz-border)] bg-[var(--cz-subtle)]/50 text-[var(--cz-text-subtle)] opacity-55 grayscale"
                   : "border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)] hover:bg-[var(--cz-subtle)]"

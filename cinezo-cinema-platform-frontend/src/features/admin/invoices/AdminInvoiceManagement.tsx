@@ -7,20 +7,14 @@ import {
   Card,
   CardContent,
   Typography,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TablePagination,
   Chip,
   TextField,
-  InputAdornment,
-  IconButton,
   Button,
   MenuItem,
 } from "@mui/material";
+import AppIconButton from "@/components/common/AppIconButton";
+import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
 
 export default function AdminInvoiceManagement() {
   const [page, setPage] = useState(0);
@@ -95,6 +89,79 @@ export default function AdminInvoiceManagement() {
       ? invoices
       : invoices.filter((invoice) => invoice.status === filterStatus);
 
+  const pagedInvoices = filteredInvoices.slice(
+    page * rowsPerPage,
+    page * rowsPerPage + rowsPerPage,
+  );
+
+  const columns: AppDataTableColumn<(typeof invoices)[number]>[] = [
+    {
+      id: "id",
+      header: "Mã HĐ",
+      render: (invoice) => <span className="font-semibold">{invoice.id}</span>,
+    },
+    { id: "customer", header: "Khách hàng", render: (invoice) => invoice.customer },
+    { id: "email", header: "Email", render: (invoice) => invoice.email },
+    { id: "items", header: "Sản phẩm", render: (invoice) => invoice.items },
+    {
+      id: "subtotal",
+      header: "Tạm tính",
+      render: (invoice) => formatPrice(invoice.subtotal),
+    },
+    {
+      id: "discount",
+      header: "Giảm giá",
+      render: (invoice) =>
+        invoice.discount > 0 ? (
+          <span className="text-red-600">-{formatPrice(invoice.discount)}</span>
+        ) : (
+          <span className="text-gray-400">-</span>
+        ),
+    },
+    {
+      id: "total",
+      header: "Tổng tiền",
+      render: (invoice) => (
+        <span className="font-semibold text-teal-600">{formatPrice(invoice.total)}</span>
+      ),
+    },
+    {
+      id: "paymentMethod",
+      header: "Thanh toán",
+      render: (invoice) => <Chip label={invoice.paymentMethod} size="small" variant="outlined" />,
+    },
+    {
+      id: "status",
+      header: "Trạng thái",
+      render: (invoice) => getStatusChip(invoice.status),
+    },
+    {
+      id: "createdAt",
+      header: "Ngày tạo",
+      render: (invoice) => (
+        <span className="text-sm text-[var(--cz-text-muted)]">{invoice.createdAt}</span>
+      ),
+    },
+    {
+      id: "actions",
+      header: "Thao tác",
+      align: "right",
+      render: () => (
+        <div className="flex items-center justify-end gap-1">
+          <AppIconButton title="Xem chi tiết" color="primary">
+            <Eye size={16} />
+          </AppIconButton>
+          <AppIconButton title="In hóa đơn">
+            <Printer size={16} />
+          </AppIconButton>
+          <AppIconButton title="Tải xuống">
+            <Download size={16} />
+          </AppIconButton>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <Box>
       <div className="flex items-center justify-between mb-6">
@@ -129,68 +196,13 @@ export default function AdminInvoiceManagement() {
 
       <Card className="shadow-md">
         <CardContent className="p-0">
-          <TableContainer>
-            <Table>
-              <TableHead sx={{ bgcolor: "action.hover" }}>
-                <TableRow>
-                  <TableCell className="font-semibold">Mã HĐ</TableCell>
-                  <TableCell className="font-semibold">Khách hàng</TableCell>
-                  <TableCell className="font-semibold">Email</TableCell>
-                  <TableCell className="font-semibold">Sản phẩm</TableCell>
-                  <TableCell className="font-semibold">Tạm tính</TableCell>
-                  <TableCell className="font-semibold">Giảm giá</TableCell>
-                  <TableCell className="font-semibold">Tổng tiền</TableCell>
-                  <TableCell className="font-semibold">Thanh toán</TableCell>
-                  <TableCell className="font-semibold">Trạng thái</TableCell>
-                  <TableCell className="font-semibold">Ngày tạo</TableCell>
-                  <TableCell className="font-semibold">Thao tác</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {filteredInvoices
-                  .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                  .map((invoice) => (
-                    <TableRow key={invoice.id} hover>
-                      <TableCell className="font-semibold">{invoice.id}</TableCell>
-                      <TableCell>{invoice.customer}</TableCell>
-                      <TableCell>{invoice.email}</TableCell>
-                      <TableCell>{invoice.items}</TableCell>
-                      <TableCell>{formatPrice(invoice.subtotal)}</TableCell>
-                      <TableCell>
-                        {invoice.discount > 0 ? (
-                          <span className="text-red-600">-{formatPrice(invoice.discount)}</span>
-                        ) : (
-                          <span className="text-gray-400">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="font-semibold text-teal-600">
-                        {formatPrice(invoice.total)}
-                      </TableCell>
-                      <TableCell>
-                        <Chip label={invoice.paymentMethod} size="small" variant="outlined" />
-                      </TableCell>
-                      <TableCell>{getStatusChip(invoice.status)}</TableCell>
-                      <TableCell className="text-sm text-gray-600">
-                        {invoice.createdAt}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <IconButton size="small" className="text-blue-600">
-                            <Eye size={16} />
-                          </IconButton>
-                          <IconButton size="small" className="text-teal-600">
-                            <Printer size={16} />
-                          </IconButton>
-                          <IconButton size="small" className="text-purple-600">
-                            <Download size={16} />
-                          </IconButton>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          <AppDataTable
+            columns={columns}
+            rows={pagedInvoices}
+            rowKey={(invoice) => invoice.id}
+            emptyMessage="Chưa có hóa đơn nào."
+            minWidth={960}
+          />
           <TablePagination
             component="div"
             count={filteredInvoices.length}

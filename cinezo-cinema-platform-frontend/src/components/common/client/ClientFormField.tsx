@@ -48,10 +48,10 @@ const ClientFormField = forwardRef<HTMLInputElement, ClientFormFieldProps>(
       : type;
 
     const paddingLeft = icon ? "pl-11" : "pl-3.5";
-    const paddingRight = passwordToggle ? "pr-11" : "pr-4";
+    const paddingRight = passwordToggle ? "pr-12" : "pr-4";
 
     const inputNode = (
-      <div className="relative flex-1">
+      <div className="relative min-w-0 flex-1">
         {icon && (
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--cz-text-subtle)]">
             {icon}
@@ -61,7 +61,7 @@ const ClientFormField = forwardRef<HTMLInputElement, ClientFormFieldProps>(
           ref={ref}
           id={resolvedId}
           type={resolvedType}
-          className={`${heightClass} w-full rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] ${paddingLeft} ${paddingRight} text-[15px] font-medium text-[var(--cz-text)] placeholder:text-[var(--cz-text-subtle)] transition-colors focus:border-[var(--cz-brand-blue)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55 ${className}`.trim()}
+          className={`${heightClass} min-h-[44px] w-full min-w-0 rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] ${paddingLeft} ${paddingRight} text-[15px] font-medium text-[var(--cz-text)] placeholder:text-[var(--cz-text-subtle)] transition-colors focus:border-[var(--cz-brand-blue)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55 ${className}`.trim()}
           {...inputProps}
         />
         {passwordToggle && (
@@ -69,7 +69,7 @@ const ClientFormField = forwardRef<HTMLInputElement, ClientFormFieldProps>(
             type="button"
             onClick={() => setVisible((prev) => !prev)}
             aria-label={visible ? toggleHideAriaLabel : toggleShowAriaLabel}
-            className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[4px] text-[var(--cz-text-muted)] transition-colors hover:bg-[var(--cz-subtle)] hover:text-[var(--cz-text)]"
+            className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[4px] text-[var(--cz-text-muted)] transition-colors hover:bg-[var(--cz-subtle)] hover:text-[var(--cz-text)]"
           >
             {visible ? <IconEyeOff size={17} /> : <IconEye size={17} />}
           </button>
@@ -79,7 +79,7 @@ const ClientFormField = forwardRef<HTMLInputElement, ClientFormFieldProps>(
 
     return (
       <div className={containerClassName}>
-        <div className="mb-1.5 flex items-center justify-between gap-2">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <label
             htmlFor={resolvedId}
             className="block text-sm font-bold text-[var(--cz-text)]"
@@ -90,7 +90,7 @@ const ClientFormField = forwardRef<HTMLInputElement, ClientFormFieldProps>(
         </div>
 
         {trailingAction ? (
-          <div className="flex gap-2.5">
+          <div className="flex flex-col gap-2.5 sm:flex-row">
             {inputNode}
             {trailingAction}
           </div>
@@ -99,7 +99,10 @@ const ClientFormField = forwardRef<HTMLInputElement, ClientFormFieldProps>(
         )}
 
         {error && (
-          <p className="mt-1 text-xs font-semibold text-[var(--cz-danger)]">
+          <p
+            role="alert"
+            className="mt-1.5 break-words text-xs font-semibold leading-relaxed text-[var(--cz-danger)] [overflow-wrap:anywhere]"
+          >
             {error}
           </p>
         )}

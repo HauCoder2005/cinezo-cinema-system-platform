@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Popo — trợ lý AI của Cinezo</title>
+<style>
+:root{--bg:#0B0B12;--card:#15151F;--coral:#FF4D5E;--text:#F5F3EE;--muted:#A9A7B6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:40px 24px 56px;display:flex;flex-direction:column;gap:28px}
+h1{margin:0;font-size:clamp(28px,4vw,40px);letter-spacing:-.5px} p{margin:0;color:var(--muted);line-height:1.6}
+.grid{display:flex;flex-wrap:wrap;gap:24px}
+.stage{flex:1 1 420px;background:var(--card);border-radius:24px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.stage svg{width:min(100%,360px);height:auto;overflow:visible}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button{font:inherit;font-weight:600;font-size:15px;padding:10px 18px;min-height:44px;border-radius:999px;border:2px solid #34344A;background:transparent;color:var(--text);cursor:pointer}
+button[aria-pressed="true"]{background:var(--coral);border-color:var(--coral);color:#fff}
+button:focus-visible{outline:3px solid #FFB547;outline-offset:2px}
+.chat{flex:1 1 380px;background:var(--card);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:10px;align-items:flex-end} .row svg{width:52px;height:52px;flex:none;overflow:visible}
+.bub{background:#24243A;padding:12px 16px;border-radius:16px 16px 16px 4px;line-height:1.5;max-width:80%}
+.me{justify-content:flex-end} .me .bub{background:var(--coral);color:#fff;border-radius:16px 16px 4px 16px}
+.spec{background:var(--card);border-radius:24px;padding:24px} .spec ul{margin:8px 0 0;padding-left:20px;color:var(--muted);line-height:1.8} .spec b{color:var(--text)}
+/* ---- mascot states ---- */
+.mascot .eyes,.mascot .mouth-sad,.mascot .drop,.mascot .dots{display:none}
+.st-idle .eyes-open,.st-think .eyes-open{display:inline}
+.st-happy .eyes-happy{display:inline}
+.st-sorry .eyes-sad,.st-sorry .mouth-sad,.st-sorry .drop{display:inline} .st-sorry .mouth-smile{display:none}
+.st-think .dots{display:inline}
+.mascot g{transform-box:view-box}
+.mascot .panda{transform-origin:100px 190px;animation:bob 2.6s ease-in-out infinite}
+.mascot .shadow{transform-box:view-box;transform-origin:100px 190px;animation:sh 2.6s ease-in-out infinite}
+.mascot .blink{transform-origin:100px 95px;animation:blink 4s infinite}
+.st-happy .panda{animation:hop .7s ease-in-out infinite} .st-happy .shadow{animation:sh .7s ease-in-out infinite}
+.st-happy .arm{transform-origin:130px 130px;animation:wave .45s ease-in-out infinite alternate}
+.st-think .head{transform-origin:100px 140px;animation:tilt 2.4s ease-in-out infinite}
+.st-think .dots circle{animation:dot 1.2s ease-in-out infinite} .st-think .dots circle:nth-child(2){animation-delay:.2s} .st-think .dots circle:nth-child(3){animation-delay:.4s}
+.st-sorry .head{transform-origin:100px 140px;transform:translateY(5px) rotate(6deg)} .st-sorry .panda{animation:bob 4s ease-in-out infinite}
+.st-sorry .drop{animation:drip 1.6s ease-in infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes sh{0%,100%{transform:scaleX(1);opacity:.28}50%{transform:scaleX(.86);opacity:.16}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes hop{0%,100%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.04,.96)}50%{transform:translateY(-16px) scale(.98,1.03)}}
+@keyframes wave{from{transform:rotate(0deg)}to{transform:rotate(-50deg)}}
+@keyframes tilt{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(5deg)}}
+@keyframes dot{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+@keyframes drip{0%{transform:translateY(0);opacity:1}100%{transform:translateY(10px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mascot *{animation:none!important}}
+</style></head><body><main>
+<div style="display:flex;flex-direction:column;gap:8px"><h1>Popo — trợ lý AI của Cinezo</h1>
+<p>Gấu trúc đeo tai nghe, áo có huy hiệu chữ Z. Bấm các nút để xem từng trạng thái chuyển động.</p></div>
+<div class="grid">
+<section class="stage" aria-label="Xem thử chuyển động">
+<svg id="big" class="mascot st-idle" viewBox="0 0 200 200" role="img" aria-label="Gấu trúc Popo">
+<ellipse class="shadow" cx="100" cy="190" rx="44" ry="7" fill="#000" opacity=".28"/>
+<g class="panda">
+ <g class="body">
+  <ellipse cx="80" cy="184" rx="17" ry="10" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="120" cy="184" rx="17" ry="10" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="100" cy="152" rx="45" ry="36" fill="#FFFFFF" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="62" cy="150" rx="13" ry="21" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(22 62 150)"/>
+  <g class="badge"><circle cx="100" cy="160" r="11" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M95 155 H105 L95 165 H105" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g>
+ </g>
+ <g class="arm"><ellipse cx="140" cy="146" rx="13" ry="21" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-22 140 146)"/></g>
+ <g class="head">
+  <path d="M40 96 Q100 14 160 96" fill="none" stroke="#2A1B24" stroke-width="13" stroke-linecap="round"/>
+  <path d="M40 96 Q100 14 160 96" fill="none" stroke="#FF4D5E" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="52" cy="50" r="19" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="148" cy="50" r="19" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="52" cy="50" r="8" fill="#4A3F50"/><circle cx="148" cy="50" r="8" fill="#4A3F50"/>
+  <ellipse cx="100" cy="92" rx="62" ry="53" fill="#FFFFFF" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="75" cy="96" rx="17" ry="21" fill="#3F3549" transform="rotate(-28 75 96)"/>
+  <ellipse cx="125" cy="96" rx="17" ry="21" fill="#3F3549" transform="rotate(28 125 96)"/>
+  <g class="eyes eyes-open"><g class="blink"><circle cx="77" cy="95" r="8.5" fill="#FFFFFF"/><circle cx="78" cy="96" r="5.2" fill="#2A1B24"/><circle cx="80" cy="93" r="2" fill="#FFFFFF"/><circle cx="123" cy="95" r="8.5" fill="#FFFFFF"/><circle cx="124" cy="96" r="5.2" fill="#2A1B24"/><circle cx="126" cy="93" r="2" fill="#FFFFFF"/></g></g>
+  <g class="eyes eyes-happy"><path d="M69 98 Q77 87 85 98" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/><path d="M115 98 Q123 87 131 98" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/></g>
+  <g class="eyes eyes-sad"><circle cx="77" cy="98" r="7" fill="#FFFFFF"/><circle cx="77" cy="100" r="4.5" fill="#2A1B24"/><circle cx="79" cy="97.5" r="1.6" fill="#FFFFFF"/><circle cx="123" cy="98" r="7" fill="#FFFFFF"/><circle cx="123" cy="100" r="4.5" fill="#2A1B24"/><circle cx="125" cy="97.5" r="1.6" fill="#FFFFFF"/></g>
+  <path d="M95 111 Q100 108 105 111 Q103 116 100 116 Q97 116 95 111 Z" fill="#2A1B24"/>
+  <path class="mouth mouth-smile" d="M93 121 Q100 128 107 121" fill="none" stroke="#2A1B24" stroke-width="3.5" stroke-linecap="round"/>
+  <path class="mouth mouth-sad" d="M94 125 Q100 120 106 125" fill="none" stroke="#2A1B24" stroke-width="3.5" stroke-linecap="round" style="display:none"/>
+  <ellipse cx="56" cy="116" rx="9" ry="5.5" fill="#FF9AA6" opacity=".9"/><ellipse cx="144" cy="116" rx="9" ry="5.5" fill="#FF9AA6" opacity=".9"/>
+  <rect x="31" y="84" width="15" height="28" rx="7" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="154" y="84" width="15" height="28" rx="7" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M38 110 Q44 132 70 128" fill="none" stroke="#2A1B24" stroke-width="3.5" stroke-linecap="round"/><circle cx="72" cy="128" r="4.5" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <g class="drop" style="display:none"><path d="M156 66 Q162 76 156 80 Q150 76 156 66 Z" fill="#8FD8FF" stroke="#2A1B24" stroke-width="2.5"/></g>
+ </g>
+ <g class="dots" style="display:none"><circle cx="158" cy="22" r="5" fill="#FF4D5E"/><circle cx="174" cy="14" r="5" fill="#FF4D5E"/><circle cx="190" cy="8" r="5" fill="#FF4D5E"/></g>
+</g></svg>
+<div class="btns" role="group" aria-label="Chọn trạng thái">
+<button type="button" data-st="idle" aria-pressed="true">Chờ</button>
+<button type="button" data-st="happy" aria-pressed="false">Vui / chào</button>
+<button type="button" data-st="think" aria-pressed="false">Đang nghĩ</button>
+<button type="button" data-st="sorry" aria-pressed="false">Xin lỗi / lỗi</button>
+</div></section>
+<section class="chat" aria-label="Ví dụ khung chat">
+<div class="row"><svg class="mascot st-happy" viewBox="0 0 200 200" aria-hidden="true">
+<ellipse class="shadow" cx="100" cy="190" rx="44" ry="7" fill="#000" opacity=".28"/>
+<g class="panda">
+ <g class="body">
+  <ellipse cx="80" cy="184" rx="17" ry="10" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="120" cy="184" rx="17" ry="10" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="100" cy="152" rx="45" ry="36" fill="#FFFFFF" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="62" cy="150" rx="13" ry="21" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(22 62 150)"/>
+  <g class="badge"><circle cx="100" cy="160" r="11" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M95 155 H105 L95 165 H105" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g>
+ </g>
+ <g class="arm"><ellipse cx="140" cy="146" rx="13" ry="21" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-22 140 146)"/></g>
+ <g class="head">
+  <path d="M40 96 Q100 14 160 96" fill="none" stroke="#2A1B24" stroke-width="13" stroke-linecap="round"/>
+  <path d="M40 96 Q100 14 160 96" fill="none" stroke="#FF4D5E" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="52" cy="50" r="19" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="148" cy="50" r="19" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="52" cy="50" r="8" fill="#4A3F50"/><circle cx="148" cy="50" r="8" fill="#4A3F50"/>
+  <ellipse cx="100" cy="92" rx="62" ry="53" fill="#FFFFFF" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="75" cy="96" rx="17" ry="21" fill="#3F3549" transform="rotate(-28 75 96)"/>
+  <ellipse cx="125" cy="96" rx="17" ry="21" fill="#3F3549" transform="rotate(28 125 96)"/>
+  <g class="eyes eyes-open"><g class="blink"><circle cx="77" cy="95" r="8.5" fill="#FFFFFF"/><circle cx="78" cy="96" r="5.2" fill="#2A1B24"/><circle cx="80" cy="93" r="2" fill="#FFFFFF"/><circle cx="123" cy="95" r="8.5" fill="#FFFFFF"/><circle cx="124" cy="96" r="5.2" fill="#2A1B24"/><circle cx="126" cy="93" r="2" fill="#FFFFFF"/></g></g>
+  <g class="eyes eyes-happy"><path d="M69 98 Q77 87 85 98" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/><path d="M115 98 Q123 87 131 98" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/></g>
+  <g class="eyes eyes-sad"><circle cx="77" cy="98" r="7" fill="#FFFFFF"/><circle cx="77" cy="100" r="4.5" fill="#2A1B24"/><circle cx="79" cy="97.5" r="1.6" fill="#FFFFFF"/><circle cx="123" cy="98" r="7" fill="#FFFFFF"/><circle cx="123" cy="100" r="4.5" fill="#2A1B24"/><circle cx="125" cy="97.5" r="1.6" fill="#FFFFFF"/></g>
+  <path d="M95 111 Q100 108 105 111 Q103 116 100 116 Q97 116 95 111 Z" fill="#2A1B24"/>
+  <path class="mouth mouth-smile" d="M93 121 Q100 128 107 121" fill="none" stroke="#2A1B24" stroke-width="3.5" stroke-linecap="round"/>
+  <path class="mouth mouth-sad" d="M94 125 Q100 120 106 125" fill="none" stroke="#2A1B24" stroke-width="3.5" stroke-linecap="round" style="display:none"/>
+  <ellipse cx="56" cy="116" rx="9" ry="5.5" fill="#FF9AA6" opacity=".9"/><ellipse cx="144" cy="116" rx="9" ry="5.5" fill="#FF9AA6" opacity=".9"/>
+  <rect x="31" y="84" width="15" height="28" rx="7" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="154" y="84" width="15" height="28" rx="7" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M38 110 Q44 132 70 128" fill="none" stroke="#2A1B24" stroke-width="3.5" stroke-linecap="round"/><circle cx="72" cy="128" r="4.5" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <g class="drop" style="display:none"><path d="M156 66 Q162 76 156 80 Q150 76 156 66 Z" fill="#8FD8FF" stroke="#2A1B24" stroke-width="2.5"/></g>
+ </g>
+ <g class="dots" style="display:none"><circle cx="158" cy="22" r="5" fill="#FF4D5E"/><circle cx="174" cy="14" r="5" fill="#FF4D5E"/><circle cx="190" cy="8" r="5" fill="#FF4D5E"/></g>
+</g></svg><div class="bub">Chào bạn! Mình là Popo. Bạn muốn xem phim gì tối nay?</div></div>
+<div class="row me"><div class="bub">Còn suất phim hoạt hình lúc 20h không?</div></div>
+<div class="row"><svg class="mascot st-think" viewBox="0 0 200 200" aria-hidden="true">
+<ellipse class="shadow" cx="100" cy="190" rx="44" ry="7" fill="#000" opacity=".28"/>
+<g class="panda">
+ <g class="body">
+  <ellipse cx="80" cy="184" rx="17" ry="10" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="120" cy="184" rx="17" ry="10" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="100" cy="152" rx="45" ry="36" fill="#FFFFFF" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="62" cy="150" rx="13" ry="21" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(22 62 150)"/>
+  <g class="badge"><circle cx="100" cy="160" r="11" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M95 155 H105 L95 165 H105" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g>
+ </g>
+ <g class="arm"><ellipse cx="140" cy="146" rx="13" ry="21" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-22 140 146)"/></g>
+ <g class="head">
+  <path d="M40 96 Q100 14 160 96" fill="none" stroke="#2A1B24" stroke-width="13" stroke-linecap="round"/>
+  <path d="M40 96 Q100 14 160 96" fill="none" stroke="#FF4D5E" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="52" cy="50" r="19" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="148" cy="50" r="19" fill="#3F3549" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="52" cy="50" r="8" fill="#4A3F50"/><circle cx="148" cy="50" r="8" fill="#4A3F50"/>
+  <ellipse cx="100" cy="92" rx="62" ry="53" fill="#FFFFFF" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="75" cy="96" rx="17" ry="21" fill="#3F3549" transform="rotate(-28 75 96)"/>
+  <ellipse cx="125" cy="96" rx="17" ry="21" fill="#3F3549" transform="rotate(28 125 96)"/>
+  <g class="eyes eyes-open"><g class="blink"><circle cx="77" cy="95" r="8.5" fill="#FFFFFF"/><circle cx="78" cy="96" r="5.2" fill="#2A1B24"/><circle cx="80" cy="93" r="2" fill="#FFFFFF"/><circle cx="123" cy="95" r="8.5" fill="#FFFFFF"/><circle cx="124" cy="96" r="5.2" fill="#2A1B24"/><circle cx="126" cy="93" r="2" fill="#FFFFFF"/></g></g>
+  <g class="eyes eyes-happy"><path d="M69 98 Q77 87 85 98" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/><path d="M115 98 Q123 87 131 98" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/></g>
+  <g class="eyes eyes-sad"><circle cx="77" cy="98" r="7" fill="#FFFFFF"/><circle cx="77" cy="100" r="4.5" fill="#2A1B24"/><circle cx="79" cy="97.5" r="1.6" fill="#FFFFFF"/><circle cx="123" cy="98" r="7" fill="#FFFFFF"/><circle cx="123" cy="100" r="4.5" fill="#2A1B24"/><circle cx="125" cy="97.5" r="1.6" fill="#FFFFFF"/></g>
+  <path d="M95 111 Q100 108 105 111 Q103 116 100 116 Q97 116 95 111 Z" fill="#2A1B24"/>
+  <path class="mouth mouth-smile" d="M93 121 Q100 128 107 121" fill="none" stroke="#2A1B24" stroke-width="3.5" stroke-linecap="round"/>
+  <path class="mouth mouth-sad" d="M94 125 Q100 120 106 125" fill="none" stroke="#2A1B24" stroke-width="3.5" stroke-linecap="round" style="display:none"/>
+  <ellipse cx="56" cy="116" rx="9" ry="5.5" fill="#FF9AA6" opacity=".9"/><ellipse cx="144" cy="116" rx="9" ry="5.5" fill="#FF9AA6" opacity=".9"/>
+  <rect x="31" y="84" width="15" height="28" rx="7" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="154" y="84" width="15" height="28" rx="7" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M38 110 Q44 132 70 128" fill="none" stroke="#2A1B24" stroke-width="3.5" stroke-linecap="round"/><circle cx="72" cy="128" r="4.5" fill="#FF4D5E" stroke="#2A1B24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <g class="drop" style="display:none"><path d="M156 66 Q162 76 156 80 Q150 76 156 66 Z" fill="#8FD8FF" stroke="#2A1B24" stroke-width="2.5"/></g>
+ </g>
+ <g class="dots" style="display:none"><circle cx="158" cy="22" r="5" fill="#FF4D5E"/><circle cx="174" cy="14" r="5" fill="#FF4D5E"/><circle cx="190" cy="8" r="5" fill="#FF4D5E"/></g>
+</g></svg><div class="bub" style="color:#A9A7B6">Popo đang tìm suất chiếu…</div></div>
+</section></div>
+<section class="spec"><b>Khi nào dùng trạng thái nào</b><ul>
+<li><b>Chờ</b>: mặc định, nhún nhẹ và chớp mắt.</li>
+<li><b>Vui / chào</b>: khi mở khung chat hoặc vừa trả lời xong, nhảy lên và vẫy tay khoảng 2 giây rồi về Chờ.</li>
+<li><b>Đang nghĩ</b>: trong lúc chờ AI trả lời, nghiêng đầu và hiện ba chấm.</li>
+<li><b>Xin lỗi / lỗi</b>: khi API lỗi hoặc AI không trả lời được, cúi đầu, mắt buồn, giọt mồ hôi.</li>
+</ul></section>
+</main>
+<script>
+const big=document.getElementById('big');
+document.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{
+  big.classList.remove('st-idle','st-happy','st-think','st-sorry');big.classList.add('st-'+b.dataset.st);
+  document.querySelectorAll('[data-st]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+}));
+</script></body></html>

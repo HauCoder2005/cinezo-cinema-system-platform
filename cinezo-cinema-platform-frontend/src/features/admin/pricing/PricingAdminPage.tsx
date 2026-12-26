@@ -5,22 +5,26 @@ import { useDebounce } from "use-debounce";
 import { notify } from "@/lib/notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import AddRoundedIcon from "@mui/icons-material/AddRounded";
-import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
-import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
-import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
-import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
-import AutorenewRoundedIcon from "@mui/icons-material/AutorenewRounded";
-import LocalOfferRoundedIcon from "@mui/icons-material/LocalOfferRounded";
-import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
-import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Search,
+  SlidersHorizontal,
+  RefreshCw,
+  Calendar,
+  Repeat,
+  Tag,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
 
 import AppDialog from "@/components/common/AppDialog";
 import AppButton from "@/components/common/AppButton";
 import AppInput from "@/components/common/AppInput";
 import AppSelect from "@/components/common/AppSelect";
+import AppIconButton from "@/components/common/AppIconButton";
+import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
 import AppConfirmDialog from "@/components/common/AppConfirmDialog";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
@@ -263,6 +267,84 @@ export default function PricingAdminPage() {
   const isSaving = mCreate.isPending || mUpdate.isPending;
   const isDeleting = mDelete.isPending;
 
+  const ruleColumns: AppDataTableColumn<IAdminPriceAdjustment>[] = [
+    {
+      id: "name",
+      header: "Tên quy tắc",
+      render: (item) => (
+        <div>
+          <div className="text-sm font-bold text-[var(--cz-text)]">{item.name}</div>
+          <div className="text-xs font-medium text-[var(--cz-text-subtle)]">
+            ID: #{item.id}
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "adjustmentType",
+      header: "Loại điều chỉnh",
+      render: (item) => (
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--cz-border)] bg-[var(--cz-window)] px-2.5 py-1 text-xs font-bold text-[var(--cz-text)]">
+          {item.adjustmentType === "PERCENT" ? <Repeat size={13} /> : <Tag size={13} />}
+          {item.adjustmentType}
+        </div>
+      ),
+    },
+    {
+      id: "value",
+      header: "Giá trị",
+      render: (item) => (
+        <span className={`text-sm font-extrabold tabular-nums ${valueClass(item)}`}>
+          {valueLabel(item)}
+        </span>
+      ),
+    },
+    {
+      id: "conditions",
+      header: "Điều kiện áp dụng",
+      render: (item) => (
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--cz-border)] bg-[var(--cz-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--cz-text)]">
+          {item.applyOnDays ? <Repeat size={13} /> : <Calendar size={13} />}
+          {conditionLabel(item)}
+        </div>
+      ),
+    },
+    {
+      id: "status",
+      header: "Trạng thái",
+      render: (item) => (
+        <button
+          type="button"
+          disabled={mToggle.isPending}
+          onClick={() => mToggle.mutate(item.id)}
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+            item.isActive
+              ? "bg-[var(--cz-accent-soft)] text-[var(--cz-accent)] hover:opacity-90"
+              : "bg-[var(--cz-subtle)] text-[var(--cz-text-muted)] hover:bg-[var(--cz-border)]"
+          }`}
+        >
+          {item.isActive ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
+          {item.isActive ? "ACTIVE" : "INACTIVE"}
+        </button>
+      ),
+    },
+    {
+      id: "actions",
+      header: "Thao tác",
+      align: "right",
+      render: (item) => (
+        <div className="flex items-center justify-end gap-1">
+          <AppIconButton title="Chỉnh sửa" color="primary" onClick={() => openEdit(item)}>
+            <Pencil size={16} />
+          </AppIconButton>
+          <AppIconButton title="Xóa" color="error" onClick={() => setDeleteTarget(item)}>
+            <Trash2 size={16} />
+          </AppIconButton>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="w-full">
       <div className="mx-auto w-full max-w-[1500px] py-2">
@@ -273,7 +355,7 @@ export default function PricingAdminPage() {
             <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
               <div>
                 <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.28em] text-[var(--cz-accent)]">
-                  <LocalOfferRoundedIcon fontSize="inherit" />
+                  <Tag size={14} />
                   Pricing Configuration
                 </div>
 
@@ -293,7 +375,7 @@ export default function PricingAdminPage() {
                   onClick={() => qRules.refetch()}
                   className="inline-flex h-11 items-center gap-2 rounded-2xl border border-[var(--cz-border)] bg-[var(--cz-window)] px-5 text-sm font-extrabold text-[var(--cz-text)] shadow-sm transition hover:bg-[var(--cz-subtle)]"
                 >
-                  <RefreshRoundedIcon fontSize="small" />
+                  <RefreshCw size={16} />
                   Làm mới
                 </button>
 
@@ -302,7 +384,7 @@ export default function PricingAdminPage() {
                   onClick={openCreate}
                   className="inline-flex h-11 items-center gap-2 rounded-2xl bg-[var(--cz-accent)] px-5 text-sm font-extrabold text-white shadow-lg shadow-rose-600/20 transition hover:bg-rose-500 active:scale-[0.98]"
                 >
-                  <AddRoundedIcon fontSize="small" />
+                  <Plus size={16} />
                   Add New Rule
                 </button>
               </div>
@@ -340,7 +422,7 @@ export default function PricingAdminPage() {
               <>
                 <div className="mt-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                   <div className="relative w-full max-w-xl">
-                    <SearchRoundedIcon className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--cz-text-subtle)]" />
+                    <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--cz-text-subtle)]" />
                     <input
                       value={keyword}
                       onChange={(e) => setKeyword(e.target.value)}
@@ -351,7 +433,7 @@ export default function PricingAdminPage() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="inline-flex h-12 items-center gap-2 rounded-2xl border border-[var(--cz-border)] bg-[var(--cz-window)] px-4 text-sm font-extrabold text-[var(--cz-text)] shadow-sm">
-                      <TuneRoundedIcon fontSize="small" />
+                      <SlidersHorizontal size={16} />
                       Filter
                     </div>
 
@@ -376,137 +458,27 @@ export default function PricingAdminPage() {
                   </div>
                 </div>
 
-                <div className="mt-6 overflow-hidden rounded-[26px] border border-[var(--cz-border)] bg-[var(--cz-window)] shadow-sm">
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full border-collapse">
-                      <thead className="bg-[var(--cz-elevated)]">
-                        <tr className="text-left text-xs font-extrabold uppercase tracking-[0.22em] text-[var(--cz-text-muted)]">
-                          <th className="px-6 py-5">Rule Name</th>
-                          <th className="px-6 py-5">Adjustment Type</th>
-                          <th className="px-6 py-5">Value</th>
-                          <th className="px-6 py-5">Conditions</th>
-                          <th className="px-6 py-5">Status</th>
-                          <th className="px-6 py-5 text-right">Actions</th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {qRules.isLoading ? (
-                          <tr>
-                            <td
-                              colSpan={6}
-                              className="px-6 py-14 text-center text-sm font-semibold text-[var(--cz-text-muted)]"
-                            >
-                              Đang tải dữ liệu...
-                            </td>
-                          </tr>
-                        ) : rules.length === 0 ? (
-                          <tr>
-                            <td
-                              colSpan={6}
-                              className="px-6 py-16 text-center text-sm font-semibold text-[var(--cz-text-muted)]"
-                            >
-                              Chưa có rule nào. Hãy tạo rule đầu tiên.
-                            </td>
-                          </tr>
-                        ) : (
-                          rules.map((item) => (
-                            <tr
-                              key={item.id}
-                              className="border-t border-[var(--cz-border)] text-sm text-[var(--cz-text)]"
-                            >
-                              <td className="px-6 py-5">
-                                <div className="text-[15px] font-black text-[var(--cz-text)]">
-                                  {item.name}
-                                </div>
-                                <div className="mt-1 text-xs font-semibold text-[var(--cz-text-subtle)]">
-                                  ID: #{item.id}
-                                </div>
-                              </td>
-
-                              <td className="px-6 py-5">
-                                <div className="inline-flex items-center gap-2 rounded-full border border-[var(--cz-border)] bg-[var(--cz-window)] px-3 py-2 text-xs font-extrabold text-[var(--cz-text)]">
-                                  {item.adjustmentType === "PERCENT" ? (
-                                    <AutorenewRoundedIcon fontSize="inherit" />
-                                  ) : (
-                                    <LocalOfferRoundedIcon fontSize="inherit" />
-                                  )}
-                                  {item.adjustmentType}
-                                </div>
-                              </td>
-
-                              <td className={`px-6 py-5 text-lg font-black ${valueClass(item)}`}>
-                                {valueLabel(item)}
-                              </td>
-
-                              <td className="px-6 py-5">
-                                <div className="inline-flex items-center gap-2 rounded-full border border-[var(--cz-border)] bg-[var(--cz-elevated)] px-3 py-2 text-xs font-bold text-[var(--cz-text)]">
-                                  {item.applyOnDays ? (
-                                    <AutorenewRoundedIcon fontSize="inherit" />
-                                  ) : (
-                                    <CalendarMonthRoundedIcon fontSize="inherit" />
-                                  )}
-                                  {conditionLabel(item)}
-                                </div>
-                              </td>
-
-                              <td className="px-6 py-5">
-                                <button
-                                  type="button"
-                                  disabled={mToggle.isPending}
-                                  onClick={() => mToggle.mutate(item.id)}
-                                  className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-black transition ${
-                                    item.isActive
-                                      ? "bg-[var(--cz-accent-soft)] text-[var(--cz-accent)] hover:opacity-90"
-                                      : "bg-[var(--cz-subtle)] text-[var(--cz-text-muted)] hover:bg-[var(--cz-border)]"
-                                  }`}
-                                >
-                                  {item.isActive ? (
-                                    <CheckCircleRoundedIcon fontSize="inherit" />
-                                  ) : (
-                                    <CancelRoundedIcon fontSize="inherit" />
-                                  )}
-                                  {item.isActive ? "ACTIVE" : "INACTIVE"}
-                                </button>
-                              </td>
-
-                              <td className="px-6 py-5">
-                                <div className="flex items-center justify-end gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => openEdit(item)}
-                                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--cz-accent)]/35 bg-[var(--cz-accent-soft)] text-[var(--cz-accent)] transition hover:opacity-90 active:scale-[0.97]"
-                                  >
-                                    <EditOutlinedIcon fontSize="small" />
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => setDeleteTarget(item)}
-                                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--cz-danger)]/35 bg-[var(--cz-danger-soft)] text-[var(--cz-danger)] transition hover:bg-[var(--cz-danger)]/20 active:scale-[0.97]"
-                                  >
-                                    <DeleteOutlineRoundedIcon fontSize="small" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
+                <div className="mt-6">
+                  <AppDataTable
+                    columns={ruleColumns}
+                    rows={rules}
+                    rowKey={(item) => item.id}
+                    loading={qRules.isLoading}
+                    loadingMessage="Đang tải danh sách quy tắc giá..."
+                    error={qRules.isError}
+                    errorTitle="Không tải được danh sách quy tắc giá"
+                    errorMessage="Vui lòng thử tải lại."
+                    onRetry={() => void qRules.refetch()}
+                    emptyMessage="Chưa có rule nào. Hãy tạo rule đầu tiên."
+                    bordered
+                    minWidth={800}
+                  />
                 </div>
-
-                {qRules.isError ? (
-                  <div className="mt-4 rounded-2xl border border-[var(--cz-danger)]/35 bg-[var(--cz-danger-soft)] px-4 py-3 text-sm font-semibold text-[var(--cz-danger)]">
-                    Không tải được danh sách price adjustments.
-                  </div>
-                ) : null}
               </>
             ) : (
               <div className="mt-6 rounded-[26px] border border-dashed border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] p-10 text-center">
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--cz-window)] text-[var(--cz-text-muted)] shadow-sm">
-                  <LocalOfferRoundedIcon />
+                  <Tag size={24} />
                 </div>
                 <h3 className="mt-5 text-xl font-black text-[var(--cz-text)]">
                   Seat Type Surcharge

@@ -87,12 +87,16 @@ export default function RoomFormModal({
         if (Number.isFinite(createdRoomId) && createdRoomId > 0) {
           try {
             roomForDetail = await waitForRoomDetail(createdRoomId);
-          } catch (error: any) {
+          } catch {
             notify.warning("Phòng đã tạo, dữ liệu chi tiết chưa sẵn sàng");
           }
         }
 
         onCreated?.(roomForDetail);
+        setCinemaId("");
+        setName("");
+        setType("2D");
+        onClose();
       },
       onError: (err: any) => {
         notify.error(err?.message || "Tạo phòng chiếu thất bại");
@@ -124,10 +128,10 @@ export default function RoomFormModal({
     <AppDialog
       open={open}
       onClose={onClose}
-      title="THÊM PHÓNG CHIẾU MỚI"
-      subtitle="Tạo mới phòng chiếu và chuyển sang màn hình xếp sơ đồ ghế"
+      title="Thêm phòng chiếu mới"
+      subtitle="Tạo mới phòng chiếu và cấu hình sơ đồ ghế ngay sau khi tạo."
       actions={actions}
-      maxWidth="xs"
+      maxWidth="sm"
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, pt: 1 }}>
         <AppSelect
