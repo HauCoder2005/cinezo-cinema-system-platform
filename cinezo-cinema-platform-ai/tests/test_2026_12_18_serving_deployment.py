@@ -2,6 +2,7 @@ import importlib.util
 import json
 import os
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -110,8 +111,20 @@ def test_offline_runtime_checks_pinned_artifacts_and_rejects_tamper(tmp_path, mo
 
 
 @pytest.mark.parametrize("precision", [None, "qlora", "bf16"])
-def test_modal_declaration_without_sdk_network_or_deploy(monkeypatch, precision):
+@pytest.mark.parametrize("local", [True, False], ids=["local", "remote"])
+def test_modal_declaration_without_sdk_network_or_deploy(monkeypatch, precision, local):
     calls = {}
+    image_root = Path("/app/cinezo-cinema-platform-ai")
+    if not local:
+        release = (ROOT / "deploy/2026-12-18-release-rc9.json").read_text()
+        original_read_text = Path.read_text
+
+        def read_text(path, *args, **kwargs):
+            if path == image_root / "deploy/2026-12-18-release-rc9.json":
+                return release
+            return original_read_text(path, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "read_text", read_text)
 
     class Image:
         @classmethod
@@ -139,9 +152,12 @@ def test_modal_declaration_without_sdk_network_or_deploy(monkeypatch, precision)
         Volume=SimpleNamespace(from_name=lambda name: name),
         Secret=SimpleNamespace(from_name=lambda name: name),
         asgi_app=lambda: lambda fn: fn,
+        is_local=lambda: local,
     )
     monkeypatch.setitem(sys.modules, "modal", fake)
     deployment = module("modal_app")
+    expected_root = ROOT if local else image_root
+    assert expected_root == deployment.ROOT
     args = calls["function"]
     assert (
         args["gpu"],
@@ -153,8 +169,11 @@ def test_modal_declaration_without_sdk_network_or_deploy(monkeypatch, precision)
     assert args["secrets"] == ["cinezo-assistant"]
     assert args["volumes"] == {"/models/adapters": "cinezo-adapters"}
     install, _ = calls["run_commands"][0]
-    assert "--locked --no-default-groups --group serve" in install[0]
-    assert "--system --require-hashes" in install[1]
+    assert install == (
+        "uv export --frozen --no-default-groups --group serve --no-emit-project "
+        "--emit-index-url --no-emit-package triton --output-file /tmp/serve-requirements.txt",
+        "uv pip install --system --index-strategy unsafe-best-match -r /tmp/serve-requirements.txt",
+    )
     image_env = calls["env"][0][0][0]
     assert image_env["CINEZO_ASSISTANT_PRECISION"] == "qlora"
     monkeypatch.setenv("CINEZO_ASSISTANT_PRECISION", image_env["CINEZO_ASSISTANT_PRECISION"])

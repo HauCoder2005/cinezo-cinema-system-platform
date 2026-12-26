@@ -1,6 +1,7 @@
 from .base import TextEnum
 
-# Enum - ROLE app 
+
+# Enum - ROLE app
 class Role(TextEnum):
     ADMIN = "ADMIN"
     CLIENT = "CLIENT"
