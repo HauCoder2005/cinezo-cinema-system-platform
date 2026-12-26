@@ -2,8 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
+import { LayoutDashboard, Ticket } from "lucide-react";
 import { PageContainer } from "@/components/ui/SectionWindow";
-import { IconDashboard, IconTicket } from "@/components/icons/CinezoIcons";
 
 interface TopUtilityBarProps {
   isAuthenticated: boolean;
@@ -38,7 +38,7 @@ export default function TopUtilityBar({
                   href="/my-tickets"
                   className="hidden items-center gap-1.5 font-semibold text-white/95 transition-colors hover:text-[#FFE082] sm:inline-flex"
                 >
-                  <IconTicket size={15} className="text-[#FFE066]" />
+                  <Ticket className="h-3.5 w-3.5 text-[#FF8FA3]" strokeWidth={2} />
                   Vé của tôi
                 </Link>
                 {isStaffOrAdmin && (
@@ -49,7 +49,7 @@ export default function TopUtilityBar({
                       onClick={onAdminNav}
                       className="inline-flex items-center gap-1.5 font-bold text-[#FFD166] transition-colors hover:text-amber-200"
                     >
-                      <IconDashboard size={14} />
+                      <LayoutDashboard className="h-3.5 w-3.5" strokeWidth={2} />
                       Quản trị
                     </button>
                   </>
