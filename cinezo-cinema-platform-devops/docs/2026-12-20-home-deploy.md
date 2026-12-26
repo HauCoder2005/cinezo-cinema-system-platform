@@ -206,7 +206,7 @@ SH
 
 Với ai-local, chạy thêm `docker compose --env-file .env.prod -f compose.prod.yaml up -d gpu-exporter` tại /opt/cinezo dưới deploy (image được pull khi chưa có). Rebuild image AI một lần để có prometheus-client mới rồi recreate assistant có chủ đích; timer web vẫn không rebuild/pull AI. Khi token đổi, cập nhật file credential và restart Prometheus để bind mount nhận file mới; không log file hoặc dùng token trực tiếp trong curl argv. Cài lại thư mục monitoring từ repo nếu máy đã bootstrap trước lần cập nhật này. Pull CD chỉ cập nhật image web, không cập nhật dashboard/config monitoring tự động.
 
-Mở http://127.0.0.1:3002 trên máy chủ, đăng nhập admin bằng password riêng, dashboard **Cinezo / Cinezo Zobot**. Từ máy khác dùng SSH với tài khoản quản trị hiện có:
+Mở http://127.0.0.1:3002 trên máy chủ, đăng nhập admin bằng password riêng, dashboard **Cinezo / Cinezo Popo**. Từ máy khác dùng SSH với tài khoản quản trị hiện có:
 
 ```sh
 ssh -N -L 3002:127.0.0.1:3002 operator@HOME_SERVER

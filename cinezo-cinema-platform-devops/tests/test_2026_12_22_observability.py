@@ -52,7 +52,7 @@ class ObservabilityTest(unittest.TestCase):
         self.assertIn('credentials_file: /run/secrets/assistant_metrics_token', config)
         self.assertNotIn('credentials:', config)
         dashboard = json.loads((ROOT / 'monitoring/grafana/dashboards/assistant.json').read_text())
-        self.assertEqual(dashboard['title'], 'Cinezo Zobot')
+        self.assertEqual(dashboard['title'], 'Cinezo Popo')
         queries = ' '.join(t['expr'] for p in dashboard['panels'] for t in p['targets'])
         for name in ('guard_triggered_total', 'tool_calls_total', 'model_parse_failures_total', 'model_load_seconds', 'nvidia_smi_memory_used_bytes', 'http_server_requests_seconds_bucket', 'status="429"'):
             self.assertIn(name, queries)
