@@ -5,12 +5,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import AppDialog from "@/components/common/AppDialog";
 import AppConfirmDialog from "@/components/common/AppConfirmDialog";
 import AppButton from "@/components/common/AppButton";
+import AppIconButton from "@/components/common/AppIconButton";
+import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
+import AppStatusBadge from "@/components/common/AppStatusBadge";
+import { Eye, EyeOff } from "lucide-react";
 import { notify } from "@/lib/notifications";
 import { getInitials } from "@/utils/format";
 import {
-  IconEye,
-  IconEyeOff,
-  IconInfo,
   IconReset,
   IconSearch,
   IconStar,
@@ -50,16 +51,10 @@ function readHidden(row: Record<string, unknown>): boolean {
 
 function StatusPill({ hidden }: { hidden: boolean }) {
   return (
-    <span
-      className={
-        hidden
-          ? "inline-flex items-center gap-1.5 rounded-full border border-[var(--cz-danger)]/30 bg-[var(--cz-danger-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--cz-danger)]"
-          : "inline-flex items-center gap-1.5 rounded-full border border-[var(--cz-success)]/30 bg-[var(--cz-success-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--cz-success)]"
-      }
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {hidden ? "Đã ẩn" : "Đang hiện"}
-    </span>
+    <AppStatusBadge
+      status={hidden ? "neutral" : "success"}
+      label={hidden ? "Đã ẩn" : "Đang hiện"}
+    />
   );
 }
 
@@ -281,6 +276,116 @@ export default function MovieReviewManagement() {
     );
   };
 
+  const columns = React.useMemo<AppDataTableColumn<IAdminReviewRow>[]>(
+    () => [
+      {
+        id: "customer",
+        header: "Khách hàng",
+        render: (r) => (
+          <div className="flex items-center gap-3">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[7px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] text-xs font-bold text-[var(--cz-text)]">
+              {getInitials(r.userFullName, "U")}
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-[var(--cz-text)]">
+                {r.userFullName}
+              </div>
+              <div className="truncate text-xs text-[var(--cz-text-muted)]">
+                {r.userEmail}
+              </div>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: "movie",
+        header: "Phim",
+        render: (r) => (
+          <div className="max-w-[240px] break-words text-sm font-semibold text-[var(--cz-text)]">
+            {r.movieTitle}
+          </div>
+        ),
+      },
+      {
+        id: "rating",
+        header: "Xếp hạng",
+        render: (r) => <Stars value={r.rating} />,
+      },
+      {
+        id: "comment",
+        header: "Nội dung đánh giá",
+        render: (r) => (
+          <div className="max-w-[340px] truncate text-sm text-[var(--cz-text-muted)]">
+            {r.comment ?? ""}
+          </div>
+        ),
+      },
+      {
+        id: "createdAt",
+        header: "Ngày đăng",
+        render: (r) => (
+          <span className="text-xs font-medium text-[var(--cz-text-muted)] tabular-nums">
+            {formatDateTime(r.createdAt)}
+          </span>
+        ),
+      },
+      {
+        id: "status",
+        header: "Trạng thái",
+        render: (r) => (
+          <StatusPill hidden={readHidden(r as unknown as Record<string, unknown>)} />
+        ),
+      },
+      {
+        id: "actions",
+        header: "Thao tác",
+        align: "right",
+        render: (r) => {
+          const rawRecord = r as unknown as Record<string, unknown>;
+          const hidden = readHidden(rawRecord);
+          const nextHidden = !hidden;
+          return (
+            <div className="flex items-center justify-end gap-1">
+              <AppIconButton
+                title="Xem chi tiết"
+                color="primary"
+                aria-label="Xem chi tiết đánh giá"
+                onClick={() => {
+                  setViewRow(r);
+                  setOpenView(true);
+                }}
+              >
+                <Eye size={16} />
+              </AppIconButton>
+
+              <AppIconButton
+                title={hidden ? "Hiện lại đánh giá" : "Ẩn đánh giá"}
+                color={hidden ? "success" : "error"}
+                aria-label={hidden ? "Hiện lại đánh giá" : "Ẩn đánh giá"}
+                disabled={pendingId === r.id}
+                onClick={() => {
+                  const rawHidden =
+                    rawRecord?.hidden ?? rawRecord?.isHidden ?? rawRecord?.is_hidden;
+
+                  openConfirmToggle({
+                    id: r.id,
+                    nextHidden,
+                    prevHidden: hidden,
+                    rawHidden,
+                    row: r,
+                  });
+                }}
+              >
+                {hidden ? <Eye size={16} /> : <EyeOff size={16} />}
+              </AppIconButton>
+            </div>
+          );
+        },
+      },
+    ],
+    [pendingId],
+  );
+
   return (
     <div className="space-y-4">
       {/* Filter Toolbar */}
@@ -379,149 +484,19 @@ export default function MovieReviewManagement() {
 
       {/* Reviews Table */}
       <div className="overflow-hidden rounded-[8px] border border-[var(--cz-border)] bg-[var(--cz-window)]">
-        <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[960px] border-collapse">
-            <thead>
-              <tr className="border-b border-[var(--cz-border)] bg-[var(--cz-elevated)] text-left text-xs font-bold text-[var(--cz-text-muted)]">
-                <th className="px-4 py-3.5">Khách hàng</th>
-                <th className="px-4 py-3.5">Phim</th>
-                <th className="px-4 py-3.5">Xếp hạng</th>
-                <th className="px-4 py-3.5">Nội dung đánh giá</th>
-                <th className="px-4 py-3.5">Ngày đăng</th>
-                <th className="px-4 py-3.5">Trạng thái</th>
-                <th className="sticky right-0 bg-[var(--cz-elevated)] px-4 py-3.5 text-right">
-                  Hành động
-                </th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {isLoading ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="px-4 py-12 text-center text-sm text-[var(--cz-text-muted)]"
-                  >
-                    Đang tải danh sách đánh giá...
-                  </td>
-                </tr>
-              ) : isError ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="px-4 py-12 text-center text-sm font-medium text-[var(--cz-danger)]"
-                  >
-                    Không thể tải dữ liệu đánh giá phim.
-                  </td>
-                </tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="px-4 py-12 text-center text-sm text-[var(--cz-text-muted)]"
-                  >
-                    Chưa có đánh giá nào phù hợp với bộ lọc.
-                  </td>
-                </tr>
-              ) : (
-                rows.map((r: any) => {
-                  const hidden = readHidden(r);
-                  const nextHidden = !hidden;
-
-                  return (
-                    <tr
-                      key={r.id}
-                      className="border-t border-[var(--cz-border)] transition-colors hover:bg-[var(--cz-elevated)]/50"
-                    >
-                      <td className="px-4 py-3.5 align-top">
-                        <div className="flex items-center gap-3">
-                          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[7px] bg-[var(--cz-elevated)] text-xs font-bold text-[var(--cz-text)] border border-[var(--cz-border)]">
-                            {getInitials(r.userFullName, "U")}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-sm font-bold text-[var(--cz-text)]">
-                              {r.userFullName}
-                            </div>
-                            <div className="truncate text-xs text-[var(--cz-text-muted)]">
-                              {r.userEmail}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3.5 align-top text-sm font-semibold text-[var(--cz-text)]">
-                        <div className="max-w-[240px] break-words">
-                          {r.movieTitle}
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3.5 align-top">
-                        <Stars value={r.rating} />
-                      </td>
-
-                      <td className="px-4 py-3.5 align-top">
-                        <div className="max-w-[380px] truncate text-sm text-[var(--cz-text-muted)]">
-                          {r.comment ?? ""}
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3.5 align-top text-xs font-medium text-[var(--cz-text-muted)] tabular-nums">
-                        {formatDateTime(r.createdAt)}
-                      </td>
-
-                      <td className="px-4 py-3.5 align-top">
-                        <StatusPill hidden={hidden} />
-                      </td>
-
-                      <td className="sticky right-0 bg-[var(--cz-window)] px-4 py-3.5 align-top">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setViewRow(r);
-                              setOpenView(true);
-                            }}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] text-[var(--cz-text-muted)] transition hover:border-[var(--cz-border-strong)] hover:text-[var(--cz-text)]"
-                            title="Xem chi tiết"
-                            aria-label="Xem chi tiết đánh giá"
-                          >
-                            <IconInfo size={16} />
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={pendingId === r.id}
-                            onClick={() => {
-                              const rawHidden =
-                                r?.hidden ?? r?.isHidden ?? r?.is_hidden;
-
-                              openConfirmToggle({
-                                id: r.id,
-                                nextHidden,
-                                prevHidden: hidden,
-                                rawHidden,
-                                row: r,
-                              });
-                            }}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] text-[var(--cz-text-muted)] transition hover:border-[var(--cz-border-strong)] hover:text-[var(--cz-text)] disabled:opacity-50"
-                            title={hidden ? "Hiện lại đánh giá" : "Ẩn đánh giá"}
-                            aria-label={hidden ? "Hiện lại đánh giá" : "Ẩn đánh giá"}
-                          >
-                            {hidden ? (
-                              <IconEye size={16} />
-                            ) : (
-                              <IconEyeOff size={16} />
-                            )}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        <AppDataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.id}
+          loading={isLoading}
+          loadingMessage="Đang tải danh sách đánh giá..."
+          error={isError}
+          errorTitle="Không thể tải dữ liệu đánh giá phim"
+          errorMessage="Vui lòng thử tải lại sau ít giây."
+          onRetry={() => void qReviews.refetch()}
+          emptyMessage="Chưa có đánh giá nào phù hợp với bộ lọc."
+          minWidth={960}
+        />
 
         <div className="flex flex-col gap-3 border-t border-[var(--cz-border)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-xs font-medium text-[var(--cz-text-muted)] tabular-nums">

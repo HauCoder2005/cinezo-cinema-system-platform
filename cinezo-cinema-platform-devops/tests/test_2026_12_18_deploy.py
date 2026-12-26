@@ -329,7 +329,7 @@ class ComposeTest(unittest.TestCase):
             "http://backend:8080/api",
         )
         tailscale = services["tailscale"]
-        self.assertEqual(tailscale["image"], "tailscale/tailscale:v1.106.7")
+        self.assertEqual(tailscale["image"], "tailscale/tailscale:v1.106.6")
         self.assertEqual(tailscale["hostname"], "cinezo")
         self.assertEqual(set(tailscale["networks"]), {"application", "egress"})
         self.assertEqual(

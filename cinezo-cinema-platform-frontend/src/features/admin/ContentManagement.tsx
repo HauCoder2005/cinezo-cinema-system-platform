@@ -8,14 +8,7 @@ import {
   CardContent,
   Typography,
   Button,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TablePagination,
-  IconButton,
   Chip,
   TextField,
   MenuItem,
@@ -24,6 +17,8 @@ import {
 } from "@mui/material";
 import AppDialog from "@/components/common/AppDialog";
 import AppButton from "@/components/common/AppButton";
+import AppIconButton from "@/components/common/AppIconButton";
+import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
 
 export default function ContentManagement() {
   const [page, setPage] = useState(0);
@@ -109,6 +104,87 @@ export default function ContentManagement() {
   };
 
   const displayItems = tabValue === 0 ? posts : banners;
+  const pagedItems = displayItems.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+
+  const columns: AppDataTableColumn<any>[] =
+    tabValue === 0
+      ? [
+          { id: "id", header: "ID", render: (item) => item.id },
+          {
+            id: "title",
+            header: "Tiêu đề",
+            render: (item) => <span className="font-semibold">{item.title}</span>,
+          },
+          {
+            id: "category",
+            header: "Danh mục",
+            render: (item) => <Chip label={item.category} size="small" variant="outlined" />,
+          },
+          { id: "author", header: "Tác giả", render: (item) => item.author },
+          { id: "status", header: "Trạng thái", render: (item) => getStatusChip(item.status) },
+          { id: "views", header: "Lượt xem", render: (item) => item.views },
+          { id: "createdAt", header: "Ngày tạo", render: (item) => item.createdAt },
+          {
+            id: "actions",
+            header: "Thao tác",
+            align: "right",
+            render: (item) => (
+              <div className="flex items-center justify-end gap-1">
+                <AppIconButton
+                  title="Chỉnh sửa"
+                  color="primary"
+                  onClick={() => {
+                    setEditingItem(item);
+                    setDialogOpen(true);
+                  }}
+                >
+                  <Pencil size={16} />
+                </AppIconButton>
+                <AppIconButton title="Xóa" color="error">
+                  <Trash2 size={16} />
+                </AppIconButton>
+              </div>
+            ),
+          },
+        ]
+      : [
+          { id: "id", header: "ID", render: (item) => item.id },
+          {
+            id: "title",
+            header: "Tiêu đề",
+            render: (item) => <span className="font-semibold">{item.title}</span>,
+          },
+          {
+            id: "position",
+            header: "Vị trí",
+            render: (item) => <Chip label={item.position} size="small" variant="outlined" />,
+          },
+          { id: "status", header: "Trạng thái", render: (item) => getStatusChip(item.status) },
+          { id: "startDate", header: "Ngày bắt đầu", render: (item) => item.startDate },
+          { id: "endDate", header: "Ngày kết thúc", render: (item) => item.endDate },
+          {
+            id: "actions",
+            header: "Thao tác",
+            align: "right",
+            render: (item) => (
+              <div className="flex items-center justify-end gap-1">
+                <AppIconButton
+                  title="Chỉnh sửa"
+                  color="primary"
+                  onClick={() => {
+                    setEditingItem(item);
+                    setDialogOpen(true);
+                  }}
+                >
+                  <Pencil size={16} />
+                </AppIconButton>
+                <AppIconButton title="Xóa" color="error">
+                  <Trash2 size={16} />
+                </AppIconButton>
+              </div>
+            ),
+          },
+        ];
 
   return (
     <Box>
@@ -140,86 +216,13 @@ export default function ContentManagement() {
 
       <Card className="shadow-md">
         <CardContent className="p-0">
-          <TableContainer>
-            <Table>
-              <TableHead sx={{ bgcolor: "action.hover" }}>
-                <TableRow>
-                  {tabValue === 0 ? (
-                    <>
-                      <TableCell className="font-semibold">ID</TableCell>
-                      <TableCell className="font-semibold">Tiêu đề</TableCell>
-                      <TableCell className="font-semibold">Danh mục</TableCell>
-                      <TableCell className="font-semibold">Tác giả</TableCell>
-                      <TableCell className="font-semibold">Trạng thái</TableCell>
-                      <TableCell className="font-semibold">Lượt xem</TableCell>
-                      <TableCell className="font-semibold">Ngày tạo</TableCell>
-                      <TableCell className="font-semibold">Thao tác</TableCell>
-                    </>
-                  ) : (
-                    <>
-                      <TableCell className="font-semibold">ID</TableCell>
-                      <TableCell className="font-semibold">Tiêu đề</TableCell>
-                      <TableCell className="font-semibold">Vị trí</TableCell>
-                      <TableCell className="font-semibold">Trạng thái</TableCell>
-                      <TableCell className="font-semibold">Ngày bắt đầu</TableCell>
-                      <TableCell className="font-semibold">Ngày kết thúc</TableCell>
-                      <TableCell className="font-semibold">Thao tác</TableCell>
-                    </>
-                  )}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {displayItems
-                  .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                  .map((item) => (
-                    <TableRow key={item.id} hover>
-                      <TableCell>{item.id}</TableCell>
-                      <TableCell className="font-semibold">{item.title}</TableCell>
-                      {tabValue === 0 ? (
-                        <>
-                          <TableCell>
-                            <Chip label={item.category} size="small" variant="outlined" />
-                          </TableCell>
-                          <TableCell>{item.author}</TableCell>
-                          <TableCell>{getStatusChip(item.status)}</TableCell>
-                          <TableCell>{item.views}</TableCell>
-                          <TableCell>{item.createdAt}</TableCell>
-                        </>
-                      ) : (
-                        <>
-                          <TableCell>
-                            <Chip label={item.position} size="small" variant="outlined" />
-                          </TableCell>
-                          <TableCell>{getStatusChip(item.status)}</TableCell>
-                          <TableCell>{item.startDate}</TableCell>
-                          <TableCell>{item.endDate}</TableCell>
-                        </>
-                      )}
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <IconButton
-                            size="small"
-                            onClick={() => {
-                              setEditingItem(item);
-                              setDialogOpen(true);
-                            }}
-                            className="text-blue-600"
-                          >
-                            <Pencil size={16} />
-                          </IconButton>
-                          <IconButton
-                            size="small"
-                            className="text-red-600"
-                          >
-                            <Trash2 size={16} />
-                          </IconButton>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          <AppDataTable
+            columns={columns}
+            rows={pagedItems}
+            rowKey={(item) => item.id}
+            emptyMessage="Chưa có nội dung nào."
+            minWidth={760}
+          />
           <TablePagination
             component="div"
             count={displayItems.length}

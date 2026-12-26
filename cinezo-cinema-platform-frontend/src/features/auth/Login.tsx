@@ -161,7 +161,10 @@ export default function LoginPage() {
         />
 
         {displayedError && (
-          <div className="rounded-[6px] border border-[var(--cz-danger)] bg-[var(--cz-danger-soft)] px-4 py-3 text-sm font-semibold text-[var(--cz-danger)]">
+          <div
+            role="alert"
+            className="w-full break-words rounded-[6px] border border-[var(--cz-danger)] bg-[var(--cz-danger-soft)] px-3.5 py-3 text-sm font-semibold leading-relaxed text-[var(--cz-danger)] [overflow-wrap:anywhere] sm:px-4"
+          >
             {displayedError}
           </div>
         )}
@@ -169,7 +172,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={isLoggingIn}
-          className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--cz-accent)] text-[15px] font-bold uppercase tracking-wider text-white shadow-sm transition-colors hover:bg-[var(--cz-accent-hover)] disabled:cursor-not-allowed disabled:opacity-65"
+          className="flex h-[52px] min-h-[48px] w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--cz-accent)] px-4 text-[15px] font-bold uppercase tracking-wider text-white shadow-sm transition-colors hover:bg-[var(--cz-accent-hover)] disabled:cursor-not-allowed disabled:opacity-65"
         >
           {isLoggingIn && <Loader2 size={18} className="animate-spin" />}
           {isLoggingIn ? "Đang đăng nhập..." : "Đăng nhập"}

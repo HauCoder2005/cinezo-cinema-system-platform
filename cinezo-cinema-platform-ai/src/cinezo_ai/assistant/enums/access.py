@@ -1,6 +1,6 @@
 from .base import TextEnum
 
-
+# Enum - ROLE app 
 class Role(TextEnum):
     ADMIN = "ADMIN"
     CLIENT = "CLIENT"
@@ -8,6 +8,7 @@ class Role(TextEnum):
     MANAGER = "MANAGER"
 
 
+# Enum for Agents -> dashboard
 class Agent(TextEnum):
     CUSTOMER = "customer"
     BUSINESS = "business"

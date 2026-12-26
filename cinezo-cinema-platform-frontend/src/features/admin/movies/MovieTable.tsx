@@ -5,7 +5,7 @@ import React, { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
-import { Pencil, Trash2, Eye } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import dayjs from "dayjs";
 import { IMovie, useDeleteMovieMutation } from "@/types/data/movie";
 import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
@@ -122,11 +122,6 @@ export default function MovieTable({ movies, refetchMovies }: MovieTableProps) {
         align: "right",
         render: (movie) => (
           <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.5 }}>
-            <Link href={`/admin/movies/${movie.id}`}>
-              <AppIconButton title="Xem chi tiết">
-                <Eye size={16} />
-              </AppIconButton>
-            </Link>
             <Link href={`/admin/movies/${movie.id}`}>
               <AppIconButton title="Chỉnh sửa" color="primary">
                 <Pencil size={16} />

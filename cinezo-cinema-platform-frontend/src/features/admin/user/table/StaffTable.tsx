@@ -2,13 +2,12 @@
 
 import React, { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
-import IconButton from "@mui/material/IconButton";
-import Tooltip from "@mui/material/Tooltip";
 import { Lock, LockOpen, Pencil } from "lucide-react";
 import dayjs from "dayjs";
 
 import { IStaff } from "../type";
 import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
+import AppIconButton from "@/components/common/AppIconButton";
 import AppConfirmDialog from "@/components/common/AppConfirmDialog";
 import { useLockStaffMutation, useUnlockStaffMutation } from "../user";
 import { resolveMediaUrl } from "@/utils/media";
@@ -220,51 +219,26 @@ export default function StaffTable({
       {
         id: "actions",
         header: "Thao tác",
-        align: "center",
+        align: "right",
         width: 104,
         render: (staff) => {
           const active = isRecordActive(staff.isActive);
           return (
-            <Box display="flex" gap={0.75} justifyContent="center">
-              <Tooltip title="Chỉnh sửa thông tin & vị trí">
-                <IconButton
-                  size="small"
-                  onClick={() => onEdit(staff)}
-                  sx={{
-                    borderRadius: "6px",
-                    border: "1px solid",
-                    borderColor: "divider",
-                    color: "text.primary",
-                    "&:hover": {
-                      borderColor: "primary.main",
-                      color: "primary.main",
-                    },
-                  }}
-                >
-                  <Pencil size={14} />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title={active ? "Khóa tài khoản" : "Mở khóa tài khoản"}>
-                <IconButton
-                  size="small"
-                  onClick={() => handleClickLockUnlock(staff)}
-                  sx={{
-                    borderRadius: "6px",
-                    border: "1px solid",
-                    borderColor: active ? "error.main" : "success.main",
-                    color: active ? "error.main" : "success.main",
-                    opacity: 0.9,
-                    "&:hover": {
-                      opacity: 1,
-                      bgcolor: active
-                        ? "rgba(239,68,68,0.12)"
-                        : "rgba(34,197,94,0.12)",
-                    },
-                  }}
-                >
-                  {active ? <Lock size={14} /> : <LockOpen size={14} />}
-                </IconButton>
-              </Tooltip>
+            <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.5 }}>
+              <AppIconButton
+                title="Chỉnh sửa thông tin & vị trí"
+                color="primary"
+                onClick={() => onEdit(staff)}
+              >
+                <Pencil size={16} />
+              </AppIconButton>
+              <AppIconButton
+                title={active ? "Khóa tài khoản" : "Mở khóa tài khoản"}
+                color={active ? "error" : "success"}
+                onClick={() => handleClickLockUnlock(staff)}
+              >
+                {active ? <Lock size={16} /> : <LockOpen size={16} />}
+              </AppIconButton>
             </Box>
           );
         },
@@ -280,8 +254,6 @@ export default function StaffTable({
         rows={staffs}
         rowKey={(staff) => staff.id}
         emptyMessage={emptyMessage}
-        size="small"
-        headerVariant="uppercase"
         minWidth={760}
       />
 

@@ -19,19 +19,19 @@ export default function TopUtilityBar({
   return (
     <div className="border-b border-transparent bg-[var(--cz-topbar)] text-white dark:border-[var(--cz-border)]">
       <PageContainer>
-        <div className="flex h-9 items-center justify-between text-xs sm:text-[13px]">
-          <div className="flex items-center gap-3 text-white/90">
-            <span className="hidden sm:inline">
+        <div className="flex h-9 items-center justify-between gap-3 text-xs sm:text-[13px]">
+          <div className="flex min-w-0 flex-1 items-center gap-3 text-white/90">
+            <span className="hidden shrink-0 sm:inline">
               Hotline:{" "}
               <strong className="font-mono font-bold text-white">1900 1234</strong>
             </span>
-            <span className="hidden text-white/35 sm:inline">|</span>
+            <span className="hidden shrink-0 text-white/35 sm:inline">|</span>
             <span className="truncate font-medium">
               Cinezo Cinema — Đặt vé nhanh, trải nghiệm rạp vui mỗi ngày
             </span>
           </div>
 
-          <div className="flex items-center gap-3.5">
+          <div className="flex shrink-0 items-center gap-3.5 whitespace-nowrap">
             {isAuthenticated ? (
               <>
                 <Link

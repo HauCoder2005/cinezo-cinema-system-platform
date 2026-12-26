@@ -1,21 +1,16 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Box,
-  Typography,
-  Switch,
-  FormControlLabel,
-} from "@mui/material";
+import { Box, Typography, Switch } from "@mui/material";
 import AppDialog from "@/components/common/AppDialog";
 import AppButton from "@/components/common/AppButton";
 import AppInput from "@/components/common/AppInput";
 import AppSelect from "@/components/common/AppSelect";
 import AppLoader from "@/components/common/AppLoader";
+import AppStatusBadge from "@/components/common/AppStatusBadge";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import SeatLayoutBuilder from "./SeatLayoutBuilder";
-import { useUpdateSeatLayoutMutation, useUpdateRoomMutation } from "../room";
-import { Room } from "../room";
+import { useUpdateSeatLayoutMutation, useUpdateRoomMutation, Room } from "../room";
 import { notify } from "@/lib/notifications";
 
 type SeatType = "STANDARD" | "VIP" | "COUPLE";
@@ -26,6 +21,12 @@ interface SeatPrices extends Record<string, number> {
   COUPLE: number;
 }
 
+const DEFAULT_SEAT_PRICES: SeatPrices = {
+  STANDARD: 60000,
+  VIP: 90000,
+  COUPLE: 150000,
+};
+
 const sleep = (ms: number) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -33,7 +34,7 @@ const sleep = (ms: number) =>
 
 const convertToUISeatLayout = (seatMap: any[]): any[] => {
   return seatMap.map((row) => {
-    const seats = row.seats.map((seat: any) => ({
+    const seats = (row.seats || []).map((seat: any) => ({
       col: seat.number,
       type: seat.type || "STANDARD",
     }));
@@ -46,13 +47,32 @@ const convertToUISeatLayout = (seatMap: any[]): any[] => {
   });
 };
 
+const extractSeatPrices = (seatMap: any[]): SeatPrices => {
+  const prices: SeatPrices = { ...DEFAULT_SEAT_PRICES };
+  for (const row of seatMap) {
+    for (const seat of row.seats || []) {
+      const seatType = seat.type as SeatType | undefined;
+      const price = Number(seat.price);
+      if (
+        seatType &&
+        (seatType === "STANDARD" || seatType === "VIP" || seatType === "COUPLE") &&
+        Number.isFinite(price) &&
+        price > 0
+      ) {
+        prices[seatType] = price;
+      }
+    }
+  }
+  return prices;
+};
+
 const convertToBackendSeatLayout = (layout: any[], prices: SeatPrices) => {
   return layout.map((row) => {
     const rowLabel = row.row;
 
     const seats = row.seats.map((seat: any) => {
       const number = seat.col;
-      const seatType = seat.type || "STANDARD";
+      const seatType = (seat.type || "STANDARD") as SeatType;
 
       return {
         id: null,
@@ -80,6 +100,12 @@ interface RoomDetailModalProps {
 
 const roomTypes = ["2D", "3D", "IMAX", "4DX"];
 
+const seatPriceMeta: Record<SeatType, { label: string; dotColor: string }> = {
+  STANDARD: { label: "Ghế thường", dotColor: "var(--cz-seat-std-text)" },
+  VIP: { label: "Ghế VIP", dotColor: "var(--cz-seat-vip-text)" },
+  COUPLE: { label: "Ghế đôi", dotColor: "var(--cz-seat-couple-text)" },
+};
+
 export default function RoomDetailModal({
   open,
   onClose,
@@ -89,8 +115,6 @@ export default function RoomDetailModal({
   const [isInitializing, setIsInitializing] = useState(false);
   const [name, setName] = useState("");
   const [type, setType] = useState("2D");
-
-  // ✅ NEW: status state (0 | 1)
   const [status, setStatus] = useState<number>(1);
 
   const [seatLayout, setSeatLayout] = useState<string>("[]");
@@ -98,12 +122,7 @@ export default function RoomDetailModal({
 
   const [totalSeats, setTotalSeats] = useState(0);
   const [hasChanges, setHasChanges] = useState(false);
-
-  const [seatPrices, setSeatPrices] = useState<SeatPrices>({
-    STANDARD: 60000,
-    VIP: 90000,
-    COUPLE: 150000,
-  });
+  const [seatPrices, setSeatPrices] = useState<SeatPrices>(DEFAULT_SEAT_PRICES);
 
   const updateSeatMutation = useUpdateSeatLayoutMutation();
   const updateRoomMutation = useUpdateRoomMutation();
@@ -151,6 +170,7 @@ export default function RoomDetailModal({
       const uiLayout = convertToUISeatLayout(parsed);
       const uiString = JSON.stringify(uiLayout);
 
+      setSeatPrices(extractSeatPrices(parsed));
       setSeatLayout(uiString);
       setInitialSeatLayout(uiString);
       setHasChanges(false);
@@ -164,14 +184,12 @@ export default function RoomDetailModal({
     }
   }, [roomId]);
 
-  // ================= FETCH ROOM =================
   useEffect(() => {
     if (open && roomId) {
       void loadRoomDetail();
     }
   }, [open, roomId, loadRoomDetail]);
 
-  // ================= HANDLE CHANGE =================
   const initialSeatLayoutRef = useRef(initialSeatLayout);
   initialSeatLayoutRef.current = initialSeatLayout;
 
@@ -181,14 +199,12 @@ export default function RoomDetailModal({
     setHasChanges(layout !== initialSeatLayoutRef.current);
   }, []);
 
-  // ================= SAVE LAYOUT =================
   const handleSaveLayout = () => {
     if (isInitializing) return;
 
     const layoutToUse = hasChanges ? seatLayout : initialSeatLayout;
 
     let parsedLayout: any[] = [];
-
     try {
       parsedLayout = JSON.parse(layoutToUse);
     } catch {
@@ -219,12 +235,15 @@ export default function RoomDetailModal({
     );
   };
 
-  // ================= SAVE ROOM =================
   const handleSaveRoomInfo = () => {
     if (isInitializing) return;
 
-    let parsedLayout: any[] = [];
+    if (!name.trim()) {
+      notify.error("Vui lòng nhập tên phòng chiếu.");
+      return;
+    }
 
+    let parsedLayout: any[] = [];
     try {
       parsedLayout = JSON.parse(seatLayout);
     } catch {
@@ -238,7 +257,7 @@ export default function RoomDetailModal({
         id: roomId,
         payload: {
           cinemaId,
-          name,
+          name: name.trim(),
           type,
           totalSeats,
           seatLayout: JSON.stringify(seatMap),
@@ -259,7 +278,6 @@ export default function RoomDetailModal({
     );
   };
 
-  // ================= PARSE FOR BUILDER =================
   const parsedLayout = useMemo<any[]>(() => {
     try {
       return seatLayout && seatLayout !== "[]" ? JSON.parse(seatLayout) : [];
@@ -268,109 +286,199 @@ export default function RoomDetailModal({
     }
   }, [seatLayout]);
 
-  const seatPriceLabels: Record<SeatType, string> = {
-    STANDARD: "Ghế thường",
-    VIP: "Ghế VIP",
-    COUPLE: "Ghế đôi",
-  };
+  const isSaving = updateRoomMutation.isPending || updateSeatMutation.isPending;
 
   const actions = (
-    <>
-      <AppButton
-        variantType="ghost"
-        onClick={onClose}
-        disabled={updateRoomMutation.isPending || updateSeatMutation.isPending}
-      >
-        Đóng
-      </AppButton>
-      <AppButton
-        variantType="outline"
-        onClick={handleSaveRoomInfo}
-        loading={updateRoomMutation.isPending}
-        disabled={isInitializing}
-      >
-        Lưu thông tin phòng
-      </AppButton>
-      <AppButton
-        variantType="primary"
-        onClick={handleSaveLayout}
-        loading={updateSeatMutation.isPending}
-        disabled={isInitializing}
-      >
-        Lưu sơ đồ ghế
-      </AppButton>
-    </>
+    <Box
+      sx={{
+        width: "100%",
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 1.5,
+      }}
+    >
+      <Typography variant="caption" color="text.secondary">
+        {hasChanges
+          ? "Sơ đồ ghế có thay đổi chưa lưu."
+          : `Tổng cộng ${totalSeats} ghế trong sơ đồ hiện tại.`}
+      </Typography>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+        <AppButton variantType="ghost" onClick={onClose} disabled={isSaving}>
+          Đóng
+        </AppButton>
+        <AppButton
+          variantType="outline"
+          onClick={handleSaveRoomInfo}
+          loading={updateRoomMutation.isPending}
+          disabled={isInitializing || updateSeatMutation.isPending}
+        >
+          Lưu thông tin phòng
+        </AppButton>
+        <AppButton
+          variantType="primary"
+          onClick={handleSaveLayout}
+          loading={updateSeatMutation.isPending}
+          disabled={isInitializing || updateRoomMutation.isPending}
+        >
+          Lưu sơ đồ ghế
+        </AppButton>
+      </Box>
+    </Box>
   );
 
   return (
     <AppDialog
       open={open}
-      onClose={
-        updateRoomMutation.isPending || updateSeatMutation.isPending
-          ? undefined
-          : onClose
-      }
+      onClose={isSaving ? undefined : onClose}
       title={name ? `Chỉnh sửa phòng: ${name}` : "Chỉnh sửa phòng chiếu & sơ đồ ghế"}
-      subtitle="Cấu hình thông tin phòng chiếu, thiết kế hàng ghế và giá cơ bản theo loại ghế."
+      subtitle="Cấu hình thông tin phòng chiếu, giá vé theo loại ghế và sơ đồ hàng ghế trực quan."
       actions={actions}
       maxWidth={false}
       PaperProps={{
         sx: {
-          width: "min(96vw, 1460px)",
+          width: "min(96vw, 1380px)",
           maxWidth: "none",
+          maxHeight: "92vh",
         },
       }}
     >
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", lg: "280px minmax(0, 1fr) 260px" },
-          gap: 2.5,
-          alignItems: "start",
-        }}
-      >
-        {/* LEFT: ROOM SETTINGS */}
-        <AdminSection>
-          <AdminSectionBlock sx={{ py: 1.5 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-              Thông tin phòng
-            </Typography>
-          </AdminSectionBlock>
-          <AdminSectionBlock noBorder>
-            <Box display="flex" flexDirection="column" gap={2}>
-              <AppInput
-                size="small"
-                label="Tên phòng"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                InputLabelProps={{ shrink: true }}
-              />
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+        {/* TOP STRIP: ROOM INFO + SEAT PRICING SIDE BY SIDE */}
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", lg: "5fr 7fr" },
+            gap: 2,
+            alignItems: "stretch",
+          }}
+        >
+          {/* ROOM INFO CARD */}
+          <AdminSection sx={{ display: "flex", flexDirection: "column" }}>
+            <AdminSectionBlock
+              sx={{
+                py: 1.25,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 1,
+              }}
+            >
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                Thông tin phòng
+              </Typography>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <AppStatusBadge
+                  status={status === 1 ? "success" : "neutral"}
+                  label={status === 1 ? "HOẠT ĐỘNG" : "TẠM NGƯNG"}
+                />
+                <Switch
+                  size="small"
+                  checked={status === 1}
+                  onChange={(e) => setStatus(e.target.checked ? 1 : 0)}
+                  inputProps={{ "aria-label": "Trạng thái hoạt động phòng" }}
+                />
+              </Box>
+            </AdminSectionBlock>
+            <AdminSectionBlock noBorder sx={{ py: 2, flex: 1 }}>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 140px" },
+                  gap: 2,
+                }}
+              >
+                <AppInput
+                  size="small"
+                  label="Tên phòng"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  InputLabelProps={{ shrink: true }}
+                />
 
-              <AppSelect
-                size="small"
-                label="Loại phòng"
-                value={type}
-                onChange={(e) => setType(String(e.target.value))}
-                options={roomTypes.map((t) => ({ value: t, label: t }))}
-              />
+                <AppSelect
+                  size="small"
+                  label="Loại phòng"
+                  value={type}
+                  onChange={(e) => setType(String(e.target.value))}
+                  options={roomTypes.map((t) => ({ value: t, label: t }))}
+                />
+              </Box>
+            </AdminSectionBlock>
+          </AdminSection>
 
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={status === 1}
-                    onChange={(e) => setStatus(e.target.checked ? 1 : 0)}
+          {/* SEAT PRICING CARD */}
+          <AdminSection sx={{ display: "flex", flexDirection: "column" }}>
+            <AdminSectionBlock
+              sx={{
+                py: 1.25,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 1,
+              }}
+            >
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                Giá vé cơ bản theo loại ghế
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Đơn vị: VNĐ / ghế
+              </Typography>
+            </AdminSectionBlock>
+            <AdminSectionBlock noBorder sx={{ py: 2, flex: 1 }}>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                  gap: 2,
+                }}
+              >
+                {(["STANDARD", "VIP", "COUPLE"] as SeatType[]).map((seatType) => (
+                  <AppInput
+                    key={seatType}
+                    size="small"
+                    type="number"
+                    label={seatPriceMeta[seatType].label}
+                    value={seatPrices[seatType]}
+                    onChange={(e) =>
+                      setSeatPrices({
+                        ...seatPrices,
+                        [seatType]: Math.max(0, Number(e.target.value)),
+                      })
+                    }
+                    startAdornment={
+                      <Box
+                        sx={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: "999px",
+                          bgcolor: seatPriceMeta[seatType].dotColor,
+                          flexShrink: 0,
+                        }}
+                      />
+                    }
+                    endAdornment={
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ fontWeight: 700 }}
+                      >
+                        đ
+                      </Typography>
+                    }
+                    InputLabelProps={{ shrink: true }}
                   />
-                }
-                label={status === 1 ? "Đang hoạt động" : "Tạm ngưng"}
-              />
-            </Box>
-          </AdminSectionBlock>
-        </AdminSection>
+                ))}
+              </Box>
+            </AdminSectionBlock>
+          </AdminSection>
+        </Box>
 
-        {/* CENTER: SEAT LAYOUT BUILDER */}
-        <Box sx={{ minWidth: 0, maxHeight: { lg: "66vh" }, overflowY: "auto", pr: { lg: 0.5 } }}>
+        {/* FULL-WIDTH SEAT LAYOUT BUILDER */}
+        <Box sx={{ minWidth: 0 }}>
           {isInitializing ? (
-            <AdminSection sx={{ p: 4 }}>
+            <AdminSection sx={{ p: 5 }}>
               <AppLoader message="Đang đồng bộ dữ liệu phòng và danh sách ghế..." />
             </AdminSection>
           ) : (
@@ -381,62 +489,6 @@ export default function RoomDetailModal({
             />
           )}
         </Box>
-
-        {/* RIGHT: SEAT PRICES & SUMMARY */}
-        <AdminSection>
-          <AdminSectionBlock sx={{ py: 1.5 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-              Giá vé theo loại ghế
-            </Typography>
-          </AdminSectionBlock>
-          <AdminSectionBlock noBorder>
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              {(["STANDARD", "VIP", "COUPLE"] as SeatType[]).map((seatType) => (
-                <AppInput
-                  key={seatType}
-                  size="small"
-                  type="number"
-                  label={seatPriceLabels[seatType]}
-                  value={seatPrices[seatType]}
-                  onChange={(e) =>
-                    setSeatPrices({
-                      ...seatPrices,
-                      [seatType]: Number(e.target.value),
-                    })
-                  }
-                  endAdornment={
-                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
-                      VNĐ
-                    </Typography>
-                  }
-                  InputLabelProps={{ shrink: true }}
-                />
-              ))}
-
-              <Box
-                sx={{
-                  mt: 0.5,
-                  p: 1.75,
-                  borderRadius: "6px",
-                  border: "1px solid",
-                  borderColor: "divider",
-                  bgcolor: "background.default",
-                }}
-              >
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
-                  Tổng số ghế
-                </Typography>
-                <Typography
-                  variant="h4"
-                  className="tabular-nums"
-                  sx={{ fontWeight: 800, color: "primary.main", mt: 0.25 }}
-                >
-                  {totalSeats}
-                </Typography>
-              </Box>
-            </Box>
-          </AdminSectionBlock>
-        </AdminSection>
       </Box>
     </AppDialog>
   );

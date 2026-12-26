@@ -119,7 +119,7 @@ export default function RegisterPage() {
       title="Tạo tài khoản Cinezo"
       subtitle="Đăng ký thành viên miễn phí để nhận ưu đãi vé xem phim và bắp nước."
       tabs={{ active: "register", loginHref, registerHref }}
-      minHeightClass="min-h-[680px]"
+      minHeightClass="lg:min-h-[680px]"
       formColClass="lg:col-span-7 lg:p-12"
       showcaseColClass="lg:col-span-5 lg:p-11"
       showcase={{
@@ -178,7 +178,7 @@ export default function RegisterPage() {
               type="button"
               onClick={() => handleOtp(getValues("email"))}
               disabled={isSendingOtp || (otpSent && isCoolingDown)}
-              className="h-12 shrink-0 rounded-[6px] bg-[var(--cz-brand-blue-fill)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-fill-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="h-12 min-h-[48px] w-full shrink-0 rounded-[6px] bg-[var(--cz-brand-blue-fill)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-brand-blue-fill-hover)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               {isSendingOtp
                 ? "Đang gửi..."
@@ -225,7 +225,7 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={isRegistering}
-          className="mt-2 flex h-[52px] w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--cz-accent)] text-[15px] font-bold uppercase tracking-wider text-white shadow-sm transition-colors hover:bg-[var(--cz-accent-hover)] disabled:cursor-not-allowed disabled:opacity-65"
+          className="mt-2 flex h-[52px] min-h-[48px] w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--cz-accent)] px-4 text-[15px] font-bold uppercase tracking-wider text-white shadow-sm transition-colors hover:bg-[var(--cz-accent-hover)] disabled:cursor-not-allowed disabled:opacity-65"
         >
           {isRegistering && <Loader2 size={18} className="animate-spin" />}
           {isRegistering ? "Đang xử lý..." : "Hoàn tất đăng ký"}

@@ -11,7 +11,7 @@ Máy Ubuntu tại nhà dùng [2026-12-20-home-deploy.md](2026-12-20-home-deploy.
 | PostgreSQL | 16.16, volume `cinezo-prod_postgres_data`, RAM 1 GB, không publish cổng |
 | Backend | GHCR linux/arm64, Java 25, RAM 1536 MB, heap 1 GB; API 8080, management 8081 chỉ trong Docker |
 | Frontend | GHCR linux/arm64, Node 24, Next.js standalone, RAM 512 MB |
-| Tailscale Funnel | tailscale/tailscale:v1.106.7, RAM 128 MB, auth key tagged không ephemeral, state volume riêng, không publish cổng |
+| Tailscale Funnel | tailscale/tailscale:v1.106.6, RAM 128 MB, auth key tagged không ephemeral, state volume riêng, không publish cổng |
 | Upload | Volume `cinezo-prod_backend_uploads` tại `/application/uploads`, public prefix `/media` |
 | Network | `database` và `application` internal; backend/tailscale có bridge egress cho Modal/OAuth/payment/Tailscale |
 | AI | URL ASGI Modal từ `CINEZO_ASSISTANT_BASE_URL`, internal token khớp Secret Modal, read timeout 170s |

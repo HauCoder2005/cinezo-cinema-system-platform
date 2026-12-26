@@ -2,8 +2,11 @@
 
 import React, { useMemo, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Search, CalendarDays, Eye } from "lucide-react";
+import { Search, Eye } from "lucide-react";
+import AppIconButton from "@/components/common/AppIconButton";
+import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
 import { Invoice, colorPaymentStatus, paymentStatus } from "@/types/data/invoice/invoice";
+import type { IInvoiceItem } from "@/types/data/invoice/type";
 import { useQuery } from "@tanstack/react-query";
 import { useRouteQuery } from "@/hooks/useRouteQuery";
 import CustomPagination from "@/features/admin/table/CustomPagination";
@@ -63,7 +66,7 @@ export default function AdminTicketManagement() {
     });
   }, [searchQuery, serializeQuery, effectiveCinemaId]);
 
-  const { data: invoicesData } = useQuery({
+  const { data: invoicesData, isLoading: isInvoicesLoading } = useQuery({
     ...Invoice.objects.paginateQueryFactory(params),
   });
   const handleSearch = useCallback(() => {
@@ -74,10 +77,91 @@ export default function AdminTicketManagement() {
   }, [keywordInput, updateQuery]);
 
   const statusValue = searchQuery.get("status") ?? "";
-   const handleCinemaChange = 
-     (id: number | null) => {
-       setSelectedCinemaId(id);
-     }
+  const handleCinemaChange = (id: number | null) => {
+    setSelectedCinemaId(id);
+  };
+
+  const columns = useMemo<AppDataTableColumn<IInvoiceItem>[]>(
+    () => [
+      {
+        id: "invoiceNumber",
+        header: "Mã Hóa Đơn",
+        render: (invoice) => (
+          <span className="font-mono text-sm text-[var(--cz-text-muted)]">
+            {invoice.invoiceNumber}
+          </span>
+        ),
+      },
+      {
+        id: "movieTitle",
+        header: "Tên Phim",
+        render: (invoice) => (
+          <span className="text-sm font-medium text-[var(--cz-text)]">
+            {invoice.movieTitle}
+          </span>
+        ),
+      },
+      {
+        id: "cinemaName",
+        header: "Rạp",
+        render: (invoice) => invoice.cinemaName,
+      },
+      {
+        id: "startTime",
+        header: "Thời Gian",
+        render: (invoice) => invoice.startTime,
+      },
+      {
+        id: "customerName",
+        header: "Khách Hàng",
+        render: (invoice) => invoice.customerName || "Khách tại quầy",
+      },
+      {
+        id: "createdAt",
+        header: "Ngày Tạo",
+        render: (invoice) => invoice.createdAt,
+      },
+      {
+        id: "totalPrice",
+        header: "Tổng Tiền",
+        render: (invoice) => (
+          <span className="font-bold text-[var(--cz-text)] tabular-nums">
+            {invoice.totalPrice.toLocaleString("vi-VN")}đ
+          </span>
+        ),
+      },
+      {
+        id: "paymentMethodLabel",
+        header: "Phương Thức",
+        render: (invoice) => invoice.paymentMethodLabel,
+      },
+      {
+        id: "paymentStatus",
+        header: "Trạng Thái",
+        render: (invoice) => (
+          <StatusBadge
+            status={invoice.paymentStatus}
+            label={invoice.paymentStatusLabel}
+          />
+        ),
+      },
+      {
+        id: "actions",
+        header: "Thao tác",
+        align: "right",
+        render: (invoice) => (
+          <div className="flex items-center justify-end gap-1">
+            <Link href={`/admin/tickets/${invoice.bookingCode}`}>
+              <AppIconButton title="Xem chi tiết" color="primary">
+                <Eye size={16} />
+              </AppIconButton>
+            </Link>
+          </div>
+        ),
+      },
+    ],
+    [],
+  );
 
   return (
     <div className="w-full text-[var(--cz-text)] font-sans">
@@ -150,129 +234,16 @@ export default function AdminTicketManagement() {
         </div>
 
         {/* Bảng dữ liệu */}
-        <div className="overflow-x-auto">
-          <div className="inline-block min-w-full align-middle">
-            <div className="overflow-hidden rounded-lg border border-[var(--cz-border)] shadow-sm">
-              <table className="min-w-full divide-y divide-[var(--cz-border)]">
-                <thead className="bg-[var(--cz-elevated)]">
-                  <tr>
-                    <th
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold text-[var(--cz-text-muted)] uppercase tracking-wider"
-                    >
-                      Mã Hóa Đơn
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold text-[var(--cz-text-muted)] uppercase tracking-wider"
-                    >
-                      Tên Phim
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold text-[var(--cz-text-muted)] uppercase tracking-wider"
-                    >
-                      Rạp
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold text-[var(--cz-text-muted)] uppercase tracking-wider"
-                    >
-                      Thời Gian
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold text-[var(--cz-text-muted)] uppercase tracking-wider"
-                    >
-                      Khách Hàng
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold text-[var(--cz-text-muted)] uppercase tracking-wider"
-                    >
-                      Ngày Tạo
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold text-[var(--cz-text-muted)] uppercase tracking-wider"
-                    >
-                      Tổng Tiền
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold text-[var(--cz-text-muted)] uppercase tracking-wider"
-                    >
-                      Phương Thức
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold text-[var(--cz-text-muted)] uppercase tracking-wider"
-                    >
-                      Trạng Thái
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold text-[var(--cz-text-muted)] uppercase tracking-wider"
-                    >
-                      Hành Động
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--cz-border)] bg-[var(--cz-window)]">
-                  {/* Row 1 */}
-                  {invoicesData?.data?.map((invoice) => (
-                    <tr
-                      className="hover:bg-[var(--cz-subtle)] transition-colors"
-                      key={invoice.bookingCode}
-                    >
-                      <td className="px-4 py-4 whitespace-nowrap text-sm font-mono text-[var(--cz-text-muted)]">
-                        {invoice.invoiceNumber}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-[var(--cz-text)] font-medium">
-                        {invoice.movieTitle}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-[var(--cz-text-muted)]">
-                        {invoice.cinemaName}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-[var(--cz-text-muted)]">
-                        {invoice.startTime}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-[var(--cz-text-muted)]">
-                        {invoice.customerName || "Khách tại quầy"}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-[var(--cz-text-muted)]">
-                        {invoice.createdAt}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-[var(--cz-text)] font-bold">
-                        {invoice.totalPrice.toLocaleString("vi-VN")}đ
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-[var(--cz-text-muted)]">
-                        {invoice.paymentMethodLabel}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <StatusBadge
-                          status={invoice.paymentStatus}
-                          label={invoice.paymentStatusLabel}
-                        />
-                      </td>
-                      <td className="px-4 py-4  text-sm font-medium">
-                        <div className="flex items-center gap-2">
-                          <Link
-                            className="text-[var(--cz-text-subtle)] hover:text-[#ec131e] transition-colors"
-                            title="Xem chi tiết"
-                            href={`/admin/tickets/${invoice.bookingCode}`}
-                          >
-                            <Eye size={16} />
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        <AppDataTable
+          columns={columns}
+          rows={invoicesData?.data ?? []}
+          rowKey={(invoice) => invoice.bookingCode}
+          loading={isInvoicesLoading}
+          loadingMessage="Đang tải danh sách hóa đơn..."
+          emptyMessage="Chưa có hóa đơn nào phù hợp."
+          bordered
+          minWidth={1050}
+        />
 
         {/* Phân trang (Pagination) */}
         <CustomPagination

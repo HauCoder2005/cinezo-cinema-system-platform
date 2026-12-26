@@ -45,29 +45,29 @@ export default function AuthSplitLayout({
   children,
   showcase,
   tabs,
-  maxWidthClass = "max-w-[1160px]",
-  minHeightClass = "min-h-[640px]",
+  maxWidthClass = "md:max-w-[600px] lg:max-w-[1160px]",
+  minHeightClass = "lg:min-h-[640px]",
   formColClass = "lg:col-span-6 lg:p-14",
   showcaseColClass = "lg:col-span-6 lg:p-12",
 }: AuthSplitLayoutProps) {
   return (
-    <main className="flex min-h-[calc(100vh-124px)] items-center justify-center bg-[var(--cz-canvas)] px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
+    <main className="flex min-h-[calc(100vh-124px)] items-center justify-center bg-[var(--cz-canvas)] px-4 py-6 sm:px-5 sm:py-8 md:px-6 md:py-10 lg:px-10 lg:py-14">
       <div
         className={`w-full ${maxWidthClass} overflow-hidden rounded-[8px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] shadow-[var(--cz-shadow-popover)]`}
       >
         <div className={`grid ${minHeightClass} grid-cols-1 lg:grid-cols-12`}>
-          <div className={`flex flex-col justify-center p-7 sm:p-10 ${formColClass}`}>
-            <div className={tabs ? "mb-6" : "mb-5"}>
+          <div className={`flex min-w-0 flex-col justify-center p-4 sm:p-5 md:p-10 ${formColClass}`}>
+            <div className={tabs ? "mb-5 sm:mb-6" : "mb-5"}>
               <Link href="/" className="inline-flex items-center no-underline">
-                <CinezoLogo className="h-11 w-auto sm:h-12" />
+                <CinezoLogo className="h-10 w-auto sm:h-12" />
               </Link>
             </div>
 
             {tabs && (
-              <div className="mb-7 flex border-b border-[var(--cz-border)]">
+              <div className="mb-6 flex border-b border-[var(--cz-border)] sm:mb-7">
                 <Link
                   href={tabs.loginHref}
-                  className={`relative flex-1 pb-3.5 text-center font-heading text-base font-bold uppercase tracking-wider transition-colors sm:text-lg ${
+                  className={`relative flex min-h-[44px] flex-1 items-center justify-center px-2 py-2.5 text-center font-heading text-[15px] font-bold uppercase tracking-wider transition-colors sm:min-h-[48px] sm:text-lg ${
                     tabs.active === "login"
                       ? "text-[var(--cz-brand-blue)]"
                       : "text-[var(--cz-text-muted)] hover:text-[var(--cz-text)]"
@@ -80,7 +80,7 @@ export default function AuthSplitLayout({
                 </Link>
                 <Link
                   href={tabs.registerHref}
-                  className={`relative flex-1 pb-3.5 text-center font-heading text-base font-bold uppercase tracking-wider transition-colors sm:text-lg ${
+                  className={`relative flex min-h-[44px] flex-1 items-center justify-center px-2 py-2.5 text-center font-heading text-[15px] font-bold uppercase tracking-wider transition-colors sm:min-h-[48px] sm:text-lg ${
                     tabs.active === "register"
                       ? "text-[var(--cz-brand-blue)]"
                       : "text-[var(--cz-text-muted)] hover:text-[var(--cz-text)]"
@@ -94,11 +94,11 @@ export default function AuthSplitLayout({
               </div>
             )}
 
-            <div className="mb-6">
-              <h1 className="font-heading text-3xl font-bold text-[var(--cz-text)] sm:text-[34px]">
+            <div className="mb-5 sm:mb-6">
+              <h1 className="font-heading text-2xl font-bold leading-tight text-[var(--cz-text)] sm:text-3xl lg:text-[34px]">
                 {title}
               </h1>
-              <p className="mt-1.5 text-sm text-[var(--cz-text-muted)] sm:text-base">
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--cz-text-muted)] sm:text-base">
                 {subtitle}
               </p>
             </div>
