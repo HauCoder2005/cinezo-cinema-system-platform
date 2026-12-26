@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +20,6 @@ import com.cinezo.repositories.reporting.DashboardRepository.DailyRevenueRow;
 import com.cinezo.repositories.reporting.DashboardRepository.MovieOptionRow;
 import com.cinezo.repositories.reporting.DashboardRepository.MovieRevenueRankingRow;
 import com.cinezo.repositories.reporting.DashboardRepository.RevenueSummaryRow;
-import com.cinezo.security.AuthUserPrincipal;
 
 @Service
 public class DashboardService {
@@ -34,7 +32,7 @@ public class DashboardService {
 
     public OccupancyReportResponseDTO getOccupancyReport(Authentication authentication,
             LocalDate startDate, LocalDate endDate, Integer cinemaId) {
-        UserScope scope = resolveScope(authentication, cinemaId);
+        var scope = ReportScopeResolver.resolveScope(authentication, cinemaId);
         if (startDate == null || endDate == null || startDate.isAfter(endDate)
                 || ChronoUnit.DAYS.between(startDate, endDate) >= 92
                 || endDate.equals(LocalDate.MAX)) {
@@ -68,7 +66,7 @@ public class DashboardService {
         Integer cinemaId,
         Integer movieId
     ) {
-        UserScope scope = resolveScope(authentication, cinemaId);
+        var scope = ReportScopeResolver.resolveScope(authentication, cinemaId);
 
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
             throw new IllegalArgumentException("Start date must be less than or equal to end date.");
@@ -142,7 +140,7 @@ public class DashboardService {
         Authentication authentication,
         Integer cinemaId
     ) {
-        UserScope scope = resolveScope(authentication, cinemaId);
+        var scope = ReportScopeResolver.resolveScope(authentication, cinemaId);
 
         List<MovieOptionRow> rows = repository.findReportMovieOptions(scope.cinemaId());
         List<ReportMovieOptionDTO> result = new ArrayList<>();
@@ -156,31 +154,6 @@ public class DashboardService {
         }
 
         return result;
-    }
-
-    private UserScope resolveScope(Authentication authentication, Integer requestedCinemaId) {
-        if (authentication == null || !(authentication.getPrincipal() instanceof AuthUserPrincipal principal)) {
-            throw new AccessDeniedException("Không có quyền truy cập báo cáo doanh thu");
-        }
-
-        String role = principal.role();
-
-        if ("ADMIN".equals(role)) {
-            return new UserScope("ADMIN", requestedCinemaId);
-        }
-
-        if ("MANAGER".equals(role)) {
-            Integer assignedCinemaId = principal.cinemaId();
-            if (assignedCinemaId == null) {
-                throw new AccessDeniedException("Quản lý chưa được gán rạp");
-            }
-            if (requestedCinemaId != null && !assignedCinemaId.equals(requestedCinemaId)) {
-                throw new AccessDeniedException("Bạn chỉ được xem số liệu chi nhánh của mình");
-            }
-            return new UserScope("MANAGER", assignedCinemaId);
-        }
-
-        throw new AccessDeniedException("Không có quyền truy cập báo cáo doanh thu");
     }
 
     private List<RevenueReportResponseDTO.DailyRevenue> mapDailyRevenue(List<DailyRevenueRow> rows) {
@@ -255,6 +228,4 @@ public class DashboardService {
         return result;
     }
 
-    private record UserScope(String role, Integer cinemaId) {
-    }
 }

@@ -1,19 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Paper from "@mui/material/Paper";
+import React, { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { Pencil } from "lucide-react";
 import dayjs from "dayjs";
 import { IPost } from "@/types/data/post/type";
-import EditPostModal from "./modal/EditPostModal";
+import { isRecordActive } from "@/utils/format";
+import { resolveMediaUrl } from "@/utils/media";
+import PostFormModal from "./modal/PostFormModal";
+import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
 import AppStatusBadge from "@/components/common/AppStatusBadge";
 import AppIconButton from "@/components/common/AppIconButton";
 
@@ -23,7 +19,6 @@ interface PostTableProp {
 }
 
 export default function PostTable({ post, refetchPost }: PostTableProp) {
-  const urlImage = process.env.NEXT_PUBLIC_IMAGE_URL || "";
   const [openEditPostModal, setEditPostModal] = useState(false);
   const [selectedPost, setSelectedPost] = useState<IPost | null>(null);
 
@@ -32,98 +27,103 @@ export default function PostTable({ post, refetchPost }: PostTableProp) {
     setEditPostModal(true);
   };
 
+  const columns = useMemo<AppDataTableColumn<IPost>[]>(
+    () => [
+      {
+        id: "cover",
+        header: "Ảnh bìa",
+        render: (item) => {
+          const coverSrc = item.coverUrl ? resolveMediaUrl(item.coverUrl) : "";
+          return (
+            <Box
+              sx={{
+                width: 56,
+                height: 38,
+                backgroundImage: coverSrc ? `url(${coverSrc})` : "none",
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                borderRadius: "4px",
+                bgcolor: "background.default",
+                border: "1px solid",
+                borderColor: "divider",
+              }}
+            />
+          );
+        },
+      },
+      {
+        id: "title",
+        header: "Tiêu đề",
+        render: (item) => (
+          <>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+              {item.title}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+              {item.excerpt ? `${item.excerpt.slice(0, 60)}...` : "--"}
+            </Typography>
+          </>
+        ),
+      },
+      {
+        id: "category",
+        header: "Danh mục",
+        render: (item) => (
+          <Typography variant="caption" sx={{ fontWeight: 700, color: "primary.main" }}>
+            {item.category || "TIN TỨC"}
+          </Typography>
+        ),
+      },
+      {
+        id: "status",
+        header: "Trạng thái",
+        render: (item) => {
+          const isPublished = isRecordActive(item.published);
+          return (
+            <AppStatusBadge
+              status={isPublished ? "success" : "neutral"}
+              label={isPublished ? "Đã xuất bản" : "Bản nháp"}
+            />
+          );
+        },
+      },
+      {
+        id: "publishedAt",
+        header: "Ngày xuất bản",
+        render: (item) =>
+          item.publishedAt ? dayjs(item.publishedAt).format("DD/MM/YYYY") : "--",
+      },
+      {
+        id: "actions",
+        header: "Thao tác",
+        align: "right",
+        render: (item) => (
+          <AppIconButton
+            title="Chỉnh sửa"
+            color="primary"
+            onClick={() => handleClickIconEdit(item)}
+          >
+            <Pencil size={16} />
+          </AppIconButton>
+        ),
+      },
+    ],
+    [],
+  );
+
   return (
     <>
-      <TableContainer
-        component={Paper}
-        elevation={0}
-        sx={{
-          border: "1px solid",
-          borderColor: "divider",
-          borderRadius: "2px",
-          bgcolor: "background.paper",
-        }}
-      >
-        <Table sx={{ minWidth: 700 }}>
-          <TableHead sx={{ bgcolor: "action.hover" }}>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 700 }}>Ảnh bìa</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Tiêu đề</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Danh mục</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Ngày xuất bản</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700 }}>Thao tác</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {post.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} align="center" sx={{ py: 6, color: "text.secondary" }}>
-                  Chưa có bài viết nào.
-                </TableCell>
-              </TableRow>
-            ) : (
-              post.map((item) => {
-                const isPublished = item.published === true || item.published === 1;
-
-                return (
-                  <TableRow key={item.id} hover sx={{ "&:last-child td, &:last-child th": { border: 0 } }}>
-                    <TableCell>
-                      <Box
-                        sx={{
-                          width: 56,
-                          height: 38,
-                          backgroundImage: `url(${urlImage}${item.coverUrl})`,
-                          backgroundSize: "cover",
-                          backgroundPosition: "center",
-                          borderRadius: "2px",
-                          bgcolor: "background.default",
-                          border: "1px solid",
-                          borderColor: "divider",
-                        }}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                        {item.title}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                        {item.excerpt ? `${item.excerpt.slice(0, 60)}...` : "--"}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="caption" sx={{ fontWeight: 700, color: "primary.main" }}>
-                        {item.category || "TIN TỨC"}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <AppStatusBadge
-                        status={isPublished ? "success" : "neutral"}
-                        label={isPublished ? "Đã xuất bản" : "Bản nháp"}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      {item.publishedAt ? dayjs(item.publishedAt).format("DD/MM/YYYY") : "--"}
-                    </TableCell>
-                    <TableCell align="right">
-                      <AppIconButton
-                        title="Chỉnh sửa"
-                        color="primary"
-                        onClick={() => handleClickIconEdit(item)}
-                      >
-                        <Pencil size={16} />
-                      </AppIconButton>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <AppDataTable
+        columns={columns}
+        rows={post}
+        rowKey={(item) => item.id}
+        emptyMessage="Chưa có bài viết nào."
+        minWidth={700}
+      />
 
       {selectedPost && openEditPostModal && (
-        <EditPostModal
+        <PostFormModal
+          mode="edit"
           open={openEditPostModal}
           onClose={() => {
             setEditPostModal(false);

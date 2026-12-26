@@ -24,7 +24,7 @@ export class MovieReview extends Model {
       queryKey: [this.queryKeys.all, movieId, page, perPage],
       queryFn: () =>
         this.api
-          .get<IPaginateResponse<IMovieReview[]>>({
+          .get<IPaginateResponse<IMovieReview>>({
             url: `/client/reviews/${movieId}/comment`,
             params: { page, perPage },
           })

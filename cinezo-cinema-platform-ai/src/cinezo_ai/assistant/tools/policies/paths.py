@@ -1,0 +1,1 @@
+SEARCH = "/api/public/policies"

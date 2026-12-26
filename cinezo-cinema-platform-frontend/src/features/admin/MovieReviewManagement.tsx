@@ -2,12 +2,11 @@
 
 import React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Dialog from "@mui/material/Dialog";
-import DialogTitle from "@mui/material/DialogTitle";
-import DialogContent from "@mui/material/DialogContent";
-import DialogActions from "@mui/material/DialogActions";
-import Button from "@mui/material/Button";
+import AppDialog from "@/components/common/AppDialog";
+import AppConfirmDialog from "@/components/common/AppConfirmDialog";
+import AppButton from "@/components/common/AppButton";
 import { notify } from "@/lib/notifications";
+import { getInitials } from "@/utils/format";
 import {
   IconEye,
   IconEyeOff,
@@ -27,15 +26,6 @@ function formatDateTime(v?: string | null) {
   if (!v) return "-";
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString("vi-VN");
-}
-
-function initials(name: string) {
-  const parts = String(name || "")
-    .trim()
-    .split(/\s+/);
-  const a = parts[0]?.[0] ?? "";
-  const b = parts[parts.length - 1]?.[0] ?? "";
-  return (a + b).toUpperCase() || "U";
 }
 
 function Stars({ value }: { value: number }) {
@@ -446,7 +436,7 @@ export default function MovieReviewManagement() {
                       <td className="px-4 py-3.5 align-top">
                         <div className="flex items-center gap-3">
                           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[7px] bg-[var(--cz-elevated)] text-xs font-bold text-[var(--cz-text)] border border-[var(--cz-border)]">
-                            {initials(r.userFullName)}
+                            {getInitials(r.userFullName, "U")}
                           </div>
                           <div className="min-w-0">
                             <div className="text-sm font-bold text-[var(--cz-text)]">
@@ -566,69 +556,73 @@ export default function MovieReviewManagement() {
         </div>
       </div>
 
-      {/* View Detail Dialog */}
-      <Dialog
+      <AppDialog
         open={openView}
         onClose={() => setOpenView(false)}
+        title="Chi tiết đánh giá"
         maxWidth="sm"
-        fullWidth
+        actions={
+          <AppButton variantType="ghost" onClick={() => setOpenView(false)}>
+            Đóng
+          </AppButton>
+        }
       >
-        <DialogTitle sx={{ fontWeight: 700 }}>Chi tiết đánh giá</DialogTitle>
-        <DialogContent dividers>
-          <div className="space-y-2.5 text-sm text-[var(--cz-text)]">
-            <div>
-              <span className="font-bold text-[var(--cz-text-muted)]">Khách hàng: </span>
-              {viewRow?.userFullName}
-            </div>
-            <div>
-              <span className="font-bold text-[var(--cz-text-muted)]">Email: </span>
-              {viewRow?.userEmail}
-            </div>
-            <div>
-              <span className="font-bold text-[var(--cz-text-muted)]">Phim: </span>
-              {viewRow?.movieTitle}
-            </div>
+        <div className="space-y-2.5 text-sm text-[var(--cz-text)]">
+          <div>
+            <span className="font-bold text-[var(--cz-text-muted)]">Khách hàng: </span>
+            {viewRow?.userFullName}
+          </div>
+          <div>
+            <span className="font-bold text-[var(--cz-text-muted)]">Email: </span>
+            {viewRow?.userEmail}
+          </div>
+          <div>
+            <span className="font-bold text-[var(--cz-text-muted)]">Phim: </span>
+            {viewRow?.movieTitle}
+          </div>
 
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-[var(--cz-text-muted)]">Đánh giá: </span>
-              {viewRow ? <Stars value={viewRow.rating} /> : null}
-            </div>
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-[var(--cz-text-muted)]">Đánh giá: </span>
+            {viewRow ? <Stars value={viewRow.rating} /> : null}
+          </div>
 
-            <div>
-              <span className="font-bold text-[var(--cz-text-muted)]">Ngày đăng: </span>
-              {formatDateTime(viewRow?.createdAt)}
-            </div>
+          <div>
+            <span className="font-bold text-[var(--cz-text-muted)]">Ngày đăng: </span>
+            {formatDateTime(viewRow?.createdAt)}
+          </div>
 
-            <div>
-              <span className="font-bold text-[var(--cz-text-muted)]">Trạng thái: </span>
-              {viewRow ? (readHidden(viewRow as unknown as Record<string, unknown>) ? "Đã ẩn" : "Đang hiển thị") : "-"}
-            </div>
+          <div>
+            <span className="font-bold text-[var(--cz-text-muted)]">Trạng thái: </span>
+            {viewRow
+              ? readHidden(viewRow as unknown as Record<string, unknown>)
+                ? "Đã ẩn"
+                : "Đang hiển thị"
+              : "-"}
+          </div>
 
-            <div className="pt-1">
-              <span className="font-bold text-[var(--cz-text-muted)]">Nội dung:</span>
-              <div className="mt-1.5 whitespace-pre-wrap rounded-[6px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] p-3 text-[var(--cz-text)]">
-                {viewRow?.comment ?? ""}
-              </div>
+          <div className="pt-1">
+            <span className="font-bold text-[var(--cz-text-muted)]">Nội dung:</span>
+            <div className="mt-1.5 whitespace-pre-wrap rounded-[6px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] p-3 text-[var(--cz-text)]">
+              {viewRow?.comment ?? ""}
             </div>
           </div>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, py: 1.5 }}>
-          <Button onClick={() => setOpenView(false)} variant="outlined" size="small">
-            Đóng
-          </Button>
-        </DialogActions>
-      </Dialog>
+        </div>
+      </AppDialog>
 
-      {/* Confirm Toggle Visibility Dialog */}
-      <Dialog
+      <AppConfirmDialog
         open={openConfirm}
         onClose={closeConfirm}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle sx={{ fontWeight: 700 }}>Xác nhận thao tác</DialogTitle>
-
-        <DialogContent dividers>
+        onConfirm={() => {
+          if (!confirmData) return;
+          closeConfirm();
+          runToggle(confirmData);
+        }}
+        loading={confirmData?.id != null && pendingId === confirmData.id}
+        severity={confirmData?.nextHidden ? "danger" : "info"}
+        title="Xác nhận thao tác"
+        confirmText={confirmData?.nextHidden ? "Ẩn đánh giá" : "Hiện lại"}
+        cancelText="Huỷ"
+        message={
           <div className="space-y-2.5 text-sm text-[var(--cz-text)]">
             <div>
               {confirmData?.nextHidden ? (
@@ -660,28 +654,8 @@ export default function MovieReviewManagement() {
               </div>
             ) : null}
           </div>
-        </DialogContent>
-
-        <DialogActions sx={{ px: 3, py: 1.5 }}>
-          <Button onClick={closeConfirm} variant="outlined" size="small">
-            Huỷ
-          </Button>
-
-          <Button
-            onClick={() => {
-              if (!confirmData) return;
-              closeConfirm();
-              runToggle(confirmData);
-            }}
-            variant="contained"
-            size="small"
-            color={confirmData?.nextHidden ? "error" : "success"}
-            disabled={confirmData?.id != null && pendingId === confirmData.id}
-          >
-            {confirmData?.nextHidden ? "Ẩn đánh giá" : "Hiện lại"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        }
+      />
     </div>
   );
 }

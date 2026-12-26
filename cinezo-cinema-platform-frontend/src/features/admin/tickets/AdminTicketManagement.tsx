@@ -60,7 +60,6 @@ export default function AdminTicketManagement() {
       cinemaId: effectiveCinemaId?.toString() || undefined,
       keyword: searchQuery.get("keyword"),
       status: searchQuery.get("status"),
-      paymentMethod: searchQuery.get("paymentMethod"),
     });
   }, [searchQuery, serializeQuery, effectiveCinemaId]);
 

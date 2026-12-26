@@ -2,26 +2,27 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounce } from "use-debounce";
-import type { IPaginateResponse } from "@/types/core/api-types";
-import { Post, IPost } from "@/types/data/post";
+import { Post, IPost, type IPostPageResponse } from "@/types/data/post";
 import { formatDateVi } from "@/utils/format";
 import { PageContainer } from "@/components/ui/SectionWindow";
 import ResilientImage from "@/components/common/ResilientImage";
 import {
+  ClientFilterChips,
+  ClientPagination,
+  ClientSearchInput,
+  ClientStateBox,
+} from "@/components/common/client";
+import {
   IconCalendar,
-  IconChevronLeft,
   IconChevronRight,
-  IconClose,
   IconNews,
-  IconReset,
-  IconSearch,
 } from "@/components/icons/CinezoIcons";
 
 interface NewsListProps {
-  initialData?: IPaginateResponse<IPost> | null;
+  initialData?: IPostPageResponse | null;
   initialPage?: number;
   initialPerPage?: number;
 }
@@ -31,7 +32,6 @@ export default function NewsList({
   initialPage = 1,
   initialPerPage = 7,
 }: NewsListProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch] = useDebounce(searchTerm, 220);
@@ -45,31 +45,33 @@ export default function NewsList({
     (next: { page?: string | number }) => {
       const nextPage = Math.max(1, Number(next.page || 1));
       setCurrentPage(nextPage);
-      const qs = new URLSearchParams();
-      if (nextPage > 1) qs.set("page", String(nextPage));
-      if (perPage !== 7) qs.set("perPage", String(perPage));
-      const str = qs.toString();
-      router.replace(str ? `${pathname}?${str}` : pathname, { scroll: false });
+      if (typeof window !== "undefined") {
+        const qs = new URLSearchParams();
+        if (nextPage > 1) qs.set("page", String(nextPage));
+        if (perPage !== 7) qs.set("pageSize", String(perPage));
+        const str = qs.toString();
+        window.history.replaceState(null, "", str ? `${pathname}?${str}` : pathname);
+      }
     },
-    [pathname, perPage, router],
-  );
-
-  const queryParam = useMemo(
-    () => ({ page: currentPage, perPage }),
-    [currentPage, perPage],
+    [pathname, perPage],
   );
 
   const { data, isLoading, isError, refetch } = useQuery({
-    ...Post.objects.paginateQueryFactory(queryParam),
+    ...Post.getPosts(debouncedSearch.trim(), currentPage, perPage),
     initialData:
-      currentPage === initialPage && perPage === initialPerPage
+      currentPage === initialPage &&
+      perPage === initialPerPage &&
+      !debouncedSearch.trim()
         ? (initialData ?? undefined)
         : undefined,
   });
 
   const posts: IPost[] = useMemo(() => data?.data ?? [], [data]);
-  const meta = data?.meta;
-  const totalPages = Math.max(1, Math.ceil((meta?.total || posts.length) / perPage));
+  const totalItems = Number(data?.totalItems ?? posts.length);
+  const totalPages = Math.max(
+    1,
+    Number(data?.totalPages || Math.ceil(totalItems / perPage)),
+  );
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -134,30 +136,15 @@ export default function NewsList({
 
             {/* Search & Sort Controls */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="relative w-full sm:w-72">
-                <IconSearch
-                  size={17}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--cz-text-subtle)]"
-                />
-                <input
-                  type="search"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Tìm bài viết, ưu đãi..."
-                  aria-label="Tìm kiếm bài viết"
-                  className="h-11 w-full rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] pl-10 pr-9 text-sm font-medium text-[var(--cz-text)] placeholder:text-[var(--cz-text-subtle)] focus:border-[var(--cz-brand-blue)] focus:outline-none"
-                />
-                {searchTerm && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchTerm("")}
-                    aria-label="Xóa từ khóa"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[4px] p-1 text-[var(--cz-text-muted)] hover:bg-[var(--cz-subtle)]"
-                  >
-                    <IconClose size={15} />
-                  </button>
-                )}
-              </div>
+              <ClientSearchInput
+                value={searchTerm}
+                onChange={setSearchTerm}
+                placeholder="Tìm bài viết, ưu đãi..."
+                ariaLabel="Tìm kiếm bài viết"
+                clearAriaLabel="Xóa từ khóa"
+                className="w-full sm:w-72"
+                surface="elevated"
+              />
 
               <div className="inline-flex h-11 shrink-0 items-center overflow-hidden rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] p-1">
                 <button
@@ -186,38 +173,16 @@ export default function NewsList({
             </div>
           </div>
 
-          {/* Dynamic Category Pills */}
           {categories.length > 0 && (
-            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[var(--cz-border)] pt-5">
-              <button
-                type="button"
-                onClick={() => setSelectedCategory("")}
-                className={`rounded-[6px] border px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
-                  selectedCategory === ""
-                    ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
-                    : "border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] text-[var(--cz-text-muted)] hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-text)]"
-                }`}
-              >
-                Tất cả bài viết
-              </button>
-              {categories.map((cat) => {
-                const active = selectedCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setSelectedCategory(active ? "" : cat)}
-                    className={`rounded-[6px] border px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
-                      active
-                        ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
-                        : "border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] text-[var(--cz-text-muted)] hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-text)]"
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
-            </div>
+            <ClientFilterChips
+              options={categories.map((cat) => ({ value: cat, label: cat }))}
+              value={selectedCategory}
+              onChange={setSelectedCategory}
+              allLabel="Tất cả bài viết"
+              surface="elevated"
+              size="sm"
+              className="mt-5 border-t border-[var(--cz-border)] pt-5"
+            />
           )}
         </div>
 
@@ -232,43 +197,28 @@ export default function NewsList({
             </div>
           </div>
         ) : isError ? (
-          <div className="rounded-[8px] border border-[var(--cz-danger)] bg-[var(--cz-window)] py-16 text-center">
-            <p className="font-heading text-xl font-bold text-[var(--cz-text)]">
-              Không thể tải tin tức & ưu đãi
-            </p>
-            <p className="mt-1.5 text-sm text-[var(--cz-text-muted)]">
-              Đã có lỗi khi kết nối dữ liệu. Vui lòng thử lại.
-            </p>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="mt-5 inline-flex items-center gap-2 rounded-[6px] bg-[var(--cz-accent)] px-6 py-2.5 text-sm font-bold text-white hover:bg-[var(--cz-accent-hover)]"
-            >
-              <IconReset size={16} />
-              Tải lại ngay
-            </button>
-          </div>
+          <ClientStateBox
+            variant="error"
+            title="Không thể tải tin tức & ưu đãi"
+            description="Đã có lỗi khi kết nối dữ liệu. Vui lòng thử lại."
+            actionLabel="Tải lại ngay"
+            onAction={() => refetch()}
+          />
         ) : filteredPosts.length === 0 ? (
-          <div className="rounded-[8px] border border-dashed border-[var(--cz-border-strong)] bg-[var(--cz-window)] py-16 text-center">
-            <p className="font-heading text-xl font-bold text-[var(--cz-text)]">
-              Chưa có bài viết phù hợp
-            </p>
-            <p className="mt-1.5 text-sm text-[var(--cz-text-muted)]">
-              Thử đổi từ khóa tìm kiếm hoặc chọn danh mục khác.
-            </p>
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchTerm("");
-                  setSelectedCategory("");
-                }}
-                className="mt-5 rounded-[6px] border border-[var(--cz-brand-blue)] px-5 py-2.5 text-sm font-bold text-[var(--cz-brand-blue)] hover:bg-[var(--cz-brand-blue)] hover:text-white"
-              >
-                Xem tất cả bài viết
-              </button>
-            )}
-          </div>
+          <ClientStateBox
+            variant="empty"
+            title="Chưa có bài viết phù hợp"
+            description="Thử đổi từ khóa tìm kiếm hoặc chọn danh mục khác."
+            actionLabel={hasFilters ? "Xem tất cả bài viết" : undefined}
+            onAction={
+              hasFilters
+                ? () => {
+                    setSearchTerm("");
+                    setSelectedCategory("");
+                  }
+                : undefined
+            }
+          />
         ) : (
           <div className="space-y-8">
             {/* Editorial Featured Spotlight */}
@@ -360,46 +310,13 @@ export default function NewsList({
               ))}
             </div>
 
-            {/* Clean Pagination */}
-            {totalPages > 1 && (
-              <nav
-                aria-label="Phân trang tin tức"
-                className="flex items-center justify-center gap-2 pt-4"
-              >
-                <button
-                  type="button"
-                  disabled={currentPage <= 1}
-                  onClick={() => updateQuery({ page: String(currentPage - 1) })}
-                  className="inline-flex h-10 items-center gap-1 rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] px-3.5 text-sm font-bold text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)] disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <IconChevronLeft size={16} />
-                  Trước
-                </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => updateQuery({ page: String(p) })}
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-[6px] border text-sm font-bold ${
-                      p === currentPage
-                        ? "border-[var(--cz-brand-blue-fill)] bg-[var(--cz-brand-blue-fill)] text-white"
-                        : "border-[var(--cz-border-strong)] bg-[var(--cz-window)] text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)]"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  disabled={currentPage >= totalPages}
-                  onClick={() => updateQuery({ page: String(currentPage + 1) })}
-                  className="inline-flex h-10 items-center gap-1 rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] px-3.5 text-sm font-bold text-[var(--cz-text)] hover:border-[var(--cz-brand-blue)] disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  Sau
-                  <IconChevronRight size={16} />
-                </button>
-              </nav>
-            )}
+            <ClientPagination
+              page={currentPage}
+              totalPages={totalPages}
+              onPageChange={(nextPage) => updateQuery({ page: String(nextPage) })}
+              ariaLabel="Phân trang tin tức"
+              className="pt-4"
+            />
           </div>
         )}
       </PageContainer>

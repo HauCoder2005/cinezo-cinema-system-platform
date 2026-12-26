@@ -27,6 +27,7 @@ import {
   STAFF_SCHEDULE_MAX_ACTIVE_HOURS_PER_DAY,
   STAFF_SCHEDULE_MAX_ACTIVE_SHIFTS_PER_DAY,
   sortByName,
+  type StaffScheduleOption,
   summarizeCellLoad,
   toIsoDate,
 } from "@/features/admin/StaffSchedule/staffScheduleUtils";
@@ -34,13 +35,17 @@ import {
   staffScheduleRoboto,
   staffScheduleSurface,
 } from "@/features/admin/StaffSchedule/staffScheduleTheme";
-import ManagerScheduleTabs from "@/features/admin/StaffSchedule/ManagerScheduleTabs";
+import {
+  ManagerScheduleHeader,
+  WeekRangeSwitcher,
+} from "@/features/admin/StaffSchedule/ScheduleControls";
 import {
   getManagerCinemaId,
   resolveManagerCinemaName,
 } from "@/features/admin/StaffSchedule/managerCinemaUtils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/hooks/useNotification";
+import AppConfirmDialog from "@/components/common/AppConfirmDialog";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import AppButton from "@/components/common/AppButton";
 import { Cinema } from "@/types/data/cinema/cinema";
@@ -62,16 +67,6 @@ import {
 } from "@/types/data/staff";
 
 type StaffScheduleScreenMode = "overview" | "assign";
-
-interface StaffScheduleOption {
-  id: number;
-  avatarUrl?: string | null;
-  cinemaId?: number | string | null;
-  cinemaName?: string | null;
-  fullName: string;
-  position?: string | null;
-  roleName?: string | null;
-}
 
 const fieldClass =
   "h-10 w-full rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] px-3 text-sm font-medium text-[var(--cz-text)] placeholder:text-[var(--cz-text-subtle)] outline-none transition focus:border-[var(--cz-accent)] focus:ring-0";
@@ -118,35 +113,16 @@ function WeekSwitcher({
   onNext: () => void;
 }) {
   return (
-    <div className="space-y-2">
-      <div className="text-[11px] font-black uppercase tracking-[0.14em] text-[var(--cz-text-muted)]">
-        Tuần
-      </div>
-      <div className="text-sm font-bold text-[var(--cz-text)]">{weekLabel}</div>
-      <div className="grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          onClick={onPrev}
-          className="rounded-[6px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] px-3 py-2 text-sm font-bold text-[var(--cz-text)] transition hover:border-[var(--cz-accent)] hover:bg-[var(--cz-subtle)]"
-        >
-          Trước
-        </button>
-        <button
-          type="button"
-          onClick={onCurrent}
-          className="rounded-[6px] border border-[var(--cz-accent)] bg-[var(--cz-accent)] px-3 py-2 text-sm font-bold text-white transition hover:bg-[var(--cz-accent-hover)]"
-        >
-          Nay
-        </button>
-        <button
-          type="button"
-          onClick={onNext}
-          className="rounded-[6px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] px-3 py-2 text-sm font-bold text-[var(--cz-text)] transition hover:border-[var(--cz-accent)] hover:bg-[var(--cz-subtle)]"
-        >
-          Sau
-        </button>
-      </div>
-    </div>
+    <WeekRangeSwitcher
+      variant="stacked"
+      weekLabel={weekLabel}
+      onPrev={onPrev}
+      onCurrent={onCurrent}
+      onNext={onNext}
+      prevLabel="Trước"
+      currentLabel="Nay"
+      nextLabel="Sau"
+    />
   );
 }
 
@@ -174,28 +150,14 @@ function PageHeader({
       : "Theo dõi lịch của chi nhánh, phân ca và xử lý yêu cầu làm thay trong cùng một cụm màn hình.";
 
   return (
-    <AdminSectionBlock>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-[4px] bg-[var(--cz-accent-soft)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[var(--cz-accent)]">
-              {roleLabel}
-            </span>
-            <span className="text-xs font-semibold text-[var(--cz-text-muted)]">
-              {weekLabel}
-            </span>
-          </div>
-          <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[var(--cz-text)]">
-            {title}
-          </h1>
-          <p className="mt-0.5 text-sm text-[var(--cz-text-muted)]">
-            {roleDescription}
-          </p>
-        </div>
-
-        <ManagerScheduleTabs activeHref={currentModeRoute} role={role} />
-      </div>
-    </AdminSectionBlock>
+    <ManagerScheduleHeader
+      badge={roleLabel}
+      metaLabel={weekLabel}
+      title={title}
+      description={roleDescription}
+      activeHref={currentModeRoute}
+      role={role}
+    />
   );
 }
 
@@ -302,7 +264,6 @@ export default function StaffScheduleManagement({
   const searchParams = useSearchParams();
   const { user, loading } = useAuth();
   const n = useNotification();
-  const { ConfirmDialog } = n;
   const queryClient = useQueryClient();
 
   const role = String(user?.role || "").toUpperCase();
@@ -411,8 +372,8 @@ export default function StaffScheduleManagement({
       cinemaId: effectiveCinemaId,
     }),
     enabled: Boolean(user) && (isManager || isAdmin) && Boolean(effectiveCinemaId),
-    refetchInterval: 15000,
-    staleTime: 5000,
+    refetchInterval: 45000,
+    staleTime: 15000,
   });
 
   const qRegistrationWindow = useQuery({
@@ -1191,7 +1152,7 @@ export default function StaffScheduleManagement({
   if (isAssignMode) {
     return (
       <AdminSection className={staffScheduleRoboto.className}>
-        <ConfirmDialog />
+        <AppConfirmDialog {...n.confirmDialogProps} />
         <PageHeader
           title="Phân ca"
           role={role}
@@ -1271,7 +1232,7 @@ export default function StaffScheduleManagement({
 
   return (
     <AdminSection className={staffScheduleRoboto.className}>
-      <ConfirmDialog />
+      <AppConfirmDialog {...n.confirmDialogProps} />
       <PageHeader
         title="Lịch làm tuần"
         role={role}

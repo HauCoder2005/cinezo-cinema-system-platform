@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import type { MovieDetailProps, ReviewItem } from "./movie-detail.types";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -16,7 +16,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { notify } from "@/lib/notifications";
 import { resolveMediaUrl } from "@/utils/media";
 import { getAgeRatingBadgeClass, getGenreLabel } from "@/constants/movie";
-import { formatDateVi, formatTimeVi } from "@/utils/format";
+import { formatDateVi, formatTimeVi, getInitials } from "@/utils/format";
+import { getYouTubeEmbedUrl } from "@/utils/youtube";
 import {
   buildLoginRedirectUrl,
   savePendingAuthRedirect,
@@ -29,7 +30,6 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconClock,
-  IconClose,
   IconFilm,
   IconFlame,
   IconMapPin,
@@ -40,6 +40,7 @@ import {
 } from "@/components/icons/CinezoIcons";
 import ResilientImage from "@/components/common/ResilientImage";
 import MovieCard from "@/components/common/MovieCard";
+import TrailerLightboxModal from "@/components/common/TrailerLightboxModal";
 
 function resolveImageUrl(path?: string | null, fallback = "/poster/poster.jpg"): string {
   return resolveMediaUrl(path, fallback);
@@ -100,13 +101,6 @@ function formatEstimatedEndTime(startIso?: string | null, durationMinutes?: numb
   return formatTimeVi(end.toISOString());
 }
 
-function toEmbedUrl(url?: string | null): string | null {
-  if (!url?.trim()) return null;
-  const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-  if (match) return `https://www.youtube.com/embed/${match[1]}?autoplay=1`;
-  return url;
-}
-
 /**
  * Deduplicates shortDescription when it is simply a truncated prefix of description.
  */
@@ -139,12 +133,6 @@ function parseCastList(rawCast?: string | null): string[] {
     .split(/[,•|;]+/)
     .map((name) => name.trim())
     .filter(Boolean);
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
 }
 
 export default function MovieDetail({ movieId, initialData }: MovieDetailProps) {
@@ -275,13 +263,16 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
     [filteredCinemas],
   );
 
+  const closeTrailer = useCallback(() => setTrailerOpen(false), []);
+
   const handleSelectShowtime = async (showtimeId: number | string) => {
     const target = `/booking/${showtimeId}`;
 
-    const activeUser =
-      authLoading || isAuthenticated ? await verifySession() : null;
+    const hasActiveSession = authLoading
+      ? Boolean(await verifySession())
+      : isAuthenticated;
 
-    if (!activeUser) {
+    if (!hasActiveSession) {
       savePendingAuthRedirect(target);
       notify.info("Vui lòng đăng nhập để chọn ghế và đặt vé.");
       router.push(buildLoginRedirectUrl(target));
@@ -336,7 +327,7 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
 
   const ageRating = movie.ageRating || movie.agerating;
   const genreLabel = getGenreLabel(movie.genre) ?? "Đang cập nhật";
-  const trailerEmbed = toEmbedUrl(movie.trailerUrl);
+  const trailerEmbed = getYouTubeEmbedUrl(movie.trailerUrl, { autoplay: true });
   const hasBanner = Boolean(movie.bannerUrl?.trim());
   const hasPoster = Boolean(movie.posterUrl?.trim());
   const posterFallbackUrl = resolveImageUrl(movie.posterUrl);
@@ -352,7 +343,7 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
        * 1. FULL-BLEED CINEMATIC PREMIERE HERO (NO FACEBOOK BOX, NO HARD LINES)
        * ================================================================= */}
       <section className="relative flex min-h-[540px] w-full flex-col overflow-hidden bg-[#062244] text-white sm:min-h-[600px] lg:min-h-[660px] xl:min-h-[700px] dark:bg-[#09090B]">
-        {/* Ambient Cinema Backdrop */}
+        {/* Ambient Cinema Backdrop (zero full-viewport blur filter) */}
         {hasBanner ? (
           <ResilientImage
             key={`banner-${movie.id}-${movie.bannerUrl}`}
@@ -362,7 +353,7 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
             ariaHidden
             loading="eager"
             fetchPriority="high"
-            className="pointer-events-none absolute inset-0 z-[1] h-full w-full scale-105 object-cover object-center opacity-60 dark:opacity-45"
+            className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover object-center opacity-55 dark:opacity-40"
           />
         ) : hasPoster ? (
           <ResilientImage
@@ -372,7 +363,7 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
             ariaHidden
             loading="eager"
             fetchPriority="high"
-            className="pointer-events-none absolute inset-0 z-[1] h-full w-full scale-125 object-cover object-center opacity-55 blur-2xl saturate-140 dark:opacity-42"
+            className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover object-center opacity-22 dark:opacity-18"
           />
         ) : null}
 
@@ -385,7 +376,7 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
           <div className="mb-6 lg:mb-8">
             <Link
               href="/movies"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white/90 backdrop-blur-sm transition-colors hover:bg-white/18 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/45 px-3.5 py-1.5 text-xs font-bold text-white/90 transition-colors hover:bg-slate-950/65 hover:text-white"
             >
               <IconChevronLeft size={14} />
               Danh sách phim
@@ -393,17 +384,13 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
           </div>
 
           <div className="my-auto grid grid-cols-1 items-center gap-8 py-2 md:grid-cols-12 lg:gap-12 lg:py-4">
-            {/* Left: Floating Luminous Poster */}
+            {/* Left: Floating Poster with lightweight CSS radial halo */}
             <div className="flex justify-center md:col-span-4 md:justify-start lg:col-span-4 xl:col-span-3">
               <div className="relative w-[225px] sm:w-[260px] md:w-full max-w-[310px] lg:max-w-[325px]">
                 {hasPoster && (
-                  <ResilientImage
-                    key={`halo-${movie.id}-${movie.posterUrl}`}
-                    src={movie.posterUrl}
-                    alt=""
-                    ariaHidden
-                    loading="eager"
-                    className="pointer-events-none absolute inset-0 -z-10 h-full w-full scale-105 rounded-[24px] object-cover opacity-50 blur-3xl saturate-150"
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-5 -z-10 rounded-[30px] bg-[radial-gradient(circle,rgba(56,189,248,0.28)_0%,rgba(255,77,94,0.16)_50%,transparent_75%)]"
                   />
                 )}
                 <div className="group relative overflow-hidden rounded-[20px] bg-black/30 shadow-[0_32px_80px_-14px_rgba(0,0,0,0.72)]">
@@ -457,13 +444,13 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
                 )}
 
                 {movie.format && (
-                  <span className="inline-flex items-center rounded-full bg-white/14 px-3 py-1 font-mono text-xs font-bold text-white backdrop-blur-sm">
+                  <span className="inline-flex items-center rounded-full border border-white/15 bg-slate-950/45 px-3 py-1 font-mono text-xs font-bold text-white">
                     {movie.format}
                   </span>
                 )}
 
                 {movie.language && (
-                  <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 backdrop-blur-sm">
+                  <span className="inline-flex items-center rounded-full border border-white/15 bg-slate-950/35 px-3 py-1 text-xs font-semibold text-white/90">
                     {movie.language}
                   </span>
                 )}
@@ -531,7 +518,7 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5 md:justify-start">
                 <a
                   href="#showtimes"
-                  className="inline-flex min-h-[50px] items-center gap-2.5 rounded-[12px] bg-[#FF4D5E] px-7 py-3 text-[15px] font-bold tracking-wide text-white shadow-[0_14px_32px_-6px_rgba(255,77,94,0.58)] transition-all hover:bg-[#E6394B] active:scale-[0.98]"
+                  className="inline-flex min-h-[50px] items-center gap-2.5 rounded-[12px] bg-[#FF4D5E] px-7 py-3 text-[15px] font-bold tracking-wide text-white shadow-[0_14px_32px_-6px_rgba(255,77,94,0.58)] transition-colors hover:bg-[#E6394B] active:scale-[0.98]"
                 >
                   <IconTicket size={19} className="-rotate-12 text-[#FFE066]" />
                   Chọn suất chiếu
@@ -541,7 +528,7 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
                   <button
                     type="button"
                     onClick={() => setTrailerOpen(true)}
-                    className="inline-flex min-h-[50px] cursor-pointer items-center gap-2.5 rounded-[12px] bg-white/14 px-6 py-3 text-[15px] font-bold tracking-wide text-white backdrop-blur-md transition-colors hover:bg-white/24"
+                    className="inline-flex min-h-[50px] cursor-pointer items-center gap-2.5 rounded-[12px] border border-white/20 bg-slate-950/45 px-6 py-3 text-[15px] font-bold tracking-wide text-white transition-colors hover:bg-slate-950/65"
                   >
                     <IconPlay size={18} className="text-[#FFE066]" />
                     Xem trailer
@@ -551,7 +538,7 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
                 {totalShowtimeCount > 0 && (
                   <a
                     href="#showtimes"
-                    className="inline-flex min-h-[50px] items-center gap-2.5 rounded-[12px] bg-emerald-500/16 px-4.5 py-3 text-sm font-bold text-emerald-100 tabular-nums backdrop-blur-md transition-colors hover:bg-emerald-500/24"
+                    className="inline-flex min-h-[50px] items-center gap-2.5 rounded-[12px] border border-emerald-400/25 bg-emerald-950/50 px-4.5 py-3 text-sm font-bold text-emerald-100 tabular-nums transition-colors hover:bg-emerald-950/70"
                   >
                     <IconShowtimeLive size={19} className="text-[#34D399]" />
                     <span>{totalShowtimeCount} suất chiếu đang mở</span>
@@ -1096,44 +1083,12 @@ export default function MovieDetail({ movieId, initialData }: MovieDetailProps) 
         </section>
       </PageContainer>
 
-      {/* Trailer Lightbox Modal */}
-      {trailerOpen && trailerEmbed && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Trailer ${movie.title}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm sm:p-8"
-          onClick={() => setTrailerOpen(false)}
-        >
-          <div
-            className="w-full max-w-4xl overflow-hidden rounded-[16px] bg-black shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between bg-zinc-950/95 px-5 py-3.5 text-white">
-              <h2 className="truncate font-heading text-sm font-bold sm:text-base">
-                Trailer — {movie.title}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setTrailerOpen(false)}
-                aria-label="Đóng trailer"
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/85 transition-colors hover:bg-white/20 hover:text-white"
-              >
-                <IconClose size={16} />
-              </button>
-            </div>
-            <div className="aspect-video w-full bg-black">
-              <iframe
-                src={trailerEmbed}
-                title={`Trailer ${movie.title}`}
-                className="h-full w-full border-0"
-                allow="autoplay; fullscreen"
-                allowFullScreen
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <TrailerLightboxModal
+        open={trailerOpen}
+        title={movie.title}
+        embedUrl={trailerEmbed}
+        onClose={closeTrailer}
+      />
     </main>
   );
 }

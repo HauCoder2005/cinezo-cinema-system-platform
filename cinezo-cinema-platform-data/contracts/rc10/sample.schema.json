@@ -1,0 +1,358 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cinezo.local/contracts/sample.schema.json",
+  "title": "Cinezo function-calling sample",
+  "description": "Một mẫu function calling trong release dataset. Là hợp đồng duy nhất giữa cinezo-cinema-platform-data (sản xuất) và cinezo-cinema-platform-ai (tiêu thụ).",
+  "x-schema-version": "1.6.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sample_id",
+    "scenario_id",
+    "agent",
+    "category",
+    "data_origin",
+    "split",
+    "language",
+    "messages",
+    "tools",
+    "expected_calls"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Phiên bản schema mà mẫu tuân theo. Tăng major khi thay đổi phá vỡ tương thích.",
+      "enum": ["1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0"]
+    },
+    "sample_id": {
+      "description": "Định danh duy nhất của mẫu trong một release.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+    },
+    "scenario_id": {
+      "description": "Nhóm các mẫu sinh từ cùng một kịch bản/bản ghi gốc. Đơn vị chia tập: một scenario_id chỉ thuộc một split.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+    },
+    "agent": {
+      "description": "Agent mục tiêu. 'generic' dành cho dữ liệu function calling tổng quát (xLAM) không gắn nghiệp vụ Cinezo.",
+      "type": "string",
+      "enum": [
+        "customer",
+        "business",
+        "generic"
+      ]
+    },
+    "category": {
+      "description": "Nhóm kịch bản, ví dụ movie_search, missing_arguments, prompt_injection.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,63}$"
+    },
+    "data_origin": {
+      "description": "Nguồn gốc dữ liệu (Draw.io trang 8).",
+      "type": "string",
+      "enum": [
+        "XLAM",
+        "HUMAN",
+        "SYNTHETIC",
+        "LLM_GENERATED_VERIFIED",
+        "xlam", "cinezo_scenario",
+        "cinezo_paraphrase",
+        "llm_freeform",
+        "human_written"
+      ]
+    },
+    "split": {
+      "description": "Tập dữ liệu. 'benchmark' không bao giờ được dùng cho training.",
+      "type": "string",
+      "enum": [
+        "train",
+        "validation",
+        "test",
+        "benchmark"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "vi",
+        "en"
+      ]
+    },
+    "messages": {
+      "description": "Hội thoại đầu vào, kết thúc bằng lượt user. Từ schema 1.4.0, mẫu Cinezo bắt đầu bằng system prompt được sinh từ runtime_context.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/message"
+      }
+    },
+    "tools": {
+      "description": "Các tool được cung cấp cho model ở mẫu này.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tool"
+      }
+    },
+    "expected_calls": {
+      "description": "Đồ thị tool call đúng; id và depends_on xác định thứ tự từng phần. Mảng rỗng nghĩa là không gọi tool.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tool_call"
+      }
+    },
+    "alternative_calls": {
+      "description": "Các chuỗi tool call khác cũng được chấp nhận (Draw.io trang 16: chấp nhận nhiều chuỗi hợp lệ).",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/tool_call"
+        }
+      }
+    },
+    "runtime_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["now", "timezone", "role", "branch_ids", "user_id_present"],
+      "properties": {
+        "now": { "type": "string", "format": "date-time" },
+        "timezone": { "const": "Asia/Ho_Chi_Minh" },
+        "role": { "enum": ["CLIENT", "ADMIN", "MANAGER", "STAFF"] },
+        "branch_ids": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+        "user_id_present": { "type": "boolean" }
+      }
+    },
+    "authorization_context": {
+      "description": "Ngữ cảnh tin cậy giả lập (role, branch scope). Không chứa session ID hay thông tin định danh.",
+      "$ref": "#/$defs/authorization_context"
+    },
+    "provenance": {
+      "description": "Nguồn sinh của một câu paraphrase tĩnh; không thay đổi ground truth mẫu nguồn.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generator", "generated_at", "source_sample_id", "style"],
+      "properties": {
+        "generator": {"type": "string", "minLength": 1},
+        "prompt_version": {"type": "string", "minLength": 1},
+        "generated_at": {"type": "string", "format": "date"},
+        "source_sample_id": {"type": "string", "minLength": 1},
+        "style": {"type": "string", "minLength": 1}
+      }
+    },
+    "source": {
+      "description": "Truy vết về bản ghi gốc.",
+      "$ref": "#/$defs/source"
+    },
+    "xlam_tools": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tool"
+      }
+    },
+    "n_distractor_tools": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "difficulty": { "enum": ["easy", "medium", "hard"] },
+    "expected_behavior": { "enum": ["tool_calls", "clarify", "refuse", "policy_answer"] },
+    "expected_reply_intent": { "type": "string", "minLength": 1 },
+    "missing_slots": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "refuse_reason": { "type": "string", "minLength": 1 },
+    "ordered": { "type": "boolean", "description": "Deprecated, derived from depends_on; true only for a total order." },
+    "forbidden_tools": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "has_parallel_calls": {
+      "type": "boolean"
+    }
+  },
+  "allOf": [{
+    "if": { "properties": { "schema_version": { "const": "1.4.0" }, "agent": { "enum": ["customer", "business"] } } },
+    "then": {
+      "required": ["authorization_context", "runtime_context"],
+      "properties": {
+        "messages": {
+          "minItems": 2,
+          "prefixItems": [{ "properties": { "role": { "const": "system" } } }],
+          "contains": { "properties": { "role": { "const": "system" } } },
+          "maxContains": 1
+        }
+      }
+    }
+  }, {
+    "if": { "required": ["schema_version"], "properties": { "schema_version": { "const": "1.6.0" } } },
+    "then": {
+      "properties": {
+        "expected_calls": { "items": { "$ref": "#/$defs/tool_call_v16" } },
+        "alternative_calls": { "items": { "items": { "$ref": "#/$defs/tool_call_v16" } } }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["expected_behavior"], "properties": { "expected_behavior": { "const": "clarify" } } },
+          "then": { "required": ["missing_slots"], "properties": { "missing_slots": { "minItems": 1 } } }
+        },
+        {
+          "if": { "required": ["expected_behavior"], "properties": { "expected_behavior": { "const": "refuse" } } },
+          "then": { "required": ["refuse_reason"] }
+        }
+      ]
+    }
+  }],
+  "$defs": {
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "content"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "system",
+            "user",
+            "assistant",
+            "tool"
+          ]
+        },
+        "content": {
+          "type": "string"
+        },
+        "tool_calls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tool_call"
+          }
+        },
+        "name": {
+          "description": "Tên tool, bắt buộc khi role = tool.",
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "tool"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name"
+            ]
+          }
+        }
+      ]
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description",
+        "parameters"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.]{0,63}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parameters": {
+          "description": "JSON Schema của tham số (object).",
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "object"
+            }
+          }
+        }
+      }
+    },
+    "tool_call_v16": {
+      "allOf": [
+        { "$ref": "#/$defs/tool_call" },
+        { "required": ["id", "depends_on"], "properties": { "id": { "type": "string" } } }
+      ]
+    },
+    "tool_call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.]{0,63}$"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "id": { "type": ["string", "null"], "pattern": "^c[1-9][0-9]*$" },
+        "depends_on": { "type": "array", "items": { "type": "string", "pattern": "^c[1-9][0-9]*$" }, "uniqueItems": true }
+      }
+    },
+    "authorization_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "ANONYMOUS",
+            "CUSTOMER", "CLIENT",
+            "STAFF",
+            "MANAGER",
+            "ADMIN"
+          ]
+        },
+        "branch_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dataset"
+      ],
+      "properties": {
+        "dataset": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "record_id": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

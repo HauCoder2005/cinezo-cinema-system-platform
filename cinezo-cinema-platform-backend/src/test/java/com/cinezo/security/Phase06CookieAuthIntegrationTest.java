@@ -38,7 +38,7 @@ class Phase06CookieAuthIntegrationTest {
     @BeforeEach
     void setUp() {
         authService = mock(AuthService.class);
-        authCookieService = new AuthCookieService();
+        authCookieService = com.cinezo.security.TestAuthCookies.create();
         RegisterService registerService = mock(RegisterService.class);
         ForgotPasswordService forgotService = mock(ForgotPasswordService.class);
         ChangePasswordService changeService = mock(ChangePasswordService.class);
@@ -61,16 +61,17 @@ class Phase06CookieAuthIntegrationTest {
     void testLoginHttpOnlyCookies() throws Exception {
         User user = new User();
         user.setEmail("testuser@gmail.com");
-        user.setRoleName("CUSTOMER");
+        user.setRoleName("CLIENT");
         user.setFullName("Test User");
 
         AuthService.LoginResult loginResult = new AuthService.LoginResult(
-                "jwt-access-token-123",
-                "opaque-refresh-token-456",
-                user
+                user, java.util.List.of(
+                        authCookieService.createAccessTokenCookie("jwt-access-token-123"),
+                        authCookieService.createRefreshTokenCookie("refresh-jwt"),
+                        authCookieService.clearEmployeeSessionCookie())
         );
 
-        when(authService.login(eq("testuser@gmail.com"), eq("123456"), any(), any()))
+        when(authService.login(eq("testuser@gmail.com"), eq("123456"), any(), any(), any()))
                 .thenReturn(loginResult);
 
         String loginBody = """
@@ -101,6 +102,9 @@ class Phase06CookieAuthIntegrationTest {
     @Test
     @DisplayName("Logout endpoint should return 200 and clear both cookies with Max-Age 0")
     void testLogoutClearsCookies() throws Exception {
+        when(authService.logout(any())).thenReturn(java.util.List.of(
+                authCookieService.clearAccessTokenCookie(), authCookieService.clearRefreshTokenCookie(),
+                authCookieService.clearEmployeeSessionCookie()));
         mockMvcStandalone.perform(post("/api/auth/logout")
                         .cookie(new Cookie("refresh_token", "dummy-refresh-token")))
                 .andExpect(status().isOk())

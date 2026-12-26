@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useDebounce } from "use-debounce";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   IAdminCinemaOption,
   IAdminMovieOption,
@@ -17,15 +19,29 @@ export function useSchedulerData(
   detailMovieKeyword: string,
   movieKeyword: string,
 ) {
+  const { user } = useAuth();
   const [selectedCinemaId, setCinemaId] = useState<number>(0);
   const [date, setDate] = useState<string>(() => todayYMD());
+  const [debouncedMovieKeyword] = useDebounce(movieKeyword, 300);
+  const [debouncedDetailMovieKeyword] = useDebounce(detailMovieKeyword, 300);
 
-  const qMe = useQuery({
-    ...ShowtimeSchedulerAdmin.getMe(),
-  });
-
-  const me: IMePayload | null =
-    (qMe.data as IResponse<IMePayload> | undefined)?.data ?? null;
+  // Reuse authenticated user from AuthContext to avoid a duplicate /users/me waterfall
+  const me: IMePayload | null = useMemo(() => {
+    if (!user) return null;
+    return {
+      id: Number(user.id) || 0,
+      email: user.email || "",
+      fullName: user.fullName || "",
+      role: String(user.role || ""),
+      cinemaId: user.cinemaId != null ? Number(user.cinemaId) : 0,
+      avatarUrl: user.avatar || null,
+      createdAt: user.createdAt || "",
+      isActive: 1,
+      phone: user.phone || null,
+      position: user.position || null,
+      publicPrefix: null,
+    };
+  }, [user]);
 
   const role = String(me?.role ?? "").toUpperCase();
   const isAdmin = role === "ADMIN";
@@ -109,7 +125,7 @@ export function useSchedulerData(
 
   const qMovies = useQuery({
     ...ShowtimeSchedulerAdmin.getMovies({
-      keyword: movieKeyword,
+      keyword: debouncedMovieKeyword,
       roomId: Number(formRoomId) || null,
       cinemaId: cinemaId || null,
     }),
@@ -120,7 +136,7 @@ export function useSchedulerData(
 
   const qDetailMovies = useQuery({
     ...ShowtimeSchedulerAdmin.getMovies({
-      keyword: detailMovieKeyword,
+      keyword: debouncedDetailMovieKeyword,
       roomId: Number(editRoomId) || null,
       cinemaId: cinemaId || null,
     }),

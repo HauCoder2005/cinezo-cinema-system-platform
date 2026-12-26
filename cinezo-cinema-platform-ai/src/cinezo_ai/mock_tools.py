@@ -12,6 +12,17 @@ from typing import TYPE_CHECKING, Any
 import yaml
 from pydantic import BaseModel, ConfigDict
 
+from cinezo_ai.assistant.enums import (
+    Agent,
+    DraftSource,
+    MovieStatus,
+    PolicyStatus,
+    Role,
+    Tone,
+    ToolError,
+    ToolName,
+    parse_enum,
+)
 from cinezo_ai.llm import ToolCallRequest
 
 if TYPE_CHECKING:
@@ -64,12 +75,86 @@ class MockToolExecutor:
         from cinezo_ai.assistant.tools import Context, result, validated
 
         if isinstance(context, str):
-            context = Context(context, False)
+            try:
+                role = parse_enum(Role, context)
+            except ValueError:
+                # Preserve validation's error precedence for the legacy role-only input.
+                known = any(t.name == call.name and t.agent == Agent.CUSTOMER for t in self._catalogue)
+                error = (
+                    ToolError.UNKNOWN_TOOL
+                    if not known
+                    else ToolError.CUSTOMER_ONLY
+                    if call.name == ToolName.GET_MY_BOOKINGS
+                    else ToolError.UNAUTHORIZED
+                )
+                return ToolResult(name=call.name, ok=False, error=error)
+            context = Context(role, False)
         checked = validated(call, context, self._catalogue)
         if isinstance(checked, ToolResult):
             return checked
-        if context.agent == "business":
-            return ToolResult(name=call.name, ok=False, error="not_available")
+        if context.agent == Agent.BUSINESS:
+            from cinezo_ai.assistant.business_mock import payload
+
+            data = payload(checked.name, checked.arguments)
+            if checked.name in {ToolName.GET_MARKETING_BRIEF, ToolName.DRAFT_MARKETING_COPY}:
+                from cinezo_ai.assistant.marketing import DraftRequest, fallback
+                from cinezo_ai.assistant.tools.marketing.schemas import NOTICE, Brief
+
+                row = next(
+                    (r for r in self.rows["movie"] if int(r["id"]) == checked.arguments["movie_id"]), None
+                )
+                if row is None:
+                    return ToolResult(name=checked.name, ok=False, error=ToolError.NOT_FOUND)
+                brief = dict(
+                    cinemaId=checked.arguments.get("branch_id"),
+                    startDate=checked.arguments.get("start_date", "2026-12-01"),
+                    endDate=checked.arguments.get("end_date", "2026-12-14"),
+                    movie=dict(
+                        movieId=int(row["id"]),
+                        title=row["title"],
+                        genres=row.get("genre"),
+                        duration=int(row["duration_minutes"]),
+                        rating=row.get("agerating"),
+                        synopsis=row.get("description"),
+                        releaseDate=row.get("release_date") or None,
+                        status=row["status"],
+                    ),
+                    tickets=0,
+                    netRevenue=0.0,
+                    bestWindows=[],
+                    activePromotions=[],
+                    upcomingShowtimes=0,
+                )
+                data = brief
+                if checked.name == ToolName.DRAFT_MARKETING_COPY:
+                    request = DraftRequest(
+                        brief=Brief.model_validate(brief),
+                        channel=checked.arguments["channel"],
+                        tone=checked.arguments.get("tone", Tone.FRIENDLY),
+                    )
+                    data = dict(
+                        brief=brief, drafts=fallback(request), notice=NOTICE, source=DraftSource.TEMPLATE
+                    )
+            return ToolResult(
+                name=checked.name,
+                ok=bool(data),
+                payload=data or None,
+                error=None if data else ToolError.NOT_AVAILABLE,
+            )
+        if checked.name == ToolName.GET_TRENDING_MOVIES:
+            # Ranking is intentionally empty: static movie fixtures have no sales evidence.
+            return ToolResult(name=checked.name, ok=True, payload={"data": []})
+        if checked.name == ToolName.SEARCH_POLICY:
+            return ToolResult(
+                name=checked.name,
+                ok=True,
+                payload={
+                    "version": "mock",
+                    "topic": checked.arguments["topic"],
+                    "status": PolicyStatus.DRAFT,
+                    "text": "DRAFT — cần liên hệ rạp để xác minh chính sách.",
+                },
+            )
         a, n = checked.arguments, checked.name
 
         def find(table: str, ident: Any) -> dict[str, str]:
@@ -90,7 +175,7 @@ class MockToolExecutor:
             return {"data": items[start : start + size]}
 
         try:
-            if n == "search_movies":
+            if n == ToolName.SEARCH_MOVIES:
                 return result(
                     n,
                     page(
@@ -102,9 +187,11 @@ class MockToolExecutor:
                         ]
                     ),
                 )
-            if n == "get_movie_details":
+            if n == ToolName.GET_MOVIE_DETAILS:
                 return result(n, {"data": movie(find("movie", a["movie_id"]))})
-            if n == "search_cinemas":
+            if n == ToolName.SEARCH_CINEMAS:
+                from cinezo_ai.assistant.tools.cinemas import places
+
                 query = a.get("search", "").casefold()
                 aliases = {
                     r["cinema_id"] for r in self.rows["cinema_alias"] if query in r["alias"].casefold()
@@ -116,11 +203,15 @@ class MockToolExecutor:
                             dict(id=int(r["id"]), name=r["name"], address=r["address"])
                             for r in self.rows["cinema"]
                             if r["is_active"] == "1"
-                            and (r["id"] in aliases or query in (r["name"] + " " + r["address"]).casefold())
+                            and (
+                                r["id"] in aliases
+                                or query in (r["name"] + " " + r["address"]).casefold()
+                                or places.matches(r, query)
+                            )
                         ]
                     ),
                 )
-            if n == "search_showtimes":
+            if n == ToolName.SEARCH_SHOWTIMES:
                 groups: dict[str, dict[str, Any]] = {}
                 for r in self.rows["showtime"]:
                     room = find("room", r["room_id"])
@@ -136,7 +227,7 @@ class MockToolExecutor:
                         dict(id=int(r["id"]), startTime=r["start_time"], roomName=room["name"])
                     )
                 return result(n, list(groups.values()))
-            if n == "get_available_seats":
+            if n == ToolName.GET_AVAILABLE_SEATS:
                 room_id = find("showtime", a["showtime_id"])["room_id"]
                 seats = [
                     dict(id=int(r["id"]), code=r["seat_code"], status="AVAILABLE")
@@ -145,15 +236,15 @@ class MockToolExecutor:
                 ]
                 return result(n, {"rows": [{"seats": seats}]})
             if not context.user_id_present:
-                return ToolResult(name=n, ok=False, error="unauthorized")
-            if n == "get_my_bookings":
+                return ToolResult(name=n, ok=False, error=ToolError.UNAUTHORIZED)
+            if n == ToolName.GET_MY_BOOKINGS:
                 return result(n, {"data": []})
             show = find("showtime", a["showtime_id"])
             chosen = [find("seat", sid) for sid in a["seat_ids"]]
             if any(s["room_id"] != show["room_id"] for s in chosen) or len(set(a["seat_ids"])) != len(chosen):
-                return ToolResult(name=n, ok=False, error="invalid_arguments")
+                return ToolResult(name=n, ok=False, error=ToolError.INVALID_ARGUMENTS)
             if a.get("voucher_code"):
-                return ToolResult(name=n, ok=False, error="not_available")
+                return ToolResult(name=n, ok=False, error=ToolError.NOT_AVAILABLE)
             base = int(show["base_price"]) * len(chosen)
             extra = sum(int(s["extra_price"]) for s in chosen)
             combos = sum(
@@ -173,4 +264,11 @@ class MockToolExecutor:
                 ),
             )
         except (StopIteration, ValueError):
-            return ToolResult(name=n, ok=False, error="not_found")
+            return ToolResult(name=n, ok=False, error=ToolError.NOT_FOUND)
+
+    def movie_catalogue(self) -> tuple[tuple[int, str], ...]:
+        return tuple(
+            (int(row["id"]), row["title"])
+            for row in self.rows["movie"]
+            if row["status"] in {MovieStatus.NOW_SHOWING, MovieStatus.COMING_SOON}
+        )

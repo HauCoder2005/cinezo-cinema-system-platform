@@ -46,7 +46,7 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<Void>> createUser(@RequestBody CreateUserRequestDTO req) {
+    public ResponseEntity<ApiResponse<Void>> createUser(@jakarta.validation.Valid @RequestBody CreateUserRequestDTO req) {
         userService.createUser(req);
         return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>("Tạo user thành công", null));
     }
@@ -60,7 +60,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> updateUser(@PathVariable int id, @RequestBody UpdateUserRequestDTO req) {
+    public ResponseEntity<ApiResponse<Void>> updateUser(@PathVariable int id, @jakarta.validation.Valid @RequestBody UpdateUserRequestDTO req) {
         userService.updateUser(id, req);
         return ResponseEntity.ok(new ApiResponse<>("Cập nhật user thành công", null));
     }
@@ -175,7 +175,7 @@ public class UserController {
     @PostMapping(value = "/manage", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     public ResponseEntity<ApiResponse<Void>> createManageUser(
-            @RequestPart("data") CreateUserRequestDTO req,
+            @jakarta.validation.Valid @RequestPart("data") CreateUserRequestDTO req,
             @RequestPart(value = "avatar", required = false) MultipartFile avatar) {
 
         userService.createManageUser(req, avatar);
@@ -206,7 +206,7 @@ public class UserController {
     @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
     public ResponseEntity<ApiResponse<Void>> updateManageUser(
             @PathVariable int id,
-            @RequestPart("data") UpdateUserRequestDTO req,
+            @jakarta.validation.Valid @RequestPart("data") UpdateUserRequestDTO req,
             @RequestPart(value = "avatar", required = false) MultipartFile avatar) {
         userService.updateManageUser(id, req, avatar);
         return

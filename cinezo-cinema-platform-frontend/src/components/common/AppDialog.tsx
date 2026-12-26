@@ -31,6 +31,12 @@ export default function AppDialog({
   slotProps,
   ...props
 }: AppDialogProps) {
+  const existingPaperSlot = slotProps?.paper as
+    | { className?: string; sx?: object }
+    | undefined;
+  const mergedPaperClassName =
+    `cz-dashboard-font ${existingPaperSlot?.className || ""} ${PaperProps?.className || ""}`.trim();
+
   return (
     <Dialog
       open={open}
@@ -41,25 +47,26 @@ export default function AppDialog({
         ...slotProps,
         backdrop: {
           sx: {
-            backgroundColor: "rgba(9, 9, 11, 0.56)",
-            backdropFilter: "blur(4px)",
+            backgroundColor: "rgba(9, 9, 11, 0.58)",
           },
           ...(slotProps?.backdrop as object | undefined),
         },
-      }}
-      PaperProps={{
-        ...PaperProps,
-        className: `cz-dashboard-font ${PaperProps?.className || ""}`.trim(),
-        sx: {
-          borderRadius: "10px",
-          bgcolor: "background.paper",
-          color: "text.primary",
-          backgroundImage: "none",
-          border: "1px solid",
-          borderColor: "divider",
-          boxShadow: "var(--cz-shadow-popover)",
-          overflow: "hidden",
-          ...(PaperProps?.sx as object | undefined),
+        paper: {
+          ...existingPaperSlot,
+          ...PaperProps,
+          className: mergedPaperClassName,
+          sx: {
+            borderRadius: "10px",
+            bgcolor: "background.paper",
+            color: "text.primary",
+            backgroundImage: "none",
+            border: "1px solid",
+            borderColor: "divider",
+            boxShadow: "var(--cz-shadow-popover)",
+            overflow: "hidden",
+            ...(existingPaperSlot?.sx as object | undefined),
+            ...(PaperProps?.sx as object | undefined),
+          },
         },
       }}
       {...props}

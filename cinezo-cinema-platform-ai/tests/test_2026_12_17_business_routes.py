@@ -9,6 +9,13 @@ from cinezo_ai.assistant.orchestrator import Assistant
 from cinezo_ai.assistant.settings import Settings
 from cinezo_ai.assistant.tools import BackendToolExecutor, Context
 
+
+@pytest.fixture(autouse=True)
+def fixed_model_dates(monkeypatch):
+    """These cases use fixed model dates; period correction has its own tests."""
+    monkeypatch.setattr("cinezo_ai.assistant.routing.plain_period", lambda *_: None)
+
+
 DATES = {"start_date": "2026-12-01", "end_date": "2026-12-15"}
 BRANCHES = [{"id": 1, "name": "Cinezo Nguyễn Huệ"}, {"id": 2, "name": "Cinezo Hai Bà Trưng"}]
 TOKEN = "private-user-token"
@@ -107,7 +114,7 @@ def trace(tmp_path):
 @pytest.mark.parametrize("role", ["CLIENT", "STAFF", "MANAGER", "ADMIN"])
 def test_public_lookup_routes_customer_with_original_role(tmp_path, role):
     assistant, ctx, _ = service(tmp_path, role, [call("search_movies", {"status": "NOW_SHOWING"})])
-    answer = assistant.chat("Phim nào đang chiếu?", ctx)
+    answer = assistant.chat("Phim hành động nào đang chiếu?", ctx)
     assert "Phim A" in answer.reply
     record = trace(tmp_path)
     assert record["route"] == record["pipeline_agent"] == "customer"
@@ -203,7 +210,7 @@ def test_occupancy_api_and_render(tmp_path, showtimes, sold, status):
     if status == 400:
         assert "92 ngày" in answer.reply
     else:
-        for text in ["Cinezo Nguyễn Huệ", "01/12/2026", "15/12/2026", f"{sold:.1f}%", "Phim 5"]:
+        for text in ["Cinezo Nguyễn Huệ", "01/12/2026", "15/12/2026", f"{sold}%", "Phim 5"]:
             assert text in answer.reply
         assert "Phim 6" not in answer.reply
         if not showtimes:
@@ -297,7 +304,7 @@ def test_bad_or_wrong_scope_response_rejected(tmp_path, api, field, value):
 
 
 @pytest.mark.parametrize("tool", ["forecast_revenue", "predict_occupancy", "get_promotion_performance"])
-def test_unimplemented_reports_stay_unavailable(tmp_path, tool):
+def test_implemented_reports_map_backend_forbidden(tmp_path, tool):
     args = (
         {"horizon_days": 7}
         if tool == "forecast_revenue"
@@ -305,10 +312,12 @@ def test_unimplemented_reports_stay_unavailable(tmp_path, tool):
         if tool == "predict_occupancy"
         else DATES
     )
-    assistant, ctx, seen = service(tmp_path, "MANAGER", [call(tool, args)])
+    assistant, ctx, seen = service(
+        tmp_path, "MANAGER", [call(tool, args)], handler=lambda _: httpx.Response(403)
+    )
     answer = assistant.chat("Dự báo và khuyến mãi của chi nhánh tôi", ctx)
-    assert answer.reply == "Chức năng này chưa có dữ liệu trên hệ thống."
-    assert all(request.url.path == "/api/public/cinemas" for request in seen)
+    assert answer.behavior == "refuse"
+    assert any("/api/admin/dashboard/reports/" in request.url.path for request in seen)
 
 
 def test_staff_clarify_history_is_preserved_before_routing(tmp_path):

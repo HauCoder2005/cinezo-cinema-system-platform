@@ -20,7 +20,7 @@ def download_base() -> None:
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("libgomp1", "ca-certificates")
+    .apt_install("libgomp1", "ca-certificates", "gcc", "libc6-dev")
     .pip_install("uv==0.13.13")
     .env(
         {

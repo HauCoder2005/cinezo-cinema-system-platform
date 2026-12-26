@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/hooks/useNotification";
+import AppConfirmDialog from "@/components/common/AppConfirmDialog";
 import { AdminSection, AdminSectionBlock } from "@/components/common/AdminSection";
 import { IconSwapShift } from "@/components/icons/CinezoIcons";
 import {
@@ -149,7 +150,6 @@ function SwapRequestRow({
 export default function StaffSwapCenter() {
   const { user, loading } = useAuth();
   const n = useNotification();
-  const { ConfirmDialog } = n;
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
 
@@ -175,13 +175,15 @@ export default function StaffSwapCenter() {
   const qIncomingSwapRequests = useQuery({
     ...Schedule.getSwapRequests({ box: "incoming" }),
     enabled: isStaff,
-    refetchInterval: 15000,
+    refetchInterval: 45000,
+    staleTime: 15000,
   });
 
   const qOutgoingSwapRequests = useQuery({
     ...Schedule.getSwapRequests({ box: "outgoing" }),
     enabled: isStaff,
-    refetchInterval: 15000,
+    refetchInterval: 45000,
+    staleTime: 15000,
   });
 
   const mySwapScheduleItems: IStaffScheduleItem[] = useMemo(
@@ -448,7 +450,7 @@ export default function StaffSwapCenter() {
 
   return (
     <AdminSection>
-      <ConfirmDialog />
+      <AppConfirmDialog {...n.confirmDialogProps} />
 
       {/* Compact Header */}
       <AdminSectionBlock>

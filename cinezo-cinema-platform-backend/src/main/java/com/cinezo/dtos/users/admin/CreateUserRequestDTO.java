@@ -5,7 +5,9 @@ public class CreateUserRequestDTO {
     private String email;
     private String password;
     private String phone;
-    private int roleId;
+    @jakarta.validation.constraints.NotBlank(message = "Phải chọn quyền nhân viên")
+    @jakarta.validation.constraints.Pattern(regexp = "MANAGER|STAFF", message = "Chỉ được gán quyền MANAGER hoặc STAFF")
+    private String role;
     private Integer cinemaId;
     private String position;
     private String avatarUrl;
@@ -70,16 +72,16 @@ public class CreateUserRequestDTO {
 		this.phone = phone;
 	}
 	/**
-	 * @return the roleId
+	 * @return the role
 	 */
-	public int getRoleId() {
-		return roleId;
+	public String getRole() {
+		return role;
 	}
 	/**
-	 * @param roleId the roleId to set
+	 * @param role the role to set
 	 */
-	public void setRoleId(int roleId) {
-		this.roleId = roleId;
+	public void setRole(String role) {
+		this.role = role;
 	}
 	/**
 	 * @return the cinemaId
@@ -110,7 +112,7 @@ public class CreateUserRequestDTO {
 	 * @param email
 	 * @param password
 	 * @param phone
-	 * @param roleId
+	 * @param role
 	 * @param cinemaId
 	 * @param position
 	 */
@@ -119,19 +121,19 @@ public class CreateUserRequestDTO {
 	 * @param email
 	 * @param password
 	 * @param phone
-	 * @param roleId
+	 * @param role
 	 * @param cinemaId
 	 * @param position
 	 * @param avatarUrl
 	 */
-	public CreateUserRequestDTO(String fullName, String email, String password, String phone, int roleId,
+	public CreateUserRequestDTO(String fullName, String email, String password, String phone, String role,
 			Integer cinemaId, String position, String avatarUrl) {
 		super();
 		this.fullName = fullName;
 		this.email = email;
 		this.password = password;
 		this.phone = phone;
-		this.roleId = roleId;
+		this.role = role;
 		this.cinemaId = cinemaId;
 		this.position = position;
 		this.avatarUrl = avatarUrl;

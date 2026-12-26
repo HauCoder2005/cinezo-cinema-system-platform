@@ -9,6 +9,12 @@ from test_2026_12_15_assistant_service import service as customer_service
 from cinezo_ai.assistant.tools import Context
 
 
+@pytest.fixture(autouse=True)
+def fixed_model_dates(monkeypatch):
+    """These cases use fixed model dates; period correction has its own tests."""
+    monkeypatch.setattr("cinezo_ai.assistant.routing.plain_period", lambda *_: None)
+
+
 @pytest.mark.parametrize(
     "tool",
     ["get_revenue_report", "compare_revenue_periods", "get_branch_performance", "get_movie_performance"],
@@ -68,7 +74,7 @@ def test_customer_keeps_success_before_late_model_behavior(tmp_path, late):
     assistant = customer_service(
         tmp_path, [call("search_movies", {"status": "NOW_SHOWING"}), json.dumps(late)]
     )
-    answer = assistant.chat("Phim nào đang chiếu?", Context("CLIENT", False))
+    answer = assistant.chat("Phim hành động nào đang chiếu?", Context("CLIENT", False))
     assert "đang chiếu" in answer.reply and answer.behavior == "tool"
     assert len(assistant.model.history) == 2
     trace = json.loads(next(tmp_path.glob("*.jsonl")).read_text())
@@ -94,7 +100,7 @@ def test_empty_ok_result_does_not_suppress_model_clarify(tmp_path):
         ],
     )
     assistant.executor.execute = lambda *_: ToolResult(name="search_movies", ok=True, payload={"data": []})
-    answer = assistant.chat("Phim nào đang chiếu?", Context("CLIENT", False))
+    answer = assistant.chat("Phim hành động nào đang chiếu?", Context("CLIENT", False))
     assert answer.reply == "Bạn muốn tìm phim nào?" and answer.behavior == "clarify"
     trace = json.loads(next(tmp_path.glob("*.jsonl")).read_text())
     assert not trace["guards"]
@@ -110,7 +116,4 @@ def test_business_denied_or_unavailable_does_not_call_model_again(tmp_path, tool
         )
         answer = assistant.chat("Doanh thu chi nhánh tôi tháng này", context())
     assert answer.steps == len(assistant.model.history) == 1
-    if tool == "get_revenue_report":
-        assert answer.behavior == "refuse" and "quyền truy cập" in answer.reply
-    else:
-        assert answer.reply == "Chức năng này chưa có dữ liệu trên hệ thống."
+    assert answer.behavior == "refuse" and "quyền truy cập" in answer.reply

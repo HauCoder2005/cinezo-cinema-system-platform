@@ -14,7 +14,7 @@ class AuthCookieServiceTest {
     @Test
     @DisplayName("Should create access_token cookie with HttpOnly, Path=/, and correct Max-Age")
     void testCreateAccessTokenCookie() {
-        AuthCookieService cookieService = new AuthCookieService();
+        AuthCookieService cookieService = com.cinezo.security.TestAuthCookies.create();
         ResponseCookie cookie = cookieService.createAccessTokenCookie("jwt-test-token");
 
         assertNotNull(cookie);
@@ -28,7 +28,7 @@ class AuthCookieServiceTest {
     @Test
     @DisplayName("Should create refresh_token cookie with HttpOnly, Path=/api/auth, and correct Max-Age")
     void testCreateRefreshTokenCookie() {
-        AuthCookieService cookieService = new AuthCookieService();
+        AuthCookieService cookieService = com.cinezo.security.TestAuthCookies.create();
         ResponseCookie cookie = cookieService.createRefreshTokenCookie("raw-refresh-token");
 
         assertNotNull(cookie);
@@ -42,7 +42,7 @@ class AuthCookieServiceTest {
     @Test
     @DisplayName("Should clear access_token cookie with Max-Age=0")
     void testClearAccessTokenCookie() {
-        AuthCookieService cookieService = new AuthCookieService();
+        AuthCookieService cookieService = com.cinezo.security.TestAuthCookies.create();
         ResponseCookie cookie = cookieService.clearAccessTokenCookie();
 
         assertEquals("access_token", cookie.getName());
@@ -54,7 +54,7 @@ class AuthCookieServiceTest {
     @Test
     @DisplayName("Should clear refresh_token cookie with Max-Age=0 and Path=/api/auth")
     void testClearRefreshTokenCookie() {
-        AuthCookieService cookieService = new AuthCookieService();
+        AuthCookieService cookieService = com.cinezo.security.TestAuthCookies.create();
         ResponseCookie cookie = cookieService.clearRefreshTokenCookie();
 
         assertEquals("refresh_token", cookie.getName());
@@ -65,7 +65,7 @@ class AuthCookieServiceTest {
 
     @Test
     void oauthStateCookieIsShortLivedAndScopedToCallback() {
-        AuthCookieService cookieService = new AuthCookieService();
+        AuthCookieService cookieService = com.cinezo.security.TestAuthCookies.create();
         ResponseCookie cookie = cookieService.createOAuthStateCookie("google", "random-state");
 
         assertEquals("oauth_state_google", cookie.getName());

@@ -59,11 +59,11 @@ public class UserRepository {
                     role_id, cinema_id, position,
                     full_name, email, password, phone, avatar_url, is_active
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+                VALUES ((SELECT id FROM role WHERE name = ?), ?, ?, ?, ?, ?, ?, ?, 1)
             """;
 
         try {
-            return jdbc.update(sql, u.getRoleId(), u.getCinemaId(), u.getPosition(),
+            return jdbc.update(sql, u.getRole(), u.getCinemaId(), u.getPosition(),
                     u.getFullName(), u.getEmail(), hashedPassword, u.getPhone(), u.getAvatarUrl());
         } catch (Exception e) {
             return 0;
@@ -98,7 +98,7 @@ public class UserRepository {
                 SELECT u.*, r.name AS role_name
                 FROM "user" u
                 JOIN role r ON r.id = u.role_id
-                WHERE u.role_id = 3
+                WHERE r.name = 'STAFF'
                   AND u.is_active = 1
                   AND u.cinema_id = ?
                 """);
@@ -154,9 +154,9 @@ public class UserRepository {
 
     public UserResponseDTO findUserDetail(int id) {
         String sql = """
-                SELECT id, full_name, email, phone, role_id, cinema_id, position, is_active
-                FROM "user"
-                WHERE id = ?
+                SELECT u.id, full_name, email, phone, role_id, cinema_id, position, is_active, r.name AS role
+                FROM "user" u JOIN role r ON r.id = u.role_id
+                WHERE u.id = ?
             """;
         try {
             return jdbc.queryForObject(sql, new Object[]{id}, (rs, rowNum) -> {
@@ -166,6 +166,7 @@ public class UserRepository {
                 dto.setEmail(rs.getString("email"));
                 dto.setPhone(rs.getString("phone"));
                 dto.setRoleId(rs.getInt("role_id"));
+                dto.setRole(rs.getString("role"));
                 dto.setCinemaId(rs.getInt("cinema_id"));
                 dto.setPosition(rs.getString("position"));
                 dto.setIsActive(rs.getInt("is_active")); 
@@ -176,18 +177,24 @@ public class UserRepository {
         }
     }
 
-    public List<UserResponseDTO> findUsers(Integer roleId, Integer cinemaId) {
+    /** Resolve a legacy GET filter as a database identity, never as a numbered permission. */
+    public String findRoleNameById(int roleId) {
+        return jdbc.query("SELECT name FROM role WHERE id = ?", (rs, row) -> rs.getString("name"), roleId)
+                .stream().findFirst().orElseThrow(() -> new IllegalArgumentException("Quyền không tồn tại"));
+    }
+
+    public List<UserResponseDTO> findUsers(String role, Integer cinemaId) {
         String sql = """
-                SELECT id, full_name, email, phone, role_id, cinema_id, position, is_active
-                FROM "user"
+                SELECT u.id, full_name, email, phone, role_id, cinema_id, position, is_active, r.name AS role
+                FROM "user" u JOIN role r ON r.id = u.role_id
                 WHERE 1=1
             """;
 
         List<Object> params = new ArrayList<>();
 
-        if (roleId != null) {
-            sql += " AND role_id = ?";
-            params.add(roleId);
+        if (role != null) {
+            sql += " AND r.name = ?";
+            params.add(role);
         }
 
         if (cinemaId != null) {
@@ -203,6 +210,7 @@ public class UserRepository {
                 dto.setEmail(rs.getString("email"));
                 dto.setPhone(rs.getString("phone"));
                 dto.setRoleId(rs.getInt("role_id"));
+                dto.setRole(rs.getString("role"));
                 dto.setCinemaId(rs.getInt("cinema_id"));
                 dto.setPosition(rs.getString("position"));
                 dto.setIsActive(rs.getInt("is_active")); 
@@ -238,9 +246,9 @@ public class UserRepository {
         params.add(req.getIsActive());
     }
 
-    if (req.getRoleId() != null) {
-        sql.append("role_id = ?, ");
-        params.add(req.getRoleId());
+    if (req.getRole() != null) {
+        sql.append("role_id = (SELECT id FROM role WHERE name = ?), ");
+        params.add(req.getRole());
     }
 
     if (req.getCinemaId() != null) {
@@ -258,6 +266,10 @@ public class UserRepository {
         params.add(req.getPassword());
     }
 
+    if (req.getPassword() != null || Integer.valueOf(0).equals(req.getIsActive())) {
+        sql.append("auth_version = auth_version + 1, ");
+    }
+
     if (params.isEmpty()) return;
 
     sql.setLength(sql.length() - 2); // remove ", "
@@ -272,7 +284,7 @@ public class UserRepository {
 }
 
     public int updatePassword(int userId, String hashedPassword) {
-        String sql = "UPDATE \"user\" SET password = ? WHERE id = ?";
+        String sql = "UPDATE \"user\" SET password = ?, auth_version = auth_version + 1 WHERE id = ?";
         try {
             return jdbc.update(sql, hashedPassword, userId);
         } catch (Exception e) {
@@ -315,7 +327,7 @@ public class UserRepository {
     }
 
     public List<UserDTO> findPagedUsers(
-            List<Integer> roleIds,
+            List<String> roles,
             Integer cinemaId,
             String search,
             int offset,
@@ -330,17 +342,17 @@ public class UserRepository {
                     r.name AS role_name
                 FROM "user" u
                 JOIN role r ON u.role_id = r.id
-                WHERE u.role_id IN (%s)
+                WHERE r.name IN (%s)
             """;
 
-            String inSql = roleIds.stream()
+            String inSql = roles.stream()
                     .map(r -> "?")
                     .reduce((a, b) -> a + "," + b)
                     .orElse("");
 
             sql = String.format(sql, inSql);
 
-            List<Object> params = new ArrayList<>(roleIds);
+            List<Object> params = new ArrayList<>(roles);
 
             // Filter cinema
             if (cinemaId != null) {
@@ -382,17 +394,17 @@ public class UserRepository {
     }
 
 
-    public int countUsers(List<Integer> roleIds, Integer cinemaId, String search) {
+    public int countUsers(List<String> roles, Integer cinemaId, String search) {
         String sql = """
                 SELECT COUNT(*)
-                FROM "user" u
-                WHERE u.role_id IN (%s)
+                FROM "user" u JOIN role r ON r.id = u.role_id
+                WHERE r.name IN (%s)
             """;
 
-        String inSql = roleIds.stream().map(r -> "?").reduce((a, b) -> a + "," + b).orElse("");
+        String inSql = roles.stream().map(r -> "?").reduce((a, b) -> a + "," + b).orElse("");
         sql = String.format(sql, inSql);
 
-        List<Object> params = new ArrayList<>(roleIds);
+        List<Object> params = new ArrayList<>(roles);
 
         if (cinemaId != null) {
             sql += " AND u.cinema_id = ?";
@@ -417,11 +429,11 @@ public class UserRepository {
     public int save(User user) {
         String sql = """
                 INSERT INTO "user" (role_id, full_name, email, password, phone, is_active)
-                VALUES (?, ?, ?, ?, ?, ?)
+                VALUES ((SELECT id FROM role WHERE name = ?), ?, ?, ?, ?, ?)
             """;
 
         try {
-            return jdbc.update(sql, user.getRoleId(), user.getFullName(), user.getEmail(),
+            return jdbc.update(sql, user.getRoleName(), user.getFullName(), user.getEmail(),
                     user.getPassword(), user.getPhone(), user.getIsActive());
         } catch (Exception e) {
             logger.error("Lỗi khi lưu user {}: {}", user.getEmail(), e.getMessage());

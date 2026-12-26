@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, cast
 from zoneinfo import ZoneInfo
 
+from cinezo_ai.assistant.enums import Agent, Role
 from cinezo_ai.assistant.settings import DATA, SERVING_CONTRACT
 from cinezo_ai.llm import ChatMessage
 
@@ -16,7 +17,7 @@ def contract(path: Path = SERVING_CONTRACT) -> dict[str, Any]:
 
 
 @cache
-def tools(agent: str = "customer", path: Path = SERVING_CONTRACT) -> list[dict[str, Any]]:
+def tools(agent: str = Agent.CUSTOMER, path: Path = SERVING_CONTRACT) -> list[dict[str, Any]]:
     return cast(list[dict[str, Any]], contract(path)["tools"][agent])
 
 
@@ -29,7 +30,7 @@ def system(now: datetime, timezone: str, signed_in: bool, path: Path = SERVING_C
     content = template(path).format(
         now=now.astimezone(ZoneInfo(timezone)).isoformat(timespec="seconds"),
         timezone=timezone,
-        role="CLIENT",
+        role=Role.CLIENT,
         user_id_present=str(signed_in).lower(),
     )
     return ChatMessage(role="system", content=content)
@@ -63,12 +64,12 @@ def business_system(
     catalogue: tuple[tuple[int, str, tuple[str, ...]], ...] | None = None,
     path: Path = SERVING_CONTRACT,
 ) -> ChatMessage:
-    visible = {branch_id} if role == "MANAGER" and branch_id is not None else set()
-    branches = str(branch_id) if visible else ("toàn chuỗi" if role == "ADMIN" else "không có")
+    visible = {branch_id} if role == Role.MANAGER and branch_id is not None else set()
+    branches = str(branch_id) if visible else ("toàn chuỗi" if role == Role.ADMIN else "không có")
     directory = "\n".join(
         f"- {ident}: {name} (alias: {', '.join(aliases)})"
         for ident, name, aliases in (branch_catalogue() if catalogue is None else catalogue)
-        if role == "ADMIN" or ident in visible
+        if role == Role.ADMIN or ident in visible
     )
     return ChatMessage(
         role="system",

@@ -1,95 +1,75 @@
+import { useCallback, useMemo, useState } from "react";
 import { notify } from "@/lib/notifications";
-import { useState, createElement } from "react";
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Typography } from "@mui/material";
+import type { AppConfirmDialogProps } from "@/components/common/AppConfirmDialog";
 
-interface ConfirmOptions {
+export interface ConfirmOptions {
   onConfirm?: () => void;
   onCancel?: () => void;
   title?: string;
   confirmText?: string;
   cancelText?: string;
+  severity?: "danger" | "warning" | "info";
 }
 
-export function useNotification() {
-  const [confirmState, setConfirmState] = useState<{
-    open: boolean;
-    message: string;
-    options: ConfirmOptions;
-  }>({
-    open: false,
-    message: "",
-    options: {},
-  });
+const INITIAL_CONFIRM_STATE = {
+  open: false,
+  message: "",
+  options: {} as ConfirmOptions,
+};
 
-  const confirm = (message: string, options: ConfirmOptions = {}) => {
+const notifySuccess = (message: string) => notify.success(message);
+const notifyError = (message: string) => notify.error(message);
+const notifyInfo = (message: string) => notify.info(message);
+const notifyWarning = (message: string) => notify.warning(message);
+
+export function useNotification() {
+  const [confirmState, setConfirmState] = useState(INITIAL_CONFIRM_STATE);
+
+  const confirm = useCallback((message: string, options: ConfirmOptions = {}) => {
     setConfirmState({
       open: true,
       message,
       options,
     });
-  };
+  }, []);
 
-  const handleConfirm = () => {
-    confirmState.options.onConfirm?.();
-    setConfirmState({ open: false, message: "", options: {} });
-  };
+  const handleConfirm = useCallback(() => {
+    setConfirmState((prev) => {
+      prev.options.onConfirm?.();
+      return INITIAL_CONFIRM_STATE;
+    });
+  }, []);
 
-  const handleCancel = () => {
-    confirmState.options.onCancel?.();
-    setConfirmState({ open: false, message: "", options: {} });
-  };
+  const handleCancel = useCallback(() => {
+    setConfirmState((prev) => {
+      prev.options.onCancel?.();
+      return INITIAL_CONFIRM_STATE;
+    });
+  }, []);
 
-  const ConfirmDialog = () => {
-    return createElement(
-      Dialog,
-      {
-        open: confirmState.open,
-        onClose: handleCancel,
-        maxWidth: "sm" as const,
-        fullWidth: true,
-      },
-      createElement(
-        DialogTitle,
-        { className: "text-[18px] font-medium" },
-        confirmState.options.title || "Xác nhận"
-      ),
-      createElement(
-        DialogContent,
-        null,
-        createElement(Typography, { className: "text-[15px] leading-[22px]" }, confirmState.message)
-      ),
-      createElement(
-        DialogActions,
-        { className: "p-3" },
-        createElement(
-          Button,
-          {
-            variant: "outlined" as const,
-            onClick: handleCancel,
-            className: "rounded-md",
-          },
-          confirmState.options.cancelText || "Hủy"
-        ),
-        createElement(
-          Button,
-          {
-            variant: "contained" as const,
-            onClick: handleConfirm,
-            className: "bg-[#6366f1] text-white rounded-md",
-            color: "primary" as const,
-          },
-          confirmState.options.confirmText || "Xác nhận"
-        )
-      )
-    );
-  };
+  const confirmDialogProps = useMemo<AppConfirmDialogProps>(
+    () => ({
+      open: confirmState.open,
+      onClose: handleCancel,
+      onConfirm: handleConfirm,
+      title: confirmState.options.title || "Xác nhận",
+      message: confirmState.message,
+      confirmText: confirmState.options.confirmText || "Xác nhận",
+      cancelText: confirmState.options.cancelText || "Hủy",
+      severity: confirmState.options.severity || "warning",
+    }),
+    [confirmState, handleCancel, handleConfirm],
+  );
 
-  return {
-    success: (message: string) => notify.success(message),
-    error: (message: string) => notify.error(message),
-    info: (message: string) => notify.info(message),
-    warning: (message: string) => notify.warning(message),
-    confirm,
-    ConfirmDialog,
-  };
+  return useMemo(
+    () => ({
+      success: notifySuccess,
+      error: notifyError,
+      info: notifyInfo,
+      warning: notifyWarning,
+      confirm,
+      confirmDialogProps,
+    }),
+    [confirm, confirmDialogProps],
+  );
 }

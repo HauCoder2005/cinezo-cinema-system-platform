@@ -49,10 +49,13 @@ import com.cinezo.service.assistant.AssistantService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 
-@WebMvcTest(AssistantController.class)
+@WebMvcTest(controllers = AssistantController.class, properties = "app.rate-limit.enabled=false")
 @Import({SecurityConfig.class, JwtAuthFilter.class, AuthCookieService.class, AssistantService.class,
         AssistantControllerTest.HttpConfiguration.class})
 class AssistantControllerTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.cinezo.service.auth.EmployeeSessionService employeeSessions;
+
     private static final String BODY = "{\"messages\":[{\"role\":\"user\",\"content\":\"Tìm phim\"}]}";
     private static final String AI_REPLY = "{\"reply\":\"Có phim\",\"behavior\":\"tool\",\"trace_id\":\"trace-1\","
             + "\"tool_calls\":[],\"steps\":1}";
@@ -61,6 +64,8 @@ class AssistantControllerTest {
     @Autowired ObjectMapper json;
     @Autowired AssistantProperties properties;
     @MockitoBean JwtService jwt;
+    @MockitoBean com.cinezo.service.auth.AuthService auth;
+    private String currentRole;
     @MockitoBean UserRepository users;
     @MockitoBean(name = "corsConfigurationSource") CorsConfigurationSource cors;
 
@@ -92,22 +97,24 @@ class AssistantControllerTest {
     private void signIn(String role) { signIn(role, null); }
 
     private void signIn(String role, Integer branchId) {
+        currentRole = role;
         User user = new User();
         user.setEmail("client@example.test");
         user.setRoleName(role);
         user.setFullName("Hồ Văn Dinh");
         user.setCinemaId(branchId == null ? 0 : branchId);
         user.setIsActive(1);
-        when(jwt.validateToken("cookie-access")).thenReturn(true);
-        when(jwt.validateToken("header-access")).thenReturn(true);
-        when(jwt.getEmail("cookie-access")).thenReturn(user.getEmail());
-        when(jwt.getEmail("header-access")).thenReturn(user.getEmail());
+        com.cinezo.security.JwtTestClaims.stub(jwt, "cookie-access", user.getEmail(), JwtService.TokenType.ACCESS);
+        com.cinezo.security.JwtTestClaims.stub(jwt, "header-access", user.getEmail(), JwtService.TokenType.ACCESS);
+        when(employeeSessions.authenticate("employee-test-session")).thenReturn(java.util.Optional.of(user));
+        when(auth.assistantToken(org.mockito.ArgumentMatchers.any())).thenReturn("delegated-assistant");
         when(users.findByEmail(user.getEmail())).thenReturn(user);
     }
 
     private MockHttpServletRequestBuilder request(String body) {
         return post("/api/assistant/chat").contentType(MediaType.APPLICATION_JSON).content(body)
-                .cookie(new Cookie("access_token", "cookie-access"), new Cookie("XSRF-TOKEN", "csrf-test"))
+                .cookie(new Cookie("CLIENT".equals(currentRole) ? "access_token" : "employee_session",
+                        "CLIENT".equals(currentRole) ? "cookie-access" : "employee-test-session"), new Cookie("XSRF-TOKEN", "csrf-test"))
                 .header("X-XSRF-TOKEN", "csrf-test");
     }
 
@@ -128,7 +135,7 @@ class AssistantControllerTest {
                 .andExpect(header("X-Cinezo-Internal-Token", "internal-test"))
                 .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.content().json("""
                     {"agent":"customer","role":"CLIENT","user_id_present":true,
-                     "access_token":"cookie-access","messages":[{"role":"user","content":"Tìm phim"}]}
+                     "access_token":"delegated-assistant","messages":[{"role":"user","content":"Tìm phim"}]}
                     """))
                 .andRespond(withSuccess(AI_REPLY, MediaType.APPLICATION_JSON));
         mvc.perform(request("""
@@ -154,7 +161,7 @@ class AssistantControllerTest {
         expectedBody.put("display_name", "Hồ Văn Dinh");
         expectedBody.put("branch_id", assigned);
         expectedBody.put("user_id_present", true);
-        expectedBody.put("access_token", "cookie-access");
+        expectedBody.put("access_token", "delegated-assistant");
         expectedBody.put("messages", List.of(java.util.Map.of("role", "user", "content", "Tìm phim")));
         String expected = json.writeValueAsString(expectedBody);
         ai.expect(requestTo("http://assistant.test/v1/chat"))
@@ -214,7 +221,7 @@ class AssistantControllerTest {
     @Test
     void bearerIsUsedWithoutAccessCookie() throws Exception {
         ai.expect(requestTo("http://assistant.test/v1/chat"))
-                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.access_token").value("header-access"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.access_token").value("delegated-assistant"))
                 .andRespond(withSuccess(AI_REPLY, MediaType.APPLICATION_JSON));
         mvc.perform(post("/api/assistant/chat").header(HttpHeaders.AUTHORIZATION, "Bearer header-access")
                 .cookie(new Cookie("XSRF-TOKEN", "csrf-test")).header("X-XSRF-TOKEN", "csrf-test")

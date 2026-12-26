@@ -2,6 +2,7 @@ import { IHttpError, IResponse } from "@/types/core/api";
 import { Model } from "@/types/core/model";
 import { useMutation } from "@tanstack/react-query";
 import type {
+  IBookingCalculateResponse,
   IBookingHold,
   ICalculateBookingFeeForm,
   ICreateBookingForAdminForm,
@@ -9,7 +10,9 @@ import type {
   ICreateBookingForm,
   ICreateBookingResponse,
   IHoldBookingForm,
+  IHoldSeatResponse,
   IReleaseSeatForm,
+  IReleaseSeatResponse,
   IRetryPaymentForm,
   IRetryPaymentResponse,
 } from "./type";
@@ -19,25 +22,25 @@ export class Booking extends Model {
     holdBooking: "HOLD_BOOKING_QUERY",
   };
   static holdBooking(payload: IHoldBookingForm) {
-    return this.api.post<IResponse<Booking>>({
+    return this.api.post<IHoldSeatResponse>({
       url: "/booking/hold-seat",
       data: payload,
     });
   }
   static caculateBookingFee(payload: ICalculateBookingFeeForm) {
-    return this.api.post<IResponse<number>>({
+    return this.api.post<IBookingCalculateResponse>({
       url: "/bookings/calculate",
       data: payload,
     });
   }
   static createBooking(payload: ICreateBookingForm) {
-    return this.api.post<IResponse<ICreateBookingResponse>>({
+    return this.api.post<ICreateBookingResponse | IResponse<ICreateBookingResponse>>({
       url: "/bookings/create",
       data: payload,
     });
   }
   static releaseSeat(payload: IReleaseSeatForm) {
-    return this.api.post<IResponse<ICreateBookingResponse>>({
+    return this.api.post<IReleaseSeatResponse>({
       url: "/booking/release-seat",
       data: payload,
     });
@@ -81,14 +84,14 @@ export class Booking extends Model {
 Booking.setup();
 
 export function useHoldBookingMutation() {
-  return useMutation<IResponse<Booking>, IHttpError, IHoldBookingForm>({
+  return useMutation<IHoldSeatResponse, IHttpError, IHoldBookingForm>({
     mutationFn: (payload: IHoldBookingForm) => {
       return Booking.holdBooking(payload).then((r) => r.data);
     },
   });
 }
 export function useCalculateBookingFeeMutation() {
-  return useMutation<IResponse<number>, IHttpError, ICalculateBookingFeeForm>({
+  return useMutation<IBookingCalculateResponse, IHttpError, ICalculateBookingFeeForm>({
     mutationFn: (payload: ICalculateBookingFeeForm) => {
       return Booking.caculateBookingFee(payload).then((r) => r.data);
     },
@@ -108,7 +111,7 @@ export function useCreateBookingMutation() {
   });
 }
 export function useReleaseSeatMutation() {
-  return useMutation<IResponse<ICreateBookingResponse>, IHttpError, IReleaseSeatForm>({
+  return useMutation<IReleaseSeatResponse, IHttpError, IReleaseSeatForm>({
     mutationFn: (payload: IReleaseSeatForm) => {
       return Booking.releaseSeat(payload).then((r) => r.data);
     },

@@ -21,13 +21,14 @@ export class MoviePublic extends Model {
     this.queryKeys,
   );
 
-  static getAllMovieStatus() {
+  static getAllMovieStatus(perPage = 100) {
     return {
-      queryKey: [this.queryKeys.all],
+      queryKey: [this.queryKeys.all, perPage],
       queryFn: () => {
         return this.api
           .get<IPaginateResponse<IMoviePublic>>({
             url: `/public/movies`,
+            params: { page: 1, perPage },
           })
           .then((r) => r.data);
       },
@@ -52,7 +53,7 @@ export class MoviePublic extends Model {
       queryKey: [this.queryKeys.status],
       queryFn: () => {
         return this.api
-          .get<IResponse<IMovieStatus>>({
+          .get<IResponse<IMovieStatus[]>>({
             url: `/public/movies/status`,
           })
           .then((r) => r.data);

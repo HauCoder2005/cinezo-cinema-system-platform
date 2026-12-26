@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useCallback, useState, useEffect, useMemo, useRef } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Seat } from "@/types/data/seat/seat";
@@ -69,21 +69,31 @@ export default function SeatSelection() {
     return selectedSeats.filter((code) => availableSeatCodes.has(code));
   }, [availableSeatCodes, dataSeatMap, selectedSeats]);
 
-  const toggleSeat = (seatId: string) => {
-    if (!dataSeatMap?.seatMap) return;
-    if (!availableSeatCodes.has(seatId)) return;
-    const next = effectiveSelectedSeats.includes(seatId)
-      ? effectiveSelectedSeats.filter((s) => s !== seatId)
-      : [...effectiveSelectedSeats, seatId];
-    const validation = validateSeatRules(dataSeatMap.seatMap, next);
-    if (!validation.valid) {
-      n.error(validation.message);
-      return;
-    }
-    setSelectedSeats(next);
-    dispatch(setSeats(next));
-  };
+  const effectiveSelectedSeatsRef = useRef<string[]>(effectiveSelectedSeats);
+  useEffect(() => {
+    effectiveSelectedSeatsRef.current = effectiveSelectedSeats;
+  }, [effectiveSelectedSeats]);
 
+  const toggleSeat = useCallback(
+    (seatId: string) => {
+      if (!dataSeatMap?.seatMap) return;
+      if (!availableSeatCodes.has(seatId)) return;
+      const current = effectiveSelectedSeatsRef.current;
+      const next = current.includes(seatId)
+        ? current.filter((s) => s !== seatId)
+        : [...current, seatId];
+      const validation = validateSeatRules(dataSeatMap.seatMap, next);
+      if (!validation.valid) {
+        n.error(validation.message);
+        return;
+      }
+      setSelectedSeats(next);
+      dispatch(setSeats(next));
+    },
+    [availableSeatCodes, dataSeatMap, dispatch, n],
+  );
+
+  // Only rebuild price map when seat map data actually changes (NOT on every seat click)
   useEffect(() => {
     if (!dataSeatMap?.seatMap) return;
     const map: Record<string, number> = {};
@@ -94,8 +104,11 @@ export default function SeatSelection() {
       });
     });
     dispatch(setSeatPriceMap(map));
+  }, [dataSeatMap, dispatch]);
 
-    // Đồng bộ Redux nếu có ghế không còn trống sau khi refresh sơ đồ ghế
+  // Synchronize Redux only if refresh invalidated previously selected seats
+  useEffect(() => {
+    if (!dataSeatMap?.seatMap) return;
     if (
       seatsFromStore.length !== effectiveSelectedSeats.length ||
       seatsFromStore.some((code, idx) => code !== effectiveSelectedSeats[idx])

@@ -1,29 +1,22 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import { IconArrowLeft } from "@/components/icons/CinezoIcons";
-import { useQueryClient } from "@tanstack/react-query";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  resetBooking,
   setPaymentMethod,
-  setShowtimeId,
   setStep,
 } from "@/store/bookingSlice";
-import { selectBooking, selectHoldExpiresAt } from "@/store/selectors";
-import { Seat } from "@/types/data/seat";
+import { selectBooking } from "@/store/selectors";
 import { useCreateBookingMutation } from "@/types/data/booking";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotification } from "@/hooks/useNotification";
 import StepIndicator from "./StepIndicator";
 import BookingSidebar from "./BookingSidebar";
+import HoldCountdownBadge from "./HoldCountdownBadge";
 import PaymentSandboxNotice from "@/features/payment/PaymentSandboxNotice";
 import { extractConcessionNumericId } from "./ComboSelection";
-import {
-  formatHoldCountdown,
-  getRemainingHoldSeconds,
-} from "@/utils/booking-timer";
 
 const paymentMethods = [
   {
@@ -42,53 +35,15 @@ const paymentMethods = [
 
 export default function PaymentMethodStep() {
   const dispatch = useAppDispatch();
-  const queryClient = useQueryClient();
   const { user } = useAuth();
   const n = useNotification();
   const bookingState = useAppSelector(selectBooking);
-  const holdExpiresAt = useAppSelector(selectHoldExpiresAt);
 
   const [selected, setSelected] = useState<"momo" | "vnpay">(
     bookingState.paymentMethod ?? "momo",
   );
-  const [now, setNow] = useState(() => Date.now());
   const { mutate: createBooking, isPending: isSubmitting } =
     useCreateBookingMutation();
-
-  const remainingSeconds = useMemo(
-    () => getRemainingHoldSeconds(holdExpiresAt, now),
-    [holdExpiresAt, now],
-  );
-
-  const timer =
-    remainingSeconds != null ? formatHoldCountdown(remainingSeconds) : "—";
-
-  useEffect(() => {
-    if (holdExpiresAt == null) return;
-    const interval = setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [holdExpiresAt]);
-
-  const hasExpiredRef = useRef(false);
-  useEffect(() => {
-    if (
-      remainingSeconds !== null &&
-      remainingSeconds <= 0 &&
-      !hasExpiredRef.current
-    ) {
-      hasExpiredRef.current = true;
-      const currentShowtimeId = bookingState.showtimeId;
-      dispatch(resetBooking());
-      if (currentShowtimeId) {
-        dispatch(setShowtimeId(currentShowtimeId));
-      }
-      dispatch(setStep(1));
-      queryClient.invalidateQueries({ queryKey: [Seat.queryKeys.getSeatMap] });
-      n.error("Hết thời gian giữ ghế. Vui lòng chọn lại ghế.");
-    }
-  }, [remainingSeconds, bookingState.showtimeId, dispatch, queryClient, n]);
 
   const handleSelect = (method: "momo" | "vnpay") => {
     setSelected(method);
@@ -145,6 +100,13 @@ export default function PaymentMethodStep() {
 
     createBooking(payload, {
       onSuccess: (data) => {
+        if (data?.bookingCode && typeof window !== "undefined") {
+          try {
+            window.sessionStorage.setItem("cz_pending_booking_code", data.bookingCode);
+          } catch {
+            // Ignore storage quota / private mode errors
+          }
+        }
         if (data?.paymentUrl) {
           window.location.href = data.paymentUrl;
           return;
@@ -187,12 +149,7 @@ export default function PaymentMethodStep() {
                   <span>Chọn lại combo</span>
                 </button>
 
-                <div className="bg-[var(--cz-window)] border border-[var(--cz-border)] rounded-[var(--cz-radius-control)] px-4 py-2.5 inline-flex items-center gap-2">
-                  <span className="text-[var(--cz-text-muted)] text-xs font-medium">Giữ ghế:</span>
-                  <span className="text-[var(--cz-accent)] font-mono font-bold text-sm tabular-nums">
-                    {timer}
-                  </span>
-                </div>
+                <HoldCountdownBadge />
               </div>
             </div>
 

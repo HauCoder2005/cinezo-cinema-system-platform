@@ -25,6 +25,9 @@ import jakarta.servlet.http.Cookie;
 @Import({SecurityConfig.class, JwtAuthFilter.class, AuthCookieService.class,
         CookieLessBearerCsrfTest.CalculationProbe.class})
 class CookieLessBearerCsrfTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.cinezo.service.auth.EmployeeSessionService employeeSessions;
+
     @Autowired MockMvc mvc;
     @MockitoBean JwtService jwt;
     @MockitoBean UserRepository users;
@@ -38,12 +41,12 @@ class CookieLessBearerCsrfTest {
 
     @BeforeEach
     void setUp() {
+        when(jwt.parseClaims(org.mockito.ArgumentMatchers.eq("invalid"), org.mockito.ArgumentMatchers.any())).thenThrow(new io.jsonwebtoken.JwtException("Invalid"));
         User user = new User();
         user.setEmail("client@example.test");
         user.setRoleName("CLIENT");
         user.setIsActive(1);
-        when(jwt.validateToken("signed")).thenReturn(true);
-        when(jwt.getEmail("signed")).thenReturn(user.getEmail());
+        com.cinezo.security.JwtTestClaims.stub(jwt, "signed", user.getEmail(), com.cinezo.security.JwtService.TokenType.ACCESS);
         when(users.findByEmail(user.getEmail())).thenReturn(user);
     }
 
@@ -83,8 +86,9 @@ class CookieLessBearerCsrfTest {
 
     @Test
     void matcherUsesConfiguredAccessCookieName() {
-        AuthCookieService cookies = new AuthCookieService();
-        org.springframework.test.util.ReflectionTestUtils.setField(cookies, "accessCookieName", "custom_access");
+        AuthCookieService cookies = com.cinezo.security.TestAuthCookies.create();
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                org.springframework.test.util.ReflectionTestUtils.getField(cookies, "properties"), "accessName", "custom_access");
         CookieLessBearerRequestMatcher matcher = new CookieLessBearerRequestMatcher(cookies);
         org.springframework.mock.web.MockHttpServletRequest request =
                 new org.springframework.mock.web.MockHttpServletRequest();

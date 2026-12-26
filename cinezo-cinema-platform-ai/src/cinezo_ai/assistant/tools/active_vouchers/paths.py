@@ -1,0 +1,1 @@
+OFFERS = "/api/vouchers/offers"

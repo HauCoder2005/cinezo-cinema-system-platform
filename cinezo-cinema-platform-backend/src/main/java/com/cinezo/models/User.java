@@ -20,6 +20,10 @@ public class User {
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
 	private String roleName;
+	private int authVersion;
+
+	public int getAuthVersion() { return authVersion; }
+	public void setAuthVersion(int authVersion) { this.authVersion = authVersion; }
 
 	public String getRoleName() {
 		return roleName;

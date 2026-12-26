@@ -32,6 +32,11 @@ install -o deploy -g deploy -m 0640 "$source_root/compose.prod.yaml" "$source_ro
 install -o deploy -g deploy -m 0750 "$source_root"/deploy/*.sh /opt/cinezo/deploy/
 install -o deploy -g deploy -m 0640 "$source_root"/deploy/*.py /opt/cinezo/deploy/
 install -o deploy -g deploy -m 0640 "$source_root/deploy/2026-12-18-tailscale-serve.json" /opt/cinezo/deploy/
+if test "$source_root" != /opt/cinezo; then
+    install -d -o deploy -g deploy -m 0750 /opt/cinezo/monitoring
+    cp -R "$source_root/monitoring/." /opt/cinezo/monitoring/
+    chown -R deploy:deploy /opt/cinezo/monitoring
+fi
 if ! test -e /var/log/cinezo-deploy.log; then
     install -o deploy -g deploy -m 0640 /dev/null /var/log/cinezo-deploy.log
 fi

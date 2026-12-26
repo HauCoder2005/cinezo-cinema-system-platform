@@ -6,7 +6,21 @@ app:
     cookie:
       secure: true
       same-site: Lax
+  # Per-IP limits are shared by everyone behind one Wi-Fi/CGNAT address, so keep them above one classroom.
+  rate-limit:
+    api:
+      limit: 600
+      window: 1m
+    assistant-ip:
+      limit: 60
+      window: 1m
 
 logging:
   level:
     root: INFO
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

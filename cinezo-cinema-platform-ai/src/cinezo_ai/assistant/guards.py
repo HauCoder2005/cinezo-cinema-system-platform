@@ -5,7 +5,9 @@ import re
 import unicodedata
 from functools import cache
 
+from cinezo_ai.assistant.enums import MovieStatus
 from cinezo_ai.assistant.settings import DATA
+from cinezo_ai.assistant.tools.cinemas import places
 
 
 def normalized_words(text: str) -> list[str]:
@@ -49,6 +51,9 @@ def cinema_aliases() -> tuple[tuple[str, str], ...]:
 def cinema_grounded(search: str, question: str) -> bool:
     requested, source = cinema_name(search), cinema_name(question)
     if contains_phrase(requested, source):
+        return True
+    place = places.keyword(search)
+    if place and places.has(place, places.canonical(question)):
         return True
     identities = {ident for ident, alias in cinema_aliases() if alias == requested and alias}
     return any(ident in identities and contains_phrase(alias, source) for ident, alias in cinema_aliases())
@@ -102,6 +107,32 @@ CUSTOMER_GUIDANCE = (
     "Mình tra cứu được phim đang chiếu, rạp, suất chiếu, ghế trống, giá vé và vé bạn đã đặt. "
     'Bạn thử hỏi kiểu: "Phim nào đang chiếu?", "Rạp Nguyễn Huệ tối nay chiếu gì?".'
 )
+
+
+def movie_listing_status(question: str) -> str | None:
+    """Chain-wide "which movies are showing" needs no cinema; one named cinema still does."""
+    words = " ".join(normalized_words(question))
+    needs_context = (
+        "rap",
+        "chi nhanh",
+        "cinezo",
+        "quan",
+        "o",
+        "suat",
+        "ghe",
+        "ve",
+        "gia",
+        "toi nay",
+        "mai",
+        "luc",
+    )
+    if any(contains_phrase(p, words) for p in needs_context):
+        return None
+    if re.search(r"\bphim (?:nao|gi) (?:hien )?(?:dang|duoc) (?:duoc )?chieu\b|\bphim dang chieu\b", words):
+        return MovieStatus.NOW_SHOWING
+    if re.search(r"\bphim (?:nao |gi )?sap (?:duoc )?(?:chieu|ra mat|ra rap)\b", words):
+        return MovieStatus.COMING_SOON
+    return None
 
 
 def unsupported_customer_clarify(slots: frozenset[str], question: str) -> bool:

@@ -166,3 +166,92 @@ Chạy unit DevOps từ module này: `python3 -m unittest discover -s tests -p '
 AI `.venv/bin/ruff check .`, `.venv/bin/ruff format --check .` và `.venv/bin/mypy` đạt. `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/pytest -q --deselect tests/test_2026_12_15_assistant_service.py::test_api`: **396 passed, 1 deselected**, gồm ba ca mới kiểm entrypoint/manifest. Chạy toàn bộ suite bị timeout; chạy riêng test_api cũng timeout tại Starlette TestClient.__enter__, chưa xác minh test này trong sandbox. Không sửa hoặc thêm skip vào test cũ.
 
 `actionlint .github/workflows/*.yml` chưa chạy được: binary không có, tải từ GitHub bị lỗi DNS. YAML các workflow parse được nhưng không thay thế actionlint. `docker run --rm -v "$PWD:/mnt:ro" koalaman/shellcheck:v0.10.0 cinezo-cinema-platform-devops/deploy/*.sh` (từ root repo) bị từ chối quyền Docker socket; cần chạy lại hai kiểm tra này trên máy có công cụ/quyền Docker. Không chạy bootstrap, đăng ký tailnet, build/push/deploy image hoặc inference GPU thật trong sandbox; các bước đó cần kiểm trên máy đích.
+
+## 9. Observability Zobot — 22/12/2026
+
+Profile `monitoring` bật Prometheus (localhost:9090) và Grafana (localhost:3002), giới hạn RAM thêm 384 + 256 MB, dữ liệu Prometheus giữ tối đa 7 ngày/1 GB. Profile `ai-local` thêm GPU exporter 2.2.0 trên mạng nội bộ, không publish port. Không thêm bất kỳ handler Funnel nào cho AI/metrics/Grafana/Prometheus. Máy Oracle dùng Modal có thể chỉ bật monitoring để xem backend; scrape AI/GPU sẽ DOWN vì không có assistant local, không tự scrape URL Modal công khai.
+
+Trong file env riêng, đặt `COMPOSE_PROFILES=ai-local,monitoring` nếu dùng AI local; hoặc `monitoring` nếu dùng Modal. Điền `GRAFANA_ADMIN_PASSWORD` mạnh, không để trống; anonymous và sign-up đều tắt. Grafana nhận password qua Compose secret từ biến env này, không ghi password vào YAML. File credential cho Prometheus chỉ chứa đúng CINEZO_ASSISTANT_INTERNAL_TOKEN, khớp backend/AI, đường dẫn qua CINEZO_ASSISTANT_METRICS_TOKEN_FILE. Không đặt file credential trong repo hoặc thư mục monitoring được mount.
+
+Tạo credential bằng lệnh sau **trên máy đích**, không in token. Ví dụ này dành cho token hex do generator hiện có sinh, và Prometheus UID/GID 65534:
+
+```sh
+sudo python3 - <<'PY'
+import grp
+import os
+import re
+from pathlib import Path
+lines = Path('/opt/cinezo/.env.prod').read_text().splitlines()
+value = next(line.split('=', 1)[1].strip().strip('\"\x27') for line in lines if line.startswith('CINEZO_ASSISTANT_INTERNAL_TOKEN='))
+if not re.fullmatch(r'[0-9a-fA-F]{64}', value):
+    raise SystemExit('Expected the generated hex internal token; provision a credential file privately for other token formats.')
+folder = Path('/opt/cinezo/secrets')
+folder.mkdir(mode=0o710, exist_ok=True)
+os.chown(folder, 0, grp.getgrnam('deploy').gr_gid)
+os.chmod(folder, 0o710)
+path = folder / 'assistant-metrics-token'
+fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+with os.fdopen(fd, 'w') as stream:
+    stream.write(value + '\n')
+os.chown(path, 0, 65534)
+os.chmod(path, 0o640)
+PY
+sudo -u deploy bash -euo pipefail <<'SH'
+cd /opt/cinezo
+docker compose --env-file .env.prod -f compose.prod.yaml config --quiet
+docker compose --env-file .env.prod -f compose.prod.yaml pull prometheus grafana
+docker compose --env-file .env.prod -f compose.prod.yaml up -d prometheus grafana
+SH
+```
+
+Với ai-local, chạy thêm `docker compose --env-file .env.prod -f compose.prod.yaml up -d gpu-exporter` tại /opt/cinezo dưới deploy (image được pull khi chưa có). Rebuild image AI một lần để có prometheus-client mới rồi recreate assistant có chủ đích; timer web vẫn không rebuild/pull AI. Khi token đổi, cập nhật file credential và restart Prometheus để bind mount nhận file mới; không log file hoặc dùng token trực tiếp trong curl argv. Cài lại thư mục monitoring từ repo nếu máy đã bootstrap trước lần cập nhật này. Pull CD chỉ cập nhật image web, không cập nhật dashboard/config monitoring tự động.
+
+Mở http://127.0.0.1:3002 trên máy chủ, đăng nhập admin bằng password riêng, dashboard **Cinezo / Cinezo Popo**. Từ máy khác dùng SSH với tài khoản quản trị hiện có:
+
+```sh
+ssh -N -L 3002:127.0.0.1:3002 operator@HOME_SERVER
+```
+
+Sau đó mở localhost:3002 trên máy đó; không port-forward Grafana trên router hoặc đưa vào Funnel. Prometheus Targets tại localhost:9090 phải UP cho backend, assistant và GPU khi bật AI local. Histogram backend HTTP được bật qua env Compose, cần recreate backend lần đầu để panel p50/p95 có bucket. Dữ liệu GPU phụ thuộc driver/exporter thật, cần đối chiếu nvidia-smi trên máy đích.
+
+Nhãn AI chỉ gồm role/agent/outcome/tool/guard/status hữu hạn (histogram có thêm le). Không có user id, câu hỏi, booking code, branch id, email hoặc token. Tên tool/guard bất kỳ được gom unknown/other. GPU scrape chỉ giữ VRAM/utilization/temperature, bỏ process/PID metrics. Trace và metrics là hai luồng riêng; trace_content vẫn false ở production. Một Uvicorn worker cho một model; counters reset khi process/container khởi động lại. generation latency gồm thời gian chờ khóa model; tokens/s tính từ token ID thực, không ước lượng theo ký tự. inflight/request duration bao trùm xử lý assistant và ghi trace; HTTP auth/validation 401/422 trước khi gọi assistant không tính là chat request.
+
+Compose dev dùng cùng scrape config: bật `ai-local,monitoring` (hoặc gpu cho assistant riêng), đặt CINEZO_ASSISTANT_BASE_URL=http://assistant:8000 khi backend gọi GPU container. Alias assistant có trên mạng monitoring, port AI không còn publish ở dev. Nếu chạy AI bằng CLI trên host thì giữ cấu hình URL host riêng; scrape này dành cho container local.
+
+Kiểm chứng cập nhật 22/12: AI Ruff/format/mypy đạt; pytest offline **404 passed, 1 deselected** (test_api cũ vẫn treo ở Starlette TestClient, chạy full timeout, không thêm skip vào source). DevOps unittest **40 passed**, gồm ma trận bốn profile production và Compose dev AI local; config --quiet production đạt none / ai-local / monitoring / ai-local,monitoring. Chưa chạy exporter/scrape/Grafana thật vì sandbox không có quyền Docker socket. Cần rebuild AI, cài credential file và kiểm Targets/GPU trên máy đích; các test mocks không thay thế kiểm tra runtime đó.
+
+## Public exposure hardening
+
+Bổ sung 23/12/2026. Frontend phát `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy` tắt camera/microphone/geolocation và HSTS một năm gồm subdomain; chưa bật CSP. Backend prod tắt Springdoc api-docs và Swagger UI; các đường dẫn trả 404.
+
+Prometheus/Grafana nối cả `application` (internal, để scrape) và network `monitoring` riêng **không internal** để Docker publish loopback hoạt động. Chỉ publish `127.0.0.1:9090` và `127.0.0.1:3002`; không thêm vào Tailscale Funnel. Assistant và GPU exporter chỉ ở `application`, không publish port. Truy cập dashboard qua SSH tunnel nếu cần; giữ Grafana authentication bật.
+
+Backend rate-limit giữ bộ nhớ tại từng JVM, tối đa 20.000 khóa sống, hết hạn theo cửa sổ; khi hết chỗ sẽ từ chối 429, không xóa quota còn sống để nhận khóa mới. Cấu hình bằng `app.rate-limit.*` / `APP_RATE_LIMIT_*`: login 10/phút; register/forgot 5/10 phút; refresh 30/phút; API khác 120/phút/IP; assistant 20/phút/IP và 6/phút + 60/ngày/người dùng; bản nháp marketing 10/giờ/người dùng. Quota không cộng dồn giữa replica; cần shared storage trước khi mở rộng nhiều replica và muốn quota toàn cụm. Payment IPN/return không đi qua quota này.
+
+Chỉ profile `prod` tin **địa chỉ ngoài cùng bên phải** của `X-Forwarded-For`. Ingress phải append IP nó quan sát, không chuyển nguyên một header do client tự đặt; backend không được mở trực tiếp ra Internet. Header nhiều dòng lấy giá trị cuối cùng của dòng cuối, địa chỉ không hợp lệ dùng remote address. Ngoài prod bỏ qua giá trị header và dùng remote address. Request không có XFF được coi là nội bộ Docker/SSR, không dùng chung quota IP; quota người dùng vẫn luôn áp dụng. Không log body, mật khẩu hoặc token. Cửa sổ bắt đầu từ request đầu tiên, `Retry-After` là số giây còn lại, phản hồi 429 là JSON.
+
+Kiểm tra sau deploy (chỉ chạy với host do mình quản lý; không gửi thông tin đăng nhập thật):
+
+```bash
+# PUBLIC_BASE_URL là origin HTTPS của hệ thống đã triển khai.
+curl -sSI "$PUBLIC_BASE_URL/login"
+# Phải có năm header nêu trên, không có CSP.
+for path in /api/v2/cinezo/openapi /api/v2/cinezo/swagger /swagger-ui/index.html /v3/api-docs; do
+  curl -s -o /dev/null -w '%{http_code}\n' "$PUBLIC_BASE_URL$path"
+done
+# Mỗi đường dẫn phải trả 404.
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9090/-/ready
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3002/api/health
+# Chỉ có thể truy cập các cổng monitoring từ host/SSH tunnel.
+docker compose -f compose.prod.yaml --profile ai-local --profile monitoring ps
+# Assistant, GPU exporter, backend, frontend và PostgreSQL không có published ports.
+for index in $(seq 1 11); do
+  curl -s -o /dev/null -w '%{http_code}\n' -H "X-Forwarded-For: 198.51.100.$index" \
+    -H 'Content-Type: application/json' -d '{}' "$PUBLIC_BASE_URL/api/auth/login"
+done
+# Validation có thể trả 400; request thứ 11 phải 429 dù client đổi giá trị XFF bên trái.
+curl -si -H 'Content-Type: application/json' -d '{}' "$PUBLIC_BASE_URL/api/auth/login"
+# 429 có Retry-After và body JSON. Không in password/token thật khi kiểm tra quota assistant.
+```
+
+Đã kiểm Compose config ở bốn tổ hợp không profile / ai-local / monitoring / cả hai bằng fixture cấu hình giả. Chưa khởi chạy Docker/GPU hoặc thực hiện những curl kiểm tra deployment trên máy production trong change set này.

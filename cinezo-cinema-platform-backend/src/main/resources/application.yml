@@ -46,6 +46,8 @@ springdoc:
     path: /api/v2/cinezo/swagger
 
 jwt:
+  assistant:
+    expiration: ${JWT_ASSISTANT_EXPIRATION:300000}
   secret: ${JWT_SECRET}
   access:
     expiration: ${JWT_ACCESS_EXPIRATION:900000}
@@ -73,6 +75,9 @@ resend:
     from: ${RESEND_EMAIL_FROM:}
 
 app:
+  employee-session:
+    idle: ${APP_EMPLOYEE_SESSION_IDLE:PT30M}
+    max: ${APP_EMPLOYEE_SESSION_MAX:PT8H}
   payment:
     result-url: ${PAYMENT_RESULT_URL}
   upload:

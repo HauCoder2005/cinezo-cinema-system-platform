@@ -42,7 +42,10 @@ export function assistantErrorMessage(
   return "Trợ lý hiện chưa sẵn sàng.";
 }
 
-export function useAssistantChat(variant: AssistantVariant = "customer") {
+export function useAssistantChat(
+  variant: AssistantVariant = "customer",
+  onReplySuccess?: () => void,
+) {
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [isSending, setIsSending] = useState(false);
   const [isLongWait, setIsLongWait] = useState(false);
@@ -52,6 +55,11 @@ export function useAssistantChat(variant: AssistantVariant = "customer") {
   const failedAttempt = useRef<AssistantMessage[] | null>(null);
   const mounted = useRef(true);
   const waitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onReplySuccessRef = useRef(onReplySuccess);
+
+  useEffect(() => {
+    onReplySuccessRef.current = onReplySuccess;
+  }, [onReplySuccess]);
 
   useEffect(() => {
     mounted.current = true;
@@ -76,6 +84,7 @@ export function useAssistantChat(variant: AssistantVariant = "customer") {
       if (!mounted.current) return;
       history.current = [...history.current, { role: "assistant", content: answer.reply }];
       setMessages(history.current);
+      onReplySuccessRef.current?.();
     } catch (cause: unknown) {
       if (!mounted.current) return;
       failedAttempt.current = payload;

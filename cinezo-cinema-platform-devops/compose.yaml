@@ -40,6 +40,7 @@ services:
       OAUTH_FRONTEND_BASE_URL: ${OAUTH_FRONTEND_BASE_URL:-http://localhost:3000}
       SERVER_PORT: "8080"
       MANAGEMENT_PORT: "8081"
+      MANAGEMENT_METRICS_DISTRIBUTION_PERCENTILESHISTOGRAM_HTTP_SERVER_REQUESTS: "true"
       APP_UPLOAD_DIR: /application/uploads
       CINEZO_ASSISTANT_READ_TIMEOUT: ${CINEZO_ASSISTANT_READ_TIMEOUT:-170s}
       CINEZO_ASSISTANT_BASE_URL: ${CINEZO_ASSISTANT_BASE_URL:-http://host.docker.internal:8090}
@@ -57,13 +58,14 @@ services:
     restart: unless-stopped
 
   assistant-gpu:
-    profiles: [gpu]
+    profiles: [gpu, ai-local]
     image: cinezo-assistant-gpu:rc9-2026-12-18
     build:
       context: ../cinezo-cinema-platform-ai
       dockerfile: deploy/Dockerfile.gpu
     gpus: all
     environment:
+      CINEZO_ASSISTANT_PORT: "8000"
       CINEZO_ASSISTANT_INTERNAL_TOKEN: ${CINEZO_ASSISTANT_INTERNAL_TOKEN:-}
       CINEZO_ASSISTANT_BACKEND_URL: ${CINEZO_ASSISTANT_BACKEND_URL:-http://backend:8080}
       CINEZO_ASSISTANT_BASE_MODEL: ${CINEZO_ASSISTANT_BASE_MODEL:-Qwen/Qwen3.5-4B}
@@ -94,11 +96,15 @@ services:
     read_only: true
     tmpfs:
       - /tmp:size=1g,mode=1777
-    ports:
-      - "127.0.0.1:8090:8090"
-    networks: [core]
+      # Compiled Triton launchers must be loadable; /tmp itself stays noexec (Docker default).
+      - /var/cache/triton:size=256m,mode=0700,uid=1000,gid=1000,exec
+    networks:
+      core:
+        aliases: [assistant]
+      monitoring:
+        aliases: [assistant]
     healthcheck:
-      test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8090/health',headers={'X-Cinezo-Internal-Token':os.environ['CINEZO_ASSISTANT_INTERNAL_TOKEN']}),timeout=5).close()"]
+      test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/health',headers={'X-Cinezo-Internal-Token':os.environ['CINEZO_ASSISTANT_INTERNAL_TOKEN']}),timeout=5).close()"]
       start_period: 300s
       interval: 30s
       timeout: 10s
@@ -114,6 +120,7 @@ services:
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
+    secrets: [assistant_metrics_token]
     ports:
       - "127.0.0.1:${PROMETHEUS_HOST_PORT:-9090}:9090"
     networks: [monitoring]
@@ -126,6 +133,7 @@ services:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
       GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/cinezo.yml:ro
@@ -137,9 +145,28 @@ services:
     networks: [monitoring]
     restart: unless-stopped
 
+  gpu-exporter:
+    image: utkuozdemir/nvidia_gpu_exporter:2.2.0
+    profiles: [ai-local]
+    mem_limit: 128m
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks: [monitoring]
+    restart: unless-stopped
+
+
 networks:
   core:
   monitoring:
+    internal: true
 
 volumes:
   postgres_data:
@@ -147,3 +174,7 @@ volumes:
   assistant_traces:
   prometheus_data:
   grafana_data:
+
+secrets:
+  assistant_metrics_token:
+    file: ${CINEZO_ASSISTANT_METRICS_TOKEN_FILE:-/opt/cinezo/secrets/assistant-metrics-token}

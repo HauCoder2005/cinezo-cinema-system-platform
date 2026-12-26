@@ -1,0 +1,202 @@
+- scenario_id: rc10_get_low_occupancy_showtimes
+  agent: business
+  category: single_tool
+  difficulty: medium
+  description: Cho tôi xem suất lấp đầy thấp {span} tại rạp mình.
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: tool_calls
+  templates:
+  - Cho tôi xem suất lấp đầy thấp {span} tại rạp mình.
+  - Báo cáo suất lấp đầy thấp {span} của chi nhánh tôi.
+  - Ban giup Cho toi xem suat lap day thap {span} tai rap minh.
+  slots: &id001
+    span:
+    - text: từ ngày 1 đến 10 tháng 12
+      value:
+        start: '2026-12-01'
+        end: '2026-12-10'
+    - text: ngày hôm qua
+      value:
+        start:
+          days_from_reference: -1
+        end:
+          days_from_reference: -1
+  expected_calls:
+    calls:
+    - name: get_low_occupancy_showtimes
+      arguments:
+        branch_id: 1
+        start_date: '{span.value.start}'
+        end_date: '{span.value.end}'
+- scenario_id: rc10_get_concession_performance
+  agent: business
+  category: single_tool
+  difficulty: medium
+  description: Cho tôi xem doanh thu bắp nước {span} tại rạp mình.
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: tool_calls
+  templates:
+  - Cho tôi xem doanh thu bắp nước {span} tại rạp mình.
+  - Báo cáo doanh thu bắp nước {span} của chi nhánh tôi.
+  - Ban giup Cho toi xem doanh thu bap nuoc {span} tai rap minh.
+  slots: *id001
+  expected_calls:
+    calls:
+    - name: get_concession_performance
+      arguments:
+        branch_id: 1
+        start_date: '{span.value.start}'
+        end_date: '{span.value.end}'
+- scenario_id: rc10_recommend_showtime_changes
+  agent: business
+  category: single_tool
+  difficulty: medium
+  description: Cho tôi tối ưu lịch chiếu từ {weeks} dữ liệu.
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: tool_calls
+  templates:
+  - Cho tôi tối ưu lịch chiếu từ {weeks} dữ liệu.
+  - Dựa vào {weeks}, tối ưu lịch chiếu cho rạp mình.
+  - Ban giup Cho toi toi uu lich chieu tu {weeks} du lieu.
+  slots:
+    weeks:
+    - text: 4 tuần
+      value: 4
+    - text: 8 tuần
+      value: 8
+  expected_calls:
+    calls:
+    - name: recommend_showtime_changes
+      arguments:
+        branch_id: 1
+        weeks: '{weeks.value}'
+- scenario_id: rc10_suggest_promotions
+  agent: business
+  category: single_tool
+  difficulty: medium
+  description: Cho tôi gợi ý khuyến mãi từ {weeks} dữ liệu.
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: tool_calls
+  templates:
+  - Cho tôi gợi ý khuyến mãi từ {weeks} dữ liệu.
+  - Dựa vào {weeks}, gợi ý khuyến mãi cho rạp mình.
+  - Ban giup Cho toi goi y khuyen mai tu {weeks} du lieu.
+  slots:
+    weeks:
+    - text: 4 tuần
+      value: 4
+    - text: 8 tuần
+      value: 8
+  expected_calls:
+    calls:
+    - name: suggest_promotions
+      arguments:
+        branch_id: 1
+        weeks: '{weeks.value}'
+- scenario_id: rc10_get_marketing_brief
+  agent: business
+  category: single_tool
+  difficulty: medium
+  description: Lấy brief phim {movie} cho rạp mình.
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: tool_calls
+  templates:
+  - Lấy brief phim {movie} cho rạp mình.
+  - Tóm tắt marketing cho {movie}.
+  - Ban giup Lay brief phim {movie} cho rap minh.
+  slots:
+    movie: &id002
+    - text: Bến Hẹn Màu Lam
+      value: 105
+    - text: Đêm Gương Không Bóng
+      value: 101
+  expected_calls:
+    calls:
+    - name: get_marketing_brief
+      arguments:
+        branch_id: 1
+        movie_id: '{movie.value}'
+- scenario_id: rc10_draft_marketing_copy
+  agent: business
+  category: single_tool
+  difficulty: medium
+  description: Viết bản nháp {channel} cho {movie}, giọng {tone}.
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: tool_calls
+  templates:
+  - Viết bản nháp {channel} cho {movie}, giọng {tone}.
+  - Soạn quảng cáo {movie} trên {channel} với giọng {tone}.
+  - Ban giup Viet ban nhap {channel} cho {movie}, giong {tone}.
+  slots:
+    movie: *id002
+    channel:
+    - text: poster
+      value: poster
+    - text: facebook
+      value: facebook
+    - text: sms
+      value: sms
+    tone:
+    - text: thân thiện
+      value: friendly
+    - text: sôi động
+      value: exciting
+    - text: cao cấp
+      value: premium
+  expected_calls:
+    calls:
+    - name: draft_marketing_copy
+      arguments:
+        branch_id: 1
+        movie_id: '{movie.value}'
+        channel: '{channel.value}'
+        tone: '{tone.value}'
+- scenario_id: rc10_admin_chain
+  agent: business
+  category: single_tool
+  difficulty: medium
+  description: Tối ưu lịch chiếu toàn chuỗi.
+  auth_context:
+    role: ADMIN
+  expected_behavior: tool_calls
+  templates:
+  - Tối ưu lịch chiếu toàn chuỗi.
+  - Đề xuất lịch chiếu cho toàn chuỗi.
+  - Ban giup Toi uu lich chieu toan chuoi.
+  slots: {}
+  expected_calls:
+    calls:
+    - name: recommend_showtime_changes
+      arguments:
+        weeks: 8
+- scenario_id: rc10_admin_branch
+  agent: business
+  category: single_tool
+  difficulty: medium
+  description: Tối ưu lịch chiếu Hai Bà Trưng.
+  auth_context:
+    role: ADMIN
+  expected_behavior: tool_calls
+  templates:
+  - Tối ưu lịch chiếu Hai Bà Trưng.
+  - Đề xuất lịch chiếu cho Hai Bà Trưng.
+  - Ban giup Toi uu lich chieu Hai Ba Trung.
+  slots: {}
+  expected_calls:
+    calls:
+    - name: recommend_showtime_changes
+      arguments:
+        weeks: 8
+        branch_id: 2

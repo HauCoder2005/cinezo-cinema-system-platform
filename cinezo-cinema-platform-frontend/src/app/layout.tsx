@@ -3,8 +3,6 @@ import "@fontsource/mali/500.css";
 import "@fontsource/mali/600.css";
 import "@fontsource/mali/700.css";
 import "@fontsource-variable/quicksand";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/roboto";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { Toaster as SonnerToaster } from "sonner";

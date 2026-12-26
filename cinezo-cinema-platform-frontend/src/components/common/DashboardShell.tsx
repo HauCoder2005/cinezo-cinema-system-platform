@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Box from "@mui/material/Box";
@@ -18,11 +19,10 @@ import Tooltip from "@mui/material/Tooltip";
 import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
-import Dialog from "@mui/material/Dialog";
-import DialogTitle from "@mui/material/DialogTitle";
-import DialogContent from "@mui/material/DialogContent";
 import Chip from "@mui/material/Chip";
 import InputBase from "@mui/material/InputBase";
+import AppDialog from "@/components/common/AppDialog";
+import { getInitials } from "@/utils/format";
 import {
   IconChevronDown,
   IconChevronRight,
@@ -39,7 +39,10 @@ import { useStaffTicketSellingAccess } from "@/hooks/useStaffTicketSellingAccess
 import ThemeToggle from "@/components/common/ThemeToggle";
 import CinezoLogo from "@/components/common/CinezoLogo";
 import AdminNotificationBell from "@/components/layout/admin/AdminNotificationBell";
-import AssistantChat from "@/features/assistant/AssistantChat";
+
+const AssistantChat = dynamic(() => import("@/features/assistant/AssistantChat"), {
+  ssr: false,
+});
 import {
   findActiveMenuTrail,
   getMenuForRole,
@@ -178,11 +181,6 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     await logout();
     notify.success("Đăng xuất thành công!");
     router.push("/login");
-  };
-
-  const getInitials = (name?: string) => {
-    if (!name) return "A";
-    return name.trim().charAt(0).toUpperCase();
   };
 
   const roleDisplayLabel = useMemo(
@@ -863,7 +861,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                   fontWeight: 800,
                 }}
               >
-                {getInitials(user?.fullName)}
+                {getInitials(user?.fullName, "A")}
               </Avatar>
             </IconButton>
 
@@ -937,7 +935,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
           variant="temporary"
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
-          ModalProps={{ keepMounted: true }}
+          ModalProps={{ keepMounted: false }}
           sx={{
             display: { xs: "block", md: "none" },
             "& .MuiDrawer-paper": {
@@ -947,7 +945,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
             },
           }}
         >
-          {renderSidebarContent(false)}
+          {mobileOpen ? renderSidebarContent(false) : null}
         </Drawer>
 
         <Drawer
@@ -1055,41 +1053,22 @@ export default function DashboardShell({ children }: { children: React.ReactNode
           pt: { xs: 2, sm: 3 },
           pb: canUseBusinessAssistant ? { xs: 11, sm: 12 } : { xs: 2, sm: 3 },
           bgcolor: "background.default",
-          transition: "width 200ms ease",
         }}
       >
         {children}
       </Box>
 
       {/* QR Ticket Scan Dialog */}
-      <Dialog
+      <AppDialog
         open={scanDialogOpen}
         onClose={() => setScanDialogOpen(false)}
+        title="Quét vé QR Check-in"
         maxWidth="sm"
-        fullWidth
-        PaperProps={{
-          sx: {
-            borderRadius: "10px",
-            bgcolor: "background.paper",
-            border: "1px solid",
-            borderColor: "divider",
-          },
-        }}
       >
-        <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <Typography component="span" variant="h6" sx={{ fontWeight: 700 }}>
-            Quét vé QR Check-in
-          </Typography>
-          <IconButton onClick={() => setScanDialogOpen(false)} size="small" aria-label="Đóng">
-            <IconClose size={19} />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent dividers sx={{ p: 3 }}>
-          <Typography variant="body2" color="text.secondary">
-            Sử dụng máy quét mã QR để kiểm tra tính hợp lệ của vé tại quầy soát vé Cinezo.
-          </Typography>
-        </DialogContent>
-      </Dialog>
+        <Typography variant="body2" color="text.secondary">
+          Sử dụng máy quét mã QR để kiểm tra tính hợp lệ của vé tại quầy soát vé Cinezo.
+        </Typography>
+      </AppDialog>
 
       {canUseBusinessAssistant && (
         <AssistantChat

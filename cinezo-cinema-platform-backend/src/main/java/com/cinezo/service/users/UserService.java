@@ -64,13 +64,13 @@ public class UserService {
 		Integer cinemaId = principal.cinemaId();
 
 		if ("ADMIN".equals(role)) {
-			if (req.getRoleId() != 2)
+			if (!"MANAGER".equals(req.getRole()))
 				throw new AccessDeniedException("ADMIN chỉ được tạo MANAGER");
 			if (req.getCinemaId() == null || req.getCinemaId() <= 0)
 				throw new IllegalArgumentException("Phải chọn rạp phụ trách");
 			req.setPosition("MANAGER");
 		} else if ("MANAGER".equals(role)) {
-			if (req.getRoleId() != 3)
+			if (!"STAFF".equals(req.getRole()))
 				throw new AccessDeniedException("MANAGER chỉ được tạo STAFF");
 			if (cinemaId == null || !cinemaId.equals(req.getCinemaId()))
 				throw new AccessDeniedException("MANAGER chỉ được tạo user trong rạp của mình");
@@ -92,14 +92,17 @@ public class UserService {
 		if (!"ADMIN".equals(principal.role()) && !"MANAGER".equals(principal.role()))
 			throw new AccessDeniedException("Bạn không có quyền xem danh sách user");
 
+        String role = null;
 		if ("MANAGER".equals(principal.role())) {
 			if (principal.cinemaId() == null)
 				throw new RuntimeException("MANAGER chưa được gán rạp");
-			roleId = 3;
+			role = "STAFF";
 			cinemaId = principal.cinemaId();
-		}
+		} else if (roleId != null) {
+            role = userRepo.findRoleNameById(roleId);
+        }
 
-		return userRepo.findUsers(roleId, cinemaId);
+		return userRepo.findUsers(role, cinemaId);
 	}
 
 	public void updateUser(int id, UpdateUserRequestDTO req) {
@@ -112,7 +115,7 @@ public class UserService {
 
 		if ("MANAGER".equals(principal.role())) {
 			requireManagedStaff(principal, target);
-			if (req.getRoleId() != null && req.getRoleId() != 3)
+			if (req.getRole() != null && !"STAFF".equals(req.getRole()))
 				throw new AccessDeniedException("MANAGER không được đổi phân quyền");
 			if (req.getCinemaId() != null && !req.getCinemaId().equals(principal.cinemaId()))
 				throw new AccessDeniedException("MANAGER không được chuyển user sang rạp khác");
@@ -121,10 +124,13 @@ public class UserService {
 		} else if (!"ADMIN".equals(principal.role())) {
 			throw new AccessDeniedException("Bạn không có quyền sửa user");
 		}
-		if (req.getRoleId() != null && req.getRoleId() != 2 && req.getRoleId() != 3) {
+		if (req.getRole() != null && !"MANAGER".equals(req.getRole()) && !"STAFF".equals(req.getRole())) {
 			throw new RuntimeException("Không được gán quyền này");
 		}
 
+        if (req.getPassword() != null) {
+            req.setPassword(req.getPassword().isBlank() ? null : encoder.encode(req.getPassword()));
+        }
 		userRepo.updateUser(id, req);
 	}
 
@@ -316,15 +322,15 @@ public class UserService {
 		if ("STAFF".equals(p.role()))
 		    throw new AccessDeniedException("Không có quyền");
 
-		List<Integer> roles;
+		List<String> roles;
 		Integer cinemaId = null;
 
 		if ("ADMIN".equals(p.role())) {
-		    roles = List.of(2, 3);
+		    roles = List.of("MANAGER", "STAFF");
 		    cinemaId = cinemaIdParam;   // ADMIN được chọn rạp
 		} 
 		else if ("MANAGER".equals(p.role())) {
-		    roles = List.of(3);
+		    roles = List.of("STAFF");
 		    if (p.cinemaId() == null)
 		        throw new AccessDeniedException("MANAGER chưa được gán rạp");
 		    cinemaId = p.cinemaId();    // Sử dụng rạp của Manager
@@ -361,7 +367,7 @@ public class UserService {
         if (!"ADMIN".equals(principal.role()))
             throw new AccessDeniedException("Không có quyền xem khách hàng");
 
-        List<Integer> roles = List.of(4); // CUSTOMER
+        List<String> roles = List.of("CLIENT");
 
         int offset = getOffset(page, perPage);
 
@@ -396,18 +402,18 @@ public class UserService {
 
         if ("ADMIN".equals(role)) {
 
-            if (req.getRoleId() != 2 && req.getRoleId() != 3)
+            if (!"MANAGER".equals(req.getRole()) && !"STAFF".equals(req.getRole()))
                 throw new RuntimeException("ADMIN chỉ được tạo MANAGER hoặc STAFF");
 
             if (req.getCinemaId() == null || req.getCinemaId() <= 0)
                 throw new RuntimeException("Phải chọn rạp");
 
-            req.setPosition(req.getRoleId() == 2
+            req.setPosition("MANAGER".equals(req.getRole())
                     ? "MANAGER" : requireStaffPosition(req.getPosition()));
 
         } else if ("MANAGER".equals(role)) {
 
-            if (req.getRoleId() != 3)
+            if (!"STAFF".equals(req.getRole()))
                 throw new AccessDeniedException("MANAGER chỉ được tạo STAFF");
 			if (cinemaId == null)
 				throw new RuntimeException("MANAGER chưa được gán rạp");
@@ -449,7 +455,7 @@ public class UserService {
         requireUserManagementPermission(principal, target);
 
         if ("MANAGER".equals(principal.role())) {
-            if (req.getRoleId() != null && req.getRoleId() != target.getRoleId())
+            if (req.getRole() != null && !req.getRole().equals(target.getRoleName()))
             throw new AccessDeniedException("MANAGER không được đổi phân quyền");
 
             if (req.getCinemaId() != null && !principal.cinemaId().equals(req.getCinemaId()))
@@ -458,8 +464,8 @@ public class UserService {
             req.setCinemaId(principal.cinemaId());
         }
 
-        Integer nextRoleId = req.getRoleId() != null ? req.getRoleId() : target.getRoleId();
-        if (nextRoleId != 2 && nextRoleId != 3)
+        String nextRole = req.getRole() != null ? req.getRole() : target.getRoleName();
+        if (!"MANAGER".equals(nextRole) && !"STAFF".equals(nextRole))
             throw new RuntimeException("Chỉ hỗ trợ cập nhật MANAGER hoặc STAFF");
 
         Integer nextCinemaId = req.getCinemaId() != null
@@ -471,11 +477,11 @@ public class UserService {
 
         req.setCinemaId(nextCinemaId);
 
-        if (nextRoleId == 2) {
+        if ("MANAGER".equals(nextRole)) {
             if (!"ADMIN".equals(principal.role()))
                 throw new AccessDeniedException("Chỉ ADMIN được gán quyền MANAGER");
 
-            req.setRoleId(2);
+            req.setRole("MANAGER");
             req.setPosition("MANAGER");
         } else {
             String nextPosition = req.getPosition();
@@ -486,7 +492,7 @@ public class UserService {
             if (nextPosition == null || nextPosition.isBlank() || "MANAGER".equalsIgnoreCase(nextPosition))
                 throw new RuntimeException("STAFF phải có chức vụ hợp lệ");
 
-            req.setRoleId(3);
+            req.setRole("STAFF");
             req.setPosition(nextPosition.toUpperCase(Locale.ROOT));
         }
         
@@ -557,7 +563,7 @@ public class UserService {
     }
 
     private void requireManagedStaff(AuthUserPrincipal principal, User target) {
-        if (principal.cinemaId() == null || target.getRoleId() != 3
+        if (principal.cinemaId() == null || !"STAFF".equals(target.getRoleName())
                 || principal.cinemaId() != target.getCinemaId()) {
             throw new AccessDeniedException("MANAGER chỉ được quản lý STAFF cùng rạp");
         }

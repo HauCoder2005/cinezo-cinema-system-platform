@@ -16,7 +16,7 @@ export const initialVoucherData: VoucherFormData = {
     usage_limit: 0,
 }
 const modelConfig = {
-    path: '/public/vouchers',
+    path: '/vouchers',
     modal: 'VoucherList'
 }
 export class Voucher extends Model {
@@ -32,7 +32,7 @@ export class Voucher extends Model {
             queryFn: () => {
                 return this.api
                     .get<IResponse<IVoucher>>({
-                        url: `/public/vouchers/${id}`,
+                        url: `/vouchers/${id}`,
                     })
                     .then((res) => res.data);
             }

@@ -7,3 +7,18 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: ["backend:8081"]
+
+  - job_name: cinezo-assistant
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /run/secrets/assistant_metrics_token
+    static_configs:
+      - targets: ["assistant:8000"]
+  - job_name: cinezo-gpu
+    static_configs:
+      - targets: ["gpu-exporter:9835"]
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'nvidia_smi_(memory_(used|total)_bytes|utilization_gpu_ratio|temperature_gpu)'
+        action: keep

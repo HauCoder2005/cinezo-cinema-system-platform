@@ -73,8 +73,7 @@ class RbacHttpIntegrationTest {
         staff.setRoleName("STAFF");
         staff.setCinemaId(7);
         staff.setIsActive(1);
-        when(jwt.validateToken("signed")).thenReturn(true);
-        when(jwt.getEmail("signed")).thenReturn(staff.getEmail());
+        com.cinezo.security.JwtTestClaims.stub(jwt, "signed", staff.getEmail(), com.cinezo.security.JwtService.TokenType.ASSISTANT);
         when(users.findByEmail(staff.getEmail())).thenReturn(staff);
 
         mvc.perform(get("/api/users").header(HttpHeaders.AUTHORIZATION, "Bearer signed"))
@@ -101,9 +100,9 @@ class RbacHttpIntegrationTest {
         manager.setIsActive(1);
         User otherCinemaStaff = new User();
         otherCinemaStaff.setRoleId(3);
+        otherCinemaStaff.setRoleName("STAFF");
         otherCinemaStaff.setCinemaId(8);
-        when(jwt.validateToken("signed")).thenReturn(true);
-        when(jwt.getEmail("signed")).thenReturn(manager.getEmail());
+        com.cinezo.security.JwtTestClaims.stub(jwt, "signed", manager.getEmail(), com.cinezo.security.JwtService.TokenType.ASSISTANT);
         when(users.findByEmail(manager.getEmail())).thenReturn(manager);
         when(users.findById(10)).thenReturn(otherCinemaStaff);
 

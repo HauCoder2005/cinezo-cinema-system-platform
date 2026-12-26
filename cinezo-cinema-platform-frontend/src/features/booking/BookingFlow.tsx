@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import ComboSelectionStep from "@/features/booking/ComboSelection";
 import PaymentMethodStep from "@/features/booking/Payment";
 import SeatSelectionStep from "@/features/booking/SeatSelection";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { selectBooking, selectBookingStep } from "@/store/selectors";
+import { selectBookingShowtimeId, selectBookingStep } from "@/store/selectors";
 import { resetBooking, setShowtimeId } from "@/store/bookingSlice";
-import { Seat } from "@/types/data/seat";
 
 interface BookingFlowProps {
   showtimeId: string | null;
@@ -17,8 +15,7 @@ interface BookingFlowProps {
 export default function BookingFlow({ showtimeId }: BookingFlowProps) {
   const dispatch = useAppDispatch();
   const step = useAppSelector(selectBookingStep);
-  const currentShowtimeId = useAppSelector(selectBooking).showtimeId;
-  const queryClient = useQueryClient();
+  const currentShowtimeId = useAppSelector(selectBookingShowtimeId);
 
   useEffect(() => {
     if (currentShowtimeId && showtimeId && currentShowtimeId !== showtimeId) {
@@ -26,15 +23,6 @@ export default function BookingFlow({ showtimeId }: BookingFlowProps) {
     }
     dispatch(setShowtimeId(showtimeId));
   }, [currentShowtimeId, showtimeId, dispatch]);
-
-  useEffect(() => {
-    if (!showtimeId) return;
-    const showtimeIdNum = Number(showtimeId);
-    if (Number.isNaN(showtimeIdNum) || showtimeIdNum <= 0) return;
-    queryClient.invalidateQueries({
-      queryKey: [Seat.queryKeys.getSeatMap, showtimeIdNum],
-    });
-  }, [showtimeId, queryClient]);
 
   const renderStep = () => {
     const key = `booking-${showtimeId ?? "none"}-${step}`;

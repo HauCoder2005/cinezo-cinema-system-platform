@@ -19,6 +19,16 @@ export interface WeekDay {
   monthLabel: string;
 }
 
+export interface StaffScheduleOption {
+  id: number;
+  avatarUrl?: string | null;
+  cinemaId?: number | string | null;
+  cinemaName?: string | null;
+  fullName: string;
+  position?: string | null;
+  roleName?: string | null;
+}
+
 const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const WEEKDAY_LONG = [
   "Chủ nhật",

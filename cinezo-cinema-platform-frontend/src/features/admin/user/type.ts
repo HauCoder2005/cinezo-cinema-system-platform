@@ -4,9 +4,11 @@ export interface IUser {
   fullName: string;
   phone: string;
   createdAt: string;
-  isActive: boolean;
+  isActive: boolean | number;
   avatarUrl?: string;
 }
+
+export type StaffRole = "MANAGER" | "STAFF";
 
 export interface IStaff {
   id: string;
@@ -14,9 +16,9 @@ export interface IStaff {
   fullName: string;
   phone: string;
   createdAt: string;
-  isActive: boolean;
+  isActive: boolean | number;
   avatarUrl?: string;
   cinemaId: string;
-  role?: string;
+  role?: StaffRole;
   position: string;
 }

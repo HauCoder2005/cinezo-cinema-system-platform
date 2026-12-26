@@ -34,6 +34,7 @@ services:
       JAVA_TOOL_OPTIONS: -Xms256m -Xmx1g -XX:+ExitOnOutOfMemoryError
       SERVER_PORT: "8080"
       MANAGEMENT_PORT: "8081"
+      MANAGEMENT_METRICS_DISTRIBUTION_PERCENTILESHISTOGRAM_HTTP_SERVER_REQUESTS: "true"
       DB_URL: jdbc:postgresql://postgres:5432/cinezo
       DB_USERNAME: cinezo
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
@@ -158,7 +159,7 @@ services:
     environment:
       HOME: /tmp
       XDG_CACHE_HOME: /tmp/.cache
-      TRITON_CACHE_DIR: /tmp/.triton
+      TRITON_CACHE_DIR: /var/cache/triton
       HF_HOME: /models/huggingface
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
@@ -186,14 +187,75 @@ services:
     read_only: true
     tmpfs:
       - /tmp:size=1g,mode=1777
+      # Compiled Triton launchers must be loadable; /tmp itself stays noexec (Docker default).
+      - /var/cache/triton:size=256m,mode=0700,uid=1000,gid=1000,exec
     healthcheck:
       test: [CMD, python, -c, "import os,urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/health',headers={'X-Cinezo-Internal-Token':os.environ['CINEZO_ASSISTANT_INTERNAL_TOKEN']}),timeout=5).close()"]
-      start_period: 120s
+      start_period: 240s
       interval: 10s
       timeout: 6s
       retries: 6
     networks: [application]
     logging: *logging
+    restart: unless-stopped
+
+  gpu-exporter:
+    image: utkuozdemir/nvidia_gpu_exporter:2.2.0
+    profiles: [ai-local]
+    mem_limit: 128m
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks: [application]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    profiles: [monitoring]
+    mem_limit: 384m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=1GB
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    secrets: [assistant_metrics_token]
+    ports:
+      - "127.0.0.1:${PROMETHEUS_HOST_PORT:-9090}:9090"
+    networks: [application, monitoring]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.4.16
+    profiles: [monitoring]
+    mem_limit: 256m
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - 'test -s /run/secrets/grafana_admin_password || { echo "Set GRAFANA_ADMIN_PASSWORD before enabling monitoring" >&2; exit 1; }; exec /run.sh'
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/cinezo.yml:ro
+      - ./monitoring/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/cinezo.yml:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_HOST_PORT:-3002}:3000"
+    secrets: [grafana_admin_password]
+    depends_on: [prometheus]
+    networks: [application, monitoring]
     restart: unless-stopped
 
 networks:
@@ -202,9 +264,19 @@ networks:
   application:
     internal: true
   egress:
+  monitoring:
+    internal: false
 
 volumes:
   postgres_data:
   backend_uploads:
   tailscale_state:
   assistant_traces:
+  prometheus_data:
+  grafana_data:
+
+secrets:
+  assistant_metrics_token:
+    file: ${CINEZO_ASSISTANT_METRICS_TOKEN_FILE:-/opt/cinezo/secrets/assistant-metrics-token}
+  grafana_admin_password:
+    environment: GRAFANA_ADMIN_PASSWORD

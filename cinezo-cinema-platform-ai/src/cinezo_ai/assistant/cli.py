@@ -3,6 +3,7 @@ import json
 from time import perf_counter
 
 from cinezo_ai.assistant.app import runtime
+from cinezo_ai.assistant.enums import Role, parse_enum
 from cinezo_ai.assistant.settings import Settings
 from cinezo_ai.assistant.tools import Context
 
@@ -18,7 +19,7 @@ def main() -> None:
     with runtime(settings) as assistant:
         for question in args.questions:
             start = perf_counter()
-            answer = assistant.chat(question, Context("CLIENT", False))
+            answer = assistant.chat(question, Context(parse_enum(Role, Role.CLIENT), False))
             print(
                 json.dumps(
                     dict(

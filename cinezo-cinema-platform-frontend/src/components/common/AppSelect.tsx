@@ -1,6 +1,6 @@
 "use client";
 
-import React, { forwardRef } from "react";
+import React, { forwardRef, useId } from "react";
 import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
 import Select, { SelectProps } from "@mui/material/Select";
@@ -20,20 +20,38 @@ export type AppSelectProps = SelectProps & {
 };
 
 const AppSelect = forwardRef<HTMLDivElement, AppSelectProps>(
-  ({ label, options, helperText, error, placeholder, fullWidth = true, size = "medium", id, ...props }, ref) => {
-    const labelId = id ? `${id}-label` : undefined;
+  (
+    {
+      label,
+      options,
+      helperText,
+      error,
+      placeholder,
+      fullWidth = true,
+      size = "medium",
+      id,
+      sx,
+      ...props
+    },
+    ref
+  ) => {
+    const generatedId = useId();
+    const resolvedId = id ?? generatedId;
+    const labelId = `${resolvedId}-label`;
 
     return (
       <FormControl fullWidth={fullWidth} error={error} size={size} ref={ref}>
         {label && <InputLabel id={labelId}>{label}</InputLabel>}
         <Select
-          labelId={labelId}
-          id={id}
+          labelId={label ? labelId : undefined}
+          id={resolvedId}
           label={label}
-          sx={{
-            borderRadius: "6px",
-            ...props.sx,
-          }}
+          sx={[
+            {
+              borderRadius: "6px",
+            },
+            ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+          ]}
           {...props}
         >
           {placeholder && (

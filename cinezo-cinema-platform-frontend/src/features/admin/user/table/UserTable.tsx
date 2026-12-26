@@ -1,13 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Paper from "@mui/material/Paper";
+import React, { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { Lock, LockOpen } from "lucide-react";
@@ -15,10 +8,12 @@ import dayjs from "dayjs";
 
 import { IUser } from "../type";
 import { useLockUserMutation, useUnlockUserMutation } from "../user";
+import AppDataTable, { type AppDataTableColumn } from "@/components/common/AppDataTable";
 import AppStatusBadge from "@/components/common/AppStatusBadge";
 import AppIconButton from "@/components/common/AppIconButton";
 import AppConfirmDialog from "@/components/common/AppConfirmDialog";
 import { notify } from "@/lib/notifications";
+import { isRecordActive } from "@/utils/format";
 import { resolveMediaUrl } from "@/utils/media";
 import type { UserTableProps } from "./table.types";
 
@@ -45,13 +40,14 @@ export default function UserTable({
   const handleConfirm = () => {
     if (!selectedUser) return;
 
-    const action = selectedUser.isActive ? lockMutation : unlockMutation;
+    const isActive = isRecordActive(selectedUser.isActive);
+    const action = isActive ? lockMutation : unlockMutation;
     action.mutate(Number(selectedUser.id), {
       onSuccess: () => {
         notify.success(
-          selectedUser.isActive
+          isActive
             ? `Đã khóa tài khoản "${selectedUser.fullName}"`
-            : `Đã mở khóa tài khoản "${selectedUser.fullName}"`
+            : `Đã mở khóa tài khoản "${selectedUser.fullName}"`,
         );
         refetchUsers();
         setSelectedUser(null);
@@ -63,105 +59,114 @@ export default function UserTable({
     });
   };
 
+  const columns = useMemo<AppDataTableColumn<IUser>[]>(
+    () => [
+      {
+        id: "index",
+        header: "STT",
+        render: (_, index) => currentPage * rowsPerPage + index + 1,
+      },
+      {
+        id: "avatar",
+        header: "Avatar",
+        render: (user) => (
+          <Box
+            sx={{
+              width: 36,
+              height: 36,
+              borderRadius: "50%",
+              backgroundImage: `url(${getAvatarUrl(user.avatarUrl)})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              bgcolor: "background.default",
+              border: "1px solid",
+              borderColor: "divider",
+            }}
+          />
+        ),
+      },
+      {
+        id: "fullName",
+        header: "Họ Tên",
+        render: (user) => (
+          <Typography variant="body2" sx={{ fontWeight: 700 }}>
+            {user.fullName}
+          </Typography>
+        ),
+      },
+      {
+        id: "email",
+        header: "Email",
+        render: (user) => user.email,
+      },
+      {
+        id: "phone",
+        header: "Số Điện Thoại",
+        render: (user) => user.phone || "--",
+      },
+      {
+        id: "status",
+        header: "Trạng Thái",
+        render: (user) => {
+          const active = isRecordActive(user.isActive);
+          return (
+            <AppStatusBadge
+              status={active ? "success" : "neutral"}
+              label={active ? "Hoạt động" : "Bị khóa"}
+            />
+          );
+        },
+      },
+      {
+        id: "createdAt",
+        header: "Ngày Tạo",
+        render: (user) =>
+          user.createdAt ? dayjs(user.createdAt).format("DD/MM/YYYY") : "--",
+      },
+      {
+        id: "actions",
+        header: "Thao Tác",
+        align: "right",
+        render: (user) => {
+          const active = isRecordActive(user.isActive);
+          return (
+            <AppIconButton
+              title={active ? "Khóa tài khoản" : "Mở khóa tài khoản"}
+              color={active ? "error" : "success"}
+              onClick={() => handleClickLockUnlock(user)}
+            >
+              {active ? <Lock size={16} /> : <LockOpen size={16} />}
+            </AppIconButton>
+          );
+        },
+      },
+    ],
+    [currentPage, rowsPerPage],
+  );
+
+  const selectedIsActive = isRecordActive(selectedUser?.isActive);
+
   return (
     <>
-      <TableContainer
-        component={Paper}
-        elevation={0}
-        sx={{
-          border: "1px solid",
-          borderColor: "divider",
-          borderRadius: "2px",
-          bgcolor: "background.paper",
-        }}
-      >
-        <Table sx={{ minWidth: 650 }}>
-          <TableHead sx={{ bgcolor: "action.hover" }}>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 700 }}>STT</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Avatar</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Họ Tên</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Email</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Số Điện Thoại</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Trạng Thái</TableCell>
-              <TableCell sx={{ fontWeight: 700 }}>Ngày Tạo</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700 }}>Thao Tác</TableCell>
-            </TableRow>
-          </TableHead>
-
-          <TableBody>
-            {users.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} align="center" sx={{ py: 6, color: "text.secondary" }}>
-                  Chưa có người dùng nào trong danh sách.
-                </TableCell>
-              </TableRow>
-            ) : (
-              users.map((user, index) => (
-                <TableRow key={user.id} hover sx={{ "&:last-child td, &:last-child th": { border: 0 } }}>
-                  <TableCell>{currentPage * rowsPerPage + index + 1}</TableCell>
-                  <TableCell>
-                    <Box
-                      sx={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: "50%",
-                        backgroundImage: `url(${getAvatarUrl(user.avatarUrl)})`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                        bgcolor: "background.default",
-                        border: "1px solid",
-                        borderColor: "divider",
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {user.fullName}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>{user.email}</TableCell>
-                  <TableCell>{user.phone || "--"}</TableCell>
-                  <TableCell>
-                    <AppStatusBadge
-                      status={user.isActive ? "success" : "neutral"}
-                      label={user.isActive ? "Hoạt động" : "Bị khóa"}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    {user.createdAt ? dayjs(user.createdAt).format("DD/MM/YYYY") : "--"}
-                  </TableCell>
-                  <TableCell align="right">
-                    <AppIconButton
-                      title={user.isActive ? "Khóa tài khoản" : "Mở khóa tài khoản"}
-                      color={user.isActive ? "error" : "success"}
-                      onClick={() => handleClickLockUnlock(user)}
-                    >
-                      {user.isActive ? (
-                        <Lock size={16} />
-                      ) : (
-                        <LockOpen size={16} />
-                      )}
-                    </AppIconButton>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <AppDataTable
+        columns={columns}
+        rows={users}
+        rowKey={(user) => user.id}
+        emptyMessage="Chưa có người dùng nào trong danh sách."
+        minWidth={650}
+      />
 
       <AppConfirmDialog
         open={openPopup}
         onClose={() => setOpenPopup(false)}
         onConfirm={handleConfirm}
-        title={selectedUser?.isActive ? "Xác nhận khóa tài khoản" : "Xác nhận mở khóa"}
+        title={selectedIsActive ? "Xác nhận khóa tài khoản" : "Xác nhận mở khóa"}
         message={
-          selectedUser?.isActive
+          selectedIsActive
             ? `Bạn có chắc muốn khóa tài khoản "${selectedUser?.fullName}"? Người dùng này sẽ không thể đăng nhập.`
             : `Bạn có muốn mở khóa tài khoản "${selectedUser?.fullName}"?`
         }
-        severity={selectedUser?.isActive ? "danger" : "info"}
+        severity={selectedIsActive ? "danger" : "info"}
         loading={lockMutation.isPending || unlockMutation.isPending}
       />
     </>

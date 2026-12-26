@@ -6,6 +6,12 @@ from test_2026_12_15_assistant_business import DATES, context, report, service
 from test_2026_12_15_assistant_service import call
 
 
+@pytest.fixture(autouse=True)
+def fixed_model_dates(monkeypatch):
+    """These cases use fixed model dates; period correction has its own tests."""
+    monkeypatch.setattr("cinezo_ai.assistant.routing.plain_period", lambda *_: None)
+
+
 @pytest.mark.parametrize(
     ("question", "model_branch", "catalogue_error", "allowed"),
     [

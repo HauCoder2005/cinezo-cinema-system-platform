@@ -43,7 +43,7 @@ import com.cinezo.repositories.movies.MovieRepository;
 import com.cinezo.repositories.movies.MovieReviewRepository;
 import com.cinezo.repositories.auth.OtpRepository;
 import com.cinezo.repositories.pricing.PriceAdjustmentAdminRepository;
-import com.cinezo.repositories.auth.RefreshTokenRepository;
+import com.cinezo.repositories.auth.EmployeeSessionRepository;
 import com.cinezo.repositories.cinema.RoomRepository;
 import com.cinezo.repositories.booking.SeatHoldRepository;
 import com.cinezo.repositories.cinema.SeatRepository;
@@ -135,7 +135,7 @@ class CleanCodeArchitectureTest {
             ComboService.class,
             ProductService.class,
             // Repositories
-            RefreshTokenRepository.class,
+            EmployeeSessionRepository.class,
             ComboItemRepository.class,
             ProductRepository.class,
             ComboRepository.class,
@@ -159,6 +159,10 @@ class CleanCodeArchitectureTest {
             // Security & Config
             SecurityConfig.class,
             JwtAuthFilter.class,
+            com.cinezo.security.EmployeeSessionAuthFilter.class,
+            com.cinezo.service.auth.EmployeeSessionService.class,
+            com.cinezo.security.AuthCookieService.class,
+            com.cinezo.security.JwtService.class,
             CustomUserDetailsService.class,
             DatabaseSeeder.class,
             SeatScheduledTasks.class

@@ -17,14 +17,17 @@ function firstParam(value: string | string[] | undefined): string {
 export default async function NewsPage({ searchParams }: NewsPageProps) {
   const resolvedParams = await searchParams;
   const page = Math.max(1, Number(firstParam(resolvedParams.page) || 1));
-  const perPage = Math.max(1, Number(firstParam(resolvedParams.perPage) || 7));
-  const initialData = await fetchPublicPostsPaginate(page, perPage);
+  const pageSize = Math.max(
+    1,
+    Number(firstParam(resolvedParams.pageSize) || firstParam(resolvedParams.perPage) || 7),
+  );
+  const initialData = await fetchPublicPostsPaginate(page, pageSize);
 
   return (
     <NewsList
       initialData={initialData}
       initialPage={page}
-      initialPerPage={perPage}
+      initialPerPage={pageSize}
     />
   );
 }

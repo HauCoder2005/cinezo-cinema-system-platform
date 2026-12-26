@@ -41,11 +41,11 @@ public class DatabaseSeeder {
             admin.setEmail(adminEmail);
             admin.setPassword(passwordEncoder.encode(adminPassword));
             admin.setPhone("09090000000");
-            admin.setRoleId(1); 
+            admin.setRoleName("ADMIN");
             admin.setIsActive(1); 
             
             userRepository.save(admin);
-            logger.info("Đã tạo nhanh Admin (role_id=1) thành công!");
+            logger.info("Đã tạo nhanh Admin thành công!");
         };
     }
 }

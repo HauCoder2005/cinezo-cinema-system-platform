@@ -141,7 +141,7 @@ def test_canonical_repeat_with_different_key_order(tmp_path):
     first = call("search_movies", status="NOW_SHOWING", page="1")
     second = call("search_movies", page=1, status="NOW_SHOWING")
     assistant, executor = service(tmp_path, [first, second])
-    answer = assistant.chat("phim đang chiếu", Context("CLIENT", False))
+    answer = assistant.chat("phim hành động đang chiếu", Context("CLIENT", False))
     assert len(executor.calls) == 1 and answer.steps == 2
     assert executor.calls[0].arguments["page"] == 1
     assert trace(tmp_path)["guards"][-1]["guard"] == "repeated_call"

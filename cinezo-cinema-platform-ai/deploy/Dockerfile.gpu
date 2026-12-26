@@ -1,30 +1,35 @@
+# syntax=docker/dockerfile:1.14
 ARG PYTHON_IMAGE=python:3.12-slim-bookworm
 FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 FROM ${PYTHON_IMAGE} AS dependencies
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy
 WORKDIR /build
-COPY pyproject.toml uv.lock ./
+COPY --chmod=a+rX pyproject.toml uv.lock ./
 RUN uv sync --locked --no-default-groups --group serve --no-install-project --python /usr/local/bin/python3.12
 
 FROM ${PYTHON_IMAGE} AS runtime
+RUN groupadd --gid 1000 cinezo && useradd --uid 1000 --gid cinezo --create-home cinezo
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 ca-certificates && rm -rf /var/lib/apt/lists/*
+ENV HOME=/home/cinezo
 ENV PATH="/opt/venv/bin:$PATH" PYTHONPATH=/app/cinezo-cinema-platform-ai/src \
     PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HF_HOME=/models/huggingface \
     HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_MODULES_CACHE=/tmp/hf-modules \
     XDG_CACHE_HOME=/tmp/cache TORCH_HOME=/tmp/torch CUDA_CACHE_PATH=/tmp/cuda \
-    TRITON_CACHE_DIR=/tmp/triton NUMBA_CACHE_DIR=/tmp/numba TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor \
+    TRITON_CACHE_DIR=/var/cache/triton NUMBA_CACHE_DIR=/tmp/numba TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor \
     CINEZO_ASSISTANT_ADAPTER_DIR=/models/adapters/checkpoint-145 \
     CINEZO_ASSISTANT_SERVING_CONTRACT=/app/cinezo-cinema-platform-ai/configs/serving/2026-12-18-rc9-serving-contract.json \
     CINEZO_ASSISTANT_TRACE_CONTENT=false CINEZO_ASSISTANT_TRACE_DIR=/var/log/cinezo-assistant
 COPY --from=dependencies /opt/venv /opt/venv
+# Triton compiles small C launchers at run time on NVIDIA GPUs, so the image needs a C compiler.
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/cinezo-cinema-platform-ai
-COPY src ./src
-COPY configs/reply_templates.yaml configs/dialogue_intents.yaml configs/business_routing.yaml ./configs/
-COPY configs/serving ./configs/serving
-COPY pyproject.toml uv.lock ./
-COPY deploy/*.py deploy/2026-12-18-release-rc9.json ./deploy/
-RUN mkdir -p /var/log/cinezo-assistant && chown -R 1000:1000 /var/log/cinezo-assistant
-USER 1000:1000
+COPY --chmod=a+rX src ./src
+COPY --chmod=a+rX configs/reply_templates.yaml configs/dialogue_intents.yaml configs/business_routing.yaml ./configs/
+COPY --chmod=a+rX configs/serving ./configs/serving
+COPY --chmod=a+rX pyproject.toml uv.lock ./
+COPY --chmod=a+rX deploy/*.py deploy/2026-12-18-release-rc9.json ./deploy/
+RUN install -d -o 1000 -g 1000 -m 0700 /var/log/cinezo-assistant /var/cache/triton
+USER cinezo:cinezo
 EXPOSE 8090
 ENTRYPOINT ["python", "deploy/serving_runtime.py"]

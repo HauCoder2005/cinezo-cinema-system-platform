@@ -75,6 +75,67 @@ export interface BookingState {
   holdToken?: string;
   /** Id ghế (number) đã gửi khi hold – dùng cho calculate fee / create booking */
   heldSeatIds?: number[];
+  /** Kết quả tính giá chính thức từ POST /api/bookings/calculate */
+  serverCalculation?: IBookingCalculateResponse | null;
+}
+
+export interface IHoldSeatResponse {
+  success: boolean;
+  message?: string;
+  holdToken?: string;
+  expiresAt?: string | number | null;
+  heldSeatIds?: number[];
+  failedSeatIds?: number[];
+}
+
+export interface IReleaseSeatResponse {
+  success: boolean;
+  message?: string;
+  releasedSeatIds?: number[];
+}
+
+export interface IBookingCalculateBreakdown {
+  seats?: Array<{
+    seatId: number;
+    seatCode: string;
+    seatType: string;
+    basePrice: number;
+    extraPrice: number;
+    totalPrice: number;
+  }>;
+  combos?: Array<{
+    comboId: number;
+    comboName: string;
+    quantity: number;
+    unitPrice: number;
+    totalPrice: number;
+  }>;
+  products?: Array<{
+    productId: number;
+    productName: string;
+    quantity: number;
+    unitPrice: number;
+    totalPrice: number;
+  }>;
+  holiday?: {
+    holidayName: string;
+    adjustmentType: string;
+    value: number;
+    surchargeAmount: number;
+  } | null;
+}
+
+export interface IBookingCalculateResponse {
+  basePrice: number;
+  seatExtraPrice: number;
+  comboPrice: number;
+  productPrice: number;
+  holidaySurcharge: number;
+  subtotal: number;
+  discountAmount: number;
+  totalPrice: number;
+  voucherCode?: string | null;
+  breakdown?: IBookingCalculateBreakdown | null;
 }
 
 export type IReleaseSeatForm = IHoldBookingForm;

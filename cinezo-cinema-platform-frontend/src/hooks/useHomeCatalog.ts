@@ -50,7 +50,7 @@ export function useHomeCatalog(initialData?: HomePageInitialData) {
     initialData: initialData?.movies ?? undefined,
   });
   const bannersQuery = useQuery({
-    ...Banner.objects.paginateQueryFactory(),
+    ...Banner.getBanner(),
     initialData: initialData?.banners ?? undefined,
   });
   const postsQuery = useQuery({

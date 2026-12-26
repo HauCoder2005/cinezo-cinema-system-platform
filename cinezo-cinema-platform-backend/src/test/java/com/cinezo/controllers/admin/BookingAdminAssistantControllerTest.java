@@ -35,6 +35,9 @@ import com.cinezo.dtos.booking.BookingAssistantResponse.Concession;
 @WebMvcTest(BookingAdminController.class)
 @Import({SecurityConfig.class, JwtAuthFilter.class, AuthCookieService.class, BookingAssistantService.class})
 class BookingAdminAssistantControllerTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.cinezo.service.auth.EmployeeSessionService employeeSessions;
+
     @Autowired MockMvc mvc;
     @MockitoBean BookingAssistantRepository bookings;
     @MockitoBean BookingService bookingService;
@@ -46,8 +49,7 @@ class BookingAdminAssistantControllerTest {
 
     @BeforeEach
     void setup() {
-        when(jwt.validateToken("access")).thenReturn(true);
-        when(jwt.getEmail("access")).thenReturn("staff@test");
+        com.cinezo.security.JwtTestClaims.stub(jwt, "access", "staff@test", com.cinezo.security.JwtService.TokenType.ASSISTANT);
     }
 
     private void role(String role, Integer cinemaId) {

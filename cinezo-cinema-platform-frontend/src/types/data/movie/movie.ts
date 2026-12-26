@@ -10,15 +10,15 @@ export const MovieGenreList = [
   { value: MovieGenre.ROMANCE, label: "Tình cảm" },
   { value: MovieGenre.DRAMA, label: "Tâm lý" },
   { value: MovieGenre.HORROR, label: "Kinh dị" },
-  { value: MovieGenre.THRILLER, label: "Trớ trêu" },
-  { value: MovieGenre.SCI_FI, label: "Viễn tưởng" },
-  { value: MovieGenre.FANTASY, label: "Viễn tưởng" },
-  { value: MovieGenre.ANIMATION, label: "Phiêu lưu" },
-  { value: MovieGenre.ADVENTURE, label: "Tội phạm" },
-  { value: MovieGenre.CRIME, label: "Chiến tranh" },
-  { value: MovieGenre.WAR, label: "Gia đình" },
-  { value: MovieGenre.FAMILY, label: "Âm nhạc" },
-  { value: MovieGenre.MUSIC, label: "Tài liệu" },
+  { value: MovieGenre.THRILLER, label: "Giật gân" },
+  { value: MovieGenre.SCI_FI, label: "Khoa học viễn tưởng" },
+  { value: MovieGenre.FANTASY, label: "Giả tưởng" },
+  { value: MovieGenre.ANIMATION, label: "Hoạt hình" },
+  { value: MovieGenre.ADVENTURE, label: "Phiêu lưu" },
+  { value: MovieGenre.CRIME, label: "Tội phạm" },
+  { value: MovieGenre.WAR, label: "Chiến tranh" },
+  { value: MovieGenre.FAMILY, label: "Gia đình" },
+  { value: MovieGenre.MUSIC, label: "Âm nhạc" },
   { value: MovieGenre.DOCUMENTARY, label: "Tài liệu" },
 ];
 
@@ -30,6 +30,7 @@ export const initialData: MovieFormData = {
   genre: "",
   language: "",
   format: "",
+  ageRating: "P",
   director: "",
   cast: "",
   releaseDate: "",
@@ -87,33 +88,19 @@ export class Movie extends Model {
     return {
       queryKey: ["MOVIES_DETAIL_QUERY", id],
       queryFn: async () => {
-        try {
-          const r = await this.api.get<IResponse<IMovie>>({
-            url: `/public/movies/${id}`,
-          });
-          return r.data;
-        } catch {
-          const r = await this.api.get<IResponse<IMovie>>({
-            url: `/public/movie-detail/${id}`,
-          });
-          return r.data;
-        }
+        const r = await this.api.get<IResponse<IMovie>>({
+          url: `/public/movie-detail/${id}`,
+        });
+        return r.data;
       },
     };
   }
 
-  static async updateMovie(id: number, payload: FormData) {
-    try {
-      return await this.api.put<IResponse<IMovie>>({
-        url: `/movies/update-movies/${id}`,
-        data: payload,
-      });
-    } catch {
-      return await this.api.put<IResponse<IMovie>>({
-        url: `/movies/edit-movie/${id}`,
-        data: payload,
-      });
-    }
+  static updateMovie(id: number, payload: FormData) {
+    return this.api.put<IResponse<IMovie>>({
+      url: `/movies/edit-movie/${id}`,
+      data: payload,
+    });
   }
 }
 Movie.setup();

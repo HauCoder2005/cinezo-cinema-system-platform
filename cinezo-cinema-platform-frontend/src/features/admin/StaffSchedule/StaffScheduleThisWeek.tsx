@@ -7,7 +7,7 @@ import { CalendarDays, Check, Plus } from "lucide-react";
 import type { IStaffScheduleItem } from "@/types/data/staff/schedule/type";
 import type { ICinema } from "@/types/data/cinema/type";
 
-import type { StaffScheduleOption } from "./AssignStaffModal";
+import type { StaffScheduleOption } from "./staffScheduleUtils";
 import {
   createCellKey,
   formatShiftRange,

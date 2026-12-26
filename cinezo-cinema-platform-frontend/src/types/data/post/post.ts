@@ -46,8 +46,6 @@ export class Post extends Model {
    * Lấy danh sách bài viết công khai.
    */
   static getPosts(keyword: string = "", page: number = 1, pageSize: number = 10) {
-    const limit = pageSize;
-    const offset = (page - 1) * pageSize;
     return {
       queryKey: [this.queryKeys.paginate, keyword, page, pageSize],
 
@@ -55,7 +53,7 @@ export class Post extends Model {
         return this.api
           .get<any>({
             url: "/public/posts",
-            params: { keyword, search: keyword, page, pageSize, limit, offset },
+            params: { keyword, page, pageSize },
           })
           .then((response) => {
             const raw = response.data;
@@ -63,12 +61,16 @@ export class Post extends Model {
               return { data: raw, totalItems: raw.length, page, pageSize, totalPages: 1 };
             }
             if (raw && Array.isArray(raw.data)) {
+              const totalItems = Number(raw.totalItems ?? raw.meta?.total ?? raw.data.length);
+              const totalPages = Number(
+                raw.totalPages ?? Math.max(1, Math.ceil(totalItems / Math.max(1, pageSize))),
+              );
               return {
                 data: raw.data,
-                totalItems: raw.totalItems ?? raw.meta?.total ?? raw.data.length,
-                page,
-                pageSize,
-                totalPages: raw.totalPages ?? 1,
+                totalItems,
+                page: Number(raw.page ?? page),
+                pageSize: Number(raw.pageSize ?? pageSize),
+                totalPages,
               };
             }
             return { data: [], totalItems: 0, page, pageSize, totalPages: 0 };

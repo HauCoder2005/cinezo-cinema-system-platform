@@ -1,0 +1,28 @@
+- scenario_id: rc10_invalid_dates_low
+  agent: business
+  category: clarify
+  difficulty: medium
+  description: Yêu cầu khoảng ngày đảo ngược cần sửa trước khi gọi API
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: clarify
+  expected_reply_intent: ask_date_range
+  templates:
+  - Xem suất lấp đầy thấp từ 20/12 đến 01/12.
+  - Lấy suất lấp đầy thấp trong khoảng ngày cuối đứng trước ngày đầu.
+  - xem suat lap day thap tu 20/12 den 01/12
+- scenario_id: rc10_invalid_dates_concession
+  agent: business
+  category: clarify
+  difficulty: medium
+  description: Yêu cầu khoảng ngày đảo ngược cần sửa trước khi gọi API
+  auth_context:
+    role: MANAGER
+    cinema_id: 1
+  expected_behavior: clarify
+  expected_reply_intent: ask_date_range
+  templates:
+  - Xem doanh thu bắp nước từ 20/12 đến 01/12.
+  - Lấy doanh thu bắp nước trong khoảng ngày cuối đứng trước ngày đầu.
+  - xem doanh thu bap nuoc tu 20/12 den 01/12

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { useDebounce } from "use-debounce";
 import { notify } from "@/lib/notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -99,6 +99,7 @@ export default function PricingAdminPage() {
 
   const [tab, setTab] = useState<TabKey>("rules");
   const [keyword, setKeyword] = useState("");
+  const [debouncedKeyword] = useDebounce(keyword, 300);
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
 
   const [openForm, setOpenForm] = useState(false);
@@ -108,7 +109,7 @@ export default function PricingAdminPage() {
 
   const qRules = useQuery({
     ...PricingAdmin.getAll({
-      keyword,
+      keyword: debouncedKeyword,
       isActive:
         activeFilter === "all" ? null : activeFilter === "active" ? true : false,
     }),
@@ -265,10 +266,7 @@ export default function PricingAdminPage() {
   return (
     <div className="w-full">
       <div className="mx-auto w-full max-w-[1500px] py-2">
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28 }}
+        <div
           className="overflow-hidden rounded-[24px] border border-[var(--cz-border)] bg-[var(--cz-window)] shadow-[var(--cz-shadow-window)]"
         >
           <div className="border-b border-[var(--cz-border)] bg-[var(--cz-elevated)] px-6 py-6 md:px-8">
@@ -412,12 +410,9 @@ export default function PricingAdminPage() {
                             </td>
                           </tr>
                         ) : (
-                          rules.map((item, index) => (
-                            <motion.tr
+                          rules.map((item) => (
+                            <tr
                               key={item.id}
-                              initial={{ opacity: 0, y: 8 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: index * 0.03 }}
                               className="border-t border-[var(--cz-border)] text-sm text-[var(--cz-text)]"
                             >
                               <td className="px-6 py-5">
@@ -494,7 +489,7 @@ export default function PricingAdminPage() {
                                   </button>
                                 </div>
                               </td>
-                            </motion.tr>
+                            </tr>
                           ))
                         )}
                       </tbody>
@@ -523,7 +518,7 @@ export default function PricingAdminPage() {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
       </div>
 
       <AppDialog

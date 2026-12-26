@@ -93,13 +93,14 @@ public class OAuthController {
         try {
             OAuthProviderClient.Profile profile = providers.exchangeCode(name, code);
             User user = identities.resolveOrCreate(name, profile);
-            AuthService.LoginResult result = auth.issueTokens(user,
+            AuthService.LoginResult result = auth.signIn(user,
+                    cookies.extractCookieValue(request, AuthCookieService.EMPLOYEE_SESSION_COOKIE),
                     request.getHeader(HttpHeaders.USER_AGENT), request.getRemoteAddr());
             return ResponseEntity.status(HttpStatus.FOUND)
                     .location(frontend("/home"))
-                    .header(HttpHeaders.SET_COOKIE, clearState,
-                            cookies.createAccessTokenCookie(result.accessToken()).toString(),
-                            cookies.createRefreshTokenCookie(result.refreshToken()).toString())
+                    .header(HttpHeaders.SET_COOKIE, clearState)
+                    .header(HttpHeaders.SET_COOKIE,
+                            result.cookies().stream().map(Object::toString).toArray(String[]::new))
                     .build();
         } catch (AuthException ex) {
             String reason = ex.getMessage().startsWith("Email đã có tài khoản")

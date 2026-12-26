@@ -35,7 +35,7 @@ export class Banner extends Model {
     }
     static getBannerDetail(id: number) {
         return {
-            queryKey: [this.queryKeys.findOne],
+            queryKey: [this.queryKeys.findOne, id],
             queryFn: () => {
                 return this.api.get<IResponse<IBanner>>({
                     url: `/public/banner/${id}`
