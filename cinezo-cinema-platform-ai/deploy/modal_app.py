@@ -5,11 +5,7 @@ from pathlib import Path
 
 import modal
 
-ROOT = (
-    Path(__file__).resolve().parents[1]
-    if modal.is_local()
-    else Path("/app/cinezo-cinema-platform-ai")
-)
+ROOT = Path(__file__).resolve().parents[1] if modal.is_local() else Path("/app/cinezo-cinema-platform-ai")
 RELEASE = json.loads((ROOT / "deploy/2026-12-18-release-rc9.json").read_text())
 BASE_REVISION = RELEASE["base_revision"]
 app = modal.App("cinezo-assistant-rc9")
@@ -41,7 +37,8 @@ image = (
     .add_local_file(ROOT / "pyproject.toml", "/app/cinezo-cinema-platform-ai/pyproject.toml", copy=True)
     .add_local_file(ROOT / "uv.lock", "/app/cinezo-cinema-platform-ai/uv.lock", copy=True)
     .run_commands(
-        "uv export --frozen --no-default-groups --group serve --no-emit-project --emit-index-url --no-emit-package triton "
+        "uv export --frozen --no-default-groups --group serve --no-emit-project "
+        "--emit-index-url --no-emit-package triton "
         "--output-file /tmp/serve-requirements.txt",
         "uv pip install --system --index-strategy unsafe-best-match -r /tmp/serve-requirements.txt",
     )

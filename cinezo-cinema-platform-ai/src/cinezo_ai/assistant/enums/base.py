@@ -2,6 +2,7 @@
 
 from enum import StrEnum
 
+
 # design pattern
 class TextEnum(StrEnum):
     pass
