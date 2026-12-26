@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { LayoutDashboard, Ticket } from "lucide-react";
+import { IconDashboard, IconTicket } from "@/components/icons/CinezoIcons";
 
 export interface NavItem {
   label: string;
@@ -58,7 +58,7 @@ export default function MobileNavDrawer({
               onClick={onClose}
               className="flex items-center gap-2 rounded-[8px] px-3.5 py-2.5 text-sm font-semibold text-[var(--cz-text)] hover:bg-[var(--cz-elevated)]"
             >
-              <Ticket className="h-4 w-4 text-[var(--cz-accent)]" strokeWidth={1.85} />
+              <IconTicket size={15} className="text-[var(--cz-accent)]" />
               Vé của tôi
             </Link>
             {isStaffOrAdmin && onAdminNav && (
@@ -67,7 +67,7 @@ export default function MobileNavDrawer({
                 onClick={onAdminNav}
                 className="flex items-center gap-2 rounded-[8px] px-3.5 py-2.5 text-left text-sm font-semibold text-amber-600 hover:bg-amber-500/10 dark:text-amber-400"
               >
-                <LayoutDashboard className="h-4 w-4" strokeWidth={1.85} />
+                <IconDashboard size={15} />
                 Trang quản trị
               </button>
             )}
@@ -86,7 +86,7 @@ export default function MobileNavDrawer({
               onClick={onClose}
               className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--cz-accent)] text-sm font-bold text-white transition-colors hover:bg-[var(--cz-accent-hover)]"
             >
-              <Ticket className="h-4 w-4 -rotate-12" strokeWidth={2} />
+              <IconTicket size={15} className="-rotate-12" />
               Mua vé
             </Link>
           </div>

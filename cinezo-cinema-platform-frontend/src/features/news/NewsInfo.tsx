@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Post } from "@/types/data/post/post";
+import { formatPostCategoryLabel } from "@/types/data/post/type";
 import { PageContainer } from "@/components/ui/SectionWindow";
 import ResilientImage from "@/components/common/ResilientImage";
 import {
@@ -102,7 +103,7 @@ export default function NewsInfo({ postId, initialData }: NewsInfoProps) {
             href="/news"
             className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] px-4 py-2 text-sm font-bold text-[var(--cz-text)] transition-colors hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-brand-blue)]"
           >
-            <IconArrowLeft size={16} />
+            <IconArrowLeft size={15} />
             Quay lại Tin mới & Ưu đãi
           </Link>
         </div>
@@ -110,12 +111,12 @@ export default function NewsInfo({ postId, initialData }: NewsInfoProps) {
         {/* Article Header */}
         <header className="mb-6">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-[4px] bg-[var(--cz-brand-blue-soft)] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--cz-brand-blue)]">
-              {post?.category || "Tin tức"}
+            <span className="rounded-[5px] bg-[var(--cz-brand-blue-soft)] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--cz-brand-blue)]">
+              {formatPostCategoryLabel(post?.category, "Tin tức")}
             </span>
             {publishedDate && (
               <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--cz-text-muted)]">
-                <IconCalendar size={15} />
+                <IconCalendar size={14} />
                 {publishedDate}
               </span>
             )}
@@ -135,7 +136,7 @@ export default function NewsInfo({ postId, initialData }: NewsInfoProps) {
           <div className="mb-8 overflow-hidden rounded-[8px] border border-[var(--cz-border)] bg-[var(--cz-subtle)] shadow-[var(--cz-shadow-window)]">
             <ResilientImage
               src={post.coverUrl}
-              alt={post?.title || "Cover"}
+              alt={post?.title || "Ảnh bìa bài viết"}
               loading="eager"
               className="aspect-[16/9] max-h-[460px] w-full object-cover"
             />
@@ -162,8 +163,8 @@ export default function NewsInfo({ postId, initialData }: NewsInfoProps) {
                     Danh mục
                   </p>
                   <p className="mt-1 flex items-center gap-2 font-bold text-[var(--cz-text)]">
-                    <IconTag size={16} className="text-[var(--cz-brand-blue)]" />
-                    {post?.category || "Tin tức chung"}
+                    <IconTag size={15} className="text-[var(--cz-text-muted)]" />
+                    {formatPostCategoryLabel(post?.category, "Tin tức chung")}
                   </p>
                 </div>
                 <div>
@@ -171,7 +172,7 @@ export default function NewsInfo({ postId, initialData }: NewsInfoProps) {
                     Thời gian xuất bản
                   </p>
                   <p className="mt-1 flex items-center gap-2 font-semibold text-[var(--cz-text)]">
-                    <IconCalendar size={16} className="text-[var(--cz-accent)]" />
+                    <IconCalendar size={15} className="text-[var(--cz-text-muted)]" />
                     {publishedDate || "Đang cập nhật"}
                   </p>
                 </div>
@@ -188,7 +189,7 @@ export default function NewsInfo({ postId, initialData }: NewsInfoProps) {
                 href="/movies"
                 className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--cz-accent)] px-5 py-2.5 text-sm font-bold uppercase tracking-wide text-white transition-colors hover:bg-[var(--cz-accent-hover)]"
               >
-                <IconTicket size={17} />
+                <IconTicket size={16} className="-rotate-12" />
                 Đặt vé ngay
               </Link>
             </div>

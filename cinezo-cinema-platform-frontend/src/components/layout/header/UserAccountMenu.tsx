@@ -3,7 +3,13 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, LayoutDashboard, LogOut, Ticket, User as UserIcon } from "lucide-react";
+import {
+  IconChevronDown,
+  IconDashboard,
+  IconLogout,
+  IconTicket,
+  IconUser,
+} from "@/components/icons/CinezoIcons";
 import { resolveMediaUrl } from "@/utils/media";
 import type { User } from "@/contexts/AuthContext";
 
@@ -79,11 +85,11 @@ export default function UserAccountMenu({
             initial
           )}
         </span>
-        <ChevronDown
-          className={`h-3.5 w-3.5 text-[var(--cz-text-muted)] transition-transform duration-150 ${
+        <IconChevronDown
+          size={12}
+          className={`text-[var(--cz-text-muted)] transition-transform duration-150 ${
             menuOpen ? "rotate-180 text-[var(--cz-text)]" : ""
           }`}
-          strokeWidth={2}
         />
       </button>
 
@@ -108,7 +114,7 @@ export default function UserAccountMenu({
               }}
               className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-sm font-medium text-[var(--cz-text)] transition-colors hover:bg-[var(--cz-elevated)]"
             >
-              <UserIcon className="h-4 w-4 text-[var(--cz-text-muted)]" strokeWidth={1.85} />
+              <IconUser size={15} className="text-[var(--cz-text-muted)]" />
               Hồ sơ cá nhân
             </button>
             <button
@@ -120,7 +126,7 @@ export default function UserAccountMenu({
               }}
               className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-sm font-medium text-[var(--cz-text)] transition-colors hover:bg-[var(--cz-elevated)]"
             >
-              <Ticket className="h-4 w-4 text-[var(--cz-text-muted)]" strokeWidth={1.85} />
+              <IconTicket size={15} className="text-[var(--cz-text-muted)]" />
               Vé của tôi
             </button>
             {isStaffOrAdmin && (
@@ -133,7 +139,7 @@ export default function UserAccountMenu({
                 }}
                 className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-sm font-medium text-[var(--cz-text)] transition-colors hover:bg-[var(--cz-elevated)]"
               >
-                <LayoutDashboard className="h-4 w-4 text-amber-500" strokeWidth={1.85} />
+                <IconDashboard size={15} className="text-[var(--cz-text-muted)]" />
                 Trang quản trị
               </button>
             )}
@@ -147,7 +153,7 @@ export default function UserAccountMenu({
               }}
               className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-sm font-semibold text-[var(--cz-danger)] transition-colors hover:bg-[var(--cz-danger-soft)]"
             >
-              <LogOut className="h-4 w-4" strokeWidth={1.85} />
+              <IconLogout size={15} />
               Đăng xuất
             </button>
           </div>
