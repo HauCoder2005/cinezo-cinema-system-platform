@@ -2,9 +2,9 @@
 
 import React, { memo } from "react";
 import Link from "next/link";
+import { ChevronRight, Newspaper } from "lucide-react";
 import type { IPost } from "@/types/data/post/type";
 import ResilientImage from "@/components/common/ResilientImage";
-import { IconChevronRight, IconNews } from "@/components/icons/CinezoIcons";
 
 interface NewsPreviewSectionProps {
   posts: IPost[];
@@ -17,9 +17,9 @@ function NewsPreviewSectionInner({ posts }: NewsPreviewSectionProps) {
     <section className="mt-16 sm:mt-20">
       <div className="mb-7 flex items-center justify-between border-b border-[var(--cz-border)] pb-4">
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--cz-border)] bg-[var(--cz-elevated)] text-[var(--cz-accent)]">
-            <IconNews size={19} />
-          </span>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--cz-border)] bg-[var(--cz-window)] text-[var(--cz-brand-blue)]">
+            <Newspaper className="h-4.5 w-4.5" strokeWidth={1.85} />
+          </div>
           <h2 className="font-heading text-xl font-bold uppercase tracking-wide text-[var(--cz-text)] sm:text-2xl">
             Tin mới & Ưu đãi
           </h2>
@@ -29,7 +29,7 @@ function NewsPreviewSectionInner({ posts }: NewsPreviewSectionProps) {
           className="inline-flex items-center gap-1 text-sm font-bold text-[var(--cz-brand-blue)] hover:underline"
         >
           Xem tất cả
-          <IconChevronRight size={16} />
+          <ChevronRight className="h-4 w-4" strokeWidth={2} />
         </Link>
       </div>
 

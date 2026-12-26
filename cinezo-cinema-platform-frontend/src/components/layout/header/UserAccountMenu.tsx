@@ -3,12 +3,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  IconDashboard,
-  IconLogout,
-  IconTicket,
-  IconUser,
-} from "@/components/icons/CinezoIcons";
+import { ChevronDown, LayoutDashboard, LogOut, Ticket, User as UserIcon } from "lucide-react";
 import { resolveMediaUrl } from "@/utils/media";
 import type { User } from "@/contexts/AuthContext";
 
@@ -58,7 +53,7 @@ export default function UserAccountMenu({
 
   return (
     <div className="relative" ref={menuRef}>
-      {/* Avatar-only trigger button */}
+      {/* Sleek Pill Avatar Trigger */}
       <button
         type="button"
         onClick={() => setMenuOpen((prev) => !prev)}
@@ -66,26 +61,36 @@ export default function UserAccountMenu({
         aria-label={user.fullName ? `Tài khoản ${user.fullName}` : "Mở menu tài khoản"}
         aria-expanded={menuOpen}
         aria-haspopup="menu"
-        className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-[6px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] p-0 transition-colors hover:border-[var(--cz-brand-blue)]"
+        className={`inline-flex h-9 items-center gap-1.5 rounded-full border p-0.5 pr-2 transition-all ${
+          menuOpen
+            ? "border-[var(--cz-brand-blue)] bg-[var(--cz-elevated)] ring-2 ring-[var(--cz-brand-blue)]/20"
+            : "border-[var(--cz-border)] bg-[var(--cz-elevated)]/80 hover:border-[var(--cz-border-strong)] hover:bg-[var(--cz-elevated)]"
+        }`}
       >
-        {avatarUrl ? (
-          <img
-            src={avatarUrl}
-            alt={user.fullName || "Avatar"}
-            onError={() => setAvatarFailed(true)}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span className="flex h-full w-full items-center justify-center bg-[var(--cz-accent)] text-sm font-extrabold text-white">
-            {initial}
-          </span>
-        )}
+        <span className="flex h-7.5 w-7.5 items-center justify-center overflow-hidden rounded-full bg-[var(--cz-accent)] text-xs font-extrabold text-white">
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={user.fullName || "Avatar"}
+              onError={() => setAvatarFailed(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            initial
+          )}
+        </span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 text-[var(--cz-text-muted)] transition-transform duration-150 ${
+            menuOpen ? "rotate-180 text-[var(--cz-text)]" : ""
+          }`}
+          strokeWidth={2}
+        />
       </button>
 
       {menuOpen && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-60 overflow-hidden rounded-[8px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] p-1.5 shadow-[var(--cz-shadow-popover)]"
+          className="absolute right-0 mt-2.5 w-64 overflow-hidden rounded-[12px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)]/95 p-1.5 shadow-[var(--cz-shadow-popover)] backdrop-blur-xl"
         >
           <div className="border-b border-[var(--cz-border)] px-3 py-2.5">
             <p className="truncate text-sm font-bold text-[var(--cz-text)]">
@@ -101,9 +106,9 @@ export default function UserAccountMenu({
                 setMenuOpen(false);
                 router.push("/profile");
               }}
-              className="flex w-full items-center gap-2.5 rounded-[6px] px-3 py-2.5 text-left text-sm font-semibold text-[var(--cz-text)] hover:bg-[var(--cz-elevated)]"
+              className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-sm font-medium text-[var(--cz-text)] transition-colors hover:bg-[var(--cz-elevated)]"
             >
-              <IconUser size={16} className="text-[var(--cz-text-muted)]" />
+              <UserIcon className="h-4 w-4 text-[var(--cz-text-muted)]" strokeWidth={1.85} />
               Hồ sơ cá nhân
             </button>
             <button
@@ -113,9 +118,9 @@ export default function UserAccountMenu({
                 setMenuOpen(false);
                 router.push("/my-tickets");
               }}
-              className="flex w-full items-center gap-2.5 rounded-[6px] px-3 py-2.5 text-left text-sm font-semibold text-[var(--cz-text)] hover:bg-[var(--cz-elevated)]"
+              className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-sm font-medium text-[var(--cz-text)] transition-colors hover:bg-[var(--cz-elevated)]"
             >
-              <IconTicket size={16} className="text-[var(--cz-text-muted)]" />
+              <Ticket className="h-4 w-4 text-[var(--cz-text-muted)]" strokeWidth={1.85} />
               Vé của tôi
             </button>
             {isStaffOrAdmin && (
@@ -126,9 +131,9 @@ export default function UserAccountMenu({
                   setMenuOpen(false);
                   onAdminNav();
                 }}
-                className="flex w-full items-center gap-2.5 rounded-[6px] px-3 py-2.5 text-left text-sm font-semibold text-[var(--cz-text)] hover:bg-[var(--cz-elevated)]"
+                className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-sm font-medium text-[var(--cz-text)] transition-colors hover:bg-[var(--cz-elevated)]"
               >
-                <IconDashboard size={16} className="text-[var(--cz-accent)]" />
+                <LayoutDashboard className="h-4 w-4 text-amber-500" strokeWidth={1.85} />
                 Trang quản trị
               </button>
             )}
@@ -140,9 +145,9 @@ export default function UserAccountMenu({
                 setMenuOpen(false);
                 onLogout();
               }}
-              className="flex w-full items-center gap-2.5 rounded-[6px] px-3 py-2.5 text-left text-sm font-semibold text-[var(--cz-danger)] hover:bg-[var(--cz-danger-soft)]"
+              className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-sm font-semibold text-[var(--cz-danger)] transition-colors hover:bg-[var(--cz-danger-soft)]"
             >
-              <IconLogout size={16} />
+              <LogOut className="h-4 w-4" strokeWidth={1.85} />
               Đăng xuất
             </button>
           </div>
