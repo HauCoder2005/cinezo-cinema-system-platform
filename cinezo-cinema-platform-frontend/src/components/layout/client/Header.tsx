@@ -131,10 +131,8 @@ export default function Header() {
               })}
             </nav>
 
-            {/* Right: Theme Toggle, Account / Beta-style CTA, Mobile Trigger */}
+            {/* Right: Account Menu (logged in) or Theme Toggle + CTA (guest), Mobile Trigger */}
             <div className="flex items-center justify-self-end gap-2.5">
-              <ThemeToggle size="small" />
-
               {isAuthenticated && user ? (
                 <UserAccountMenu
                   user={user}
@@ -143,13 +141,16 @@ export default function Header() {
                   onLogout={handleLogout}
                 />
               ) : (
-                <Link
-                  href="/movies"
-                  className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[linear-gradient(90deg,#0A64A7_0%,#258DCF_55%,#3DB1F3_100%)] px-5 text-[13.5px] font-bold uppercase tracking-wide text-white shadow-[0_2px_12px_rgba(10,100,167,0.28)] transition-all hover:brightness-105 hover:shadow-[0_4px_16px_rgba(37,141,207,0.38)] active:scale-[0.98] sm:inline-flex"
-                >
-                  <IconTicket size={15} className="-rotate-12 text-[#FFD6DF]" />
-                  Mua vé
-                </Link>
+                <>
+                  <ThemeToggle size="small" />
+                  <Link
+                    href="/movies"
+                    className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[linear-gradient(90deg,#0A64A7_0%,#258DCF_55%,#3DB1F3_100%)] px-5 text-[13.5px] font-bold uppercase tracking-wide text-white shadow-[0_2px_12px_rgba(10,100,167,0.28)] transition-all hover:brightness-105 hover:shadow-[0_4px_16px_rgba(37,141,207,0.38)] active:scale-[0.98] sm:inline-flex"
+                  >
+                    <IconTicket size={15} className="-rotate-12 text-[#FFD6DF]" />
+                    Mua vé
+                  </Link>
+                </>
               )}
 
               <button

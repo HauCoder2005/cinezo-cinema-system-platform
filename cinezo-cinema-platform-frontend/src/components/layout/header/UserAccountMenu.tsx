@@ -10,6 +10,7 @@ import {
   IconTicket,
   IconUser,
 } from "@/components/icons/CinezoIcons";
+import { ThemeModeSwitch } from "@/components/common/ThemeToggle";
 import { resolveMediaUrl } from "@/utils/media";
 import type { User } from "@/contexts/AuthContext";
 
@@ -143,7 +144,9 @@ export default function UserAccountMenu({
                 Trang quản trị
               </button>
             )}
-            <div className="my-1 border-t border-[var(--cz-border)]" />
+            <div role="separator" className="my-1 border-t border-[var(--cz-border)]" />
+            <ThemeModeSwitch />
+            <div role="separator" className="my-1 border-t border-[var(--cz-border)]" />
             <button
               type="button"
               role="menuitem"
