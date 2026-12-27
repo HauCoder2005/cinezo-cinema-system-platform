@@ -76,23 +76,18 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
     <main className="min-h-[calc(100vh-120px)] bg-[var(--cz-canvas)] py-5 sm:py-10">
       <PageContainer>
         {/* Clean Editorial Page Header */}
-        <header className="mb-5 flex flex-col justify-between gap-3.5 border-b border-[var(--cz-border)] pb-4 sm:mb-8 sm:gap-5 sm:pb-6 lg:flex-row lg:items-end">
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-              <IconBuilding size={22} className="shrink-0 text-[var(--cz-text)] sm:h-[26px] sm:w-[26px]" />
-              <h1 className="font-heading text-xl font-bold tracking-tight text-[var(--cz-text)] sm:text-3xl">
-                <span className="sm:hidden">Cụm Rạp</span>
-                <span className="hidden sm:inline">Hệ Thống Cụm Rạp</span>
-              </h1>
-              {!isLoading && !isError && (
-                <span className="inline-flex items-center rounded-full border border-[var(--cz-border)] bg-[var(--cz-window)] px-2.5 py-0.5 text-xs font-semibold text-[var(--cz-text-muted)]">
-                  {total} cụm rạp
-                </span>
-              )}
-            </div>
-            <p className="mt-1.5 hidden text-sm text-[var(--cz-text-muted)] sm:block">
-              Tìm cụm rạp Cinezo gần bạn nhất — phòng chiếu 2D, 3D, IMAX cùng vào rạp bằng mã QR tức thì.
-            </p>
+        <header className="mb-5 flex flex-col justify-between gap-3.5 border-b border-[var(--cz-border)] pb-4 sm:mb-8 sm:gap-5 sm:pb-6 lg:flex-row lg:items-center">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <IconBuilding size={22} className="shrink-0 text-[var(--cz-text)] sm:h-[26px] sm:w-[26px]" />
+            <h1 className="font-heading text-xl font-bold tracking-tight text-[var(--cz-text)] sm:text-3xl">
+              <span className="sm:hidden">Cụm Rạp</span>
+              <span className="hidden sm:inline">Hệ Thống Cụm Rạp</span>
+            </h1>
+            {!isLoading && !isError && (
+              <span className="inline-flex items-center rounded-full border border-[var(--cz-border)] bg-[var(--cz-window)] px-2.5 py-0.5 text-xs font-semibold text-[var(--cz-text-muted)]">
+                {total} cụm rạp
+              </span>
+            )}
           </div>
 
           {/* Compact Search Input */}

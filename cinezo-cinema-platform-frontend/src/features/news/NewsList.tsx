@@ -117,17 +117,12 @@ export default function NewsList({
     <main className="min-h-[calc(100vh-120px)] bg-[var(--cz-canvas)] py-5 sm:py-10">
       <PageContainer>
         {/* Clean Editorial Page Header */}
-        <header className="mb-4 flex flex-col justify-between gap-3.5 border-b border-[var(--cz-border)] pb-4 sm:mb-7 sm:gap-5 sm:pb-6 lg:flex-row lg:items-end">
-          <div>
-            <div className="flex items-center gap-2.5 sm:gap-3">
-              <IconNews size={22} className="shrink-0 text-[var(--cz-text)] sm:h-[26px] sm:w-[26px]" />
-              <h1 className="font-heading text-xl font-bold tracking-tight text-[var(--cz-text)] sm:text-3xl">
-                Tin Mới & Ưu Đãi
-              </h1>
-            </div>
-            <p className="mt-1.5 hidden text-sm text-[var(--cz-text-muted)] sm:block">
-              Cập nhật tin điện ảnh nóng hổi, lịch sự kiện và khuyến mãi vé bắp nước độc quyền.
-            </p>
+        <header className="mb-4 flex flex-col justify-between gap-3.5 border-b border-[var(--cz-border)] pb-4 sm:mb-7 sm:gap-5 sm:pb-6 lg:flex-row lg:items-center">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <IconNews size={22} className="shrink-0 text-[var(--cz-text)] sm:h-[26px] sm:w-[26px]" />
+            <h1 className="font-heading text-xl font-bold tracking-tight text-[var(--cz-text)] sm:text-3xl">
+              Tin Mới & Ưu Đãi
+            </h1>
           </div>
 
           {/* Search & Sort Controls */}
