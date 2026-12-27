@@ -284,7 +284,8 @@ def test_details_hide_lookup_without_changing_model_calls(tmp_path):
         tmp_path,
         [call("search_movies", {"title": "Bản Đồ Lửa Bạc"}), call("get_movie_details", {"movie_id": 103})],
     )
-    answer = assistant.chat("phim Bản Đồ Lửa Bạc nội dung gì", USER)
+    # Keep covering the model's multi-tool path; exact content questions use catalogue routing.
+    answer = assistant.chat("Cho mình biết thêm về phim Bản Đồ Lửa Bạc nhé", USER)
     assert answer.reply.count("Bản Đồ Lửa Bạc") == 1
     assert "Phim hư cấu số 3" in answer.reply
     assert [c.name for c in answer.tool_calls] == ["search_movies", "get_movie_details"]
