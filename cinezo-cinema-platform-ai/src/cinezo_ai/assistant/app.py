@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field, SecretStr
 
-from cinezo_ai.assistant import metrics, prompt
+from cinezo_ai.assistant import conversation, metrics, prompt
 from cinezo_ai.assistant.enums import Agent, Role, parse_enum
 from cinezo_ai.assistant.marketing import DraftRequest, generate
 from cinezo_ai.assistant.model import LocalQwenClient
@@ -199,6 +199,18 @@ def create_app(service: Assistant | None = None) -> FastAPI:
             if last_user > 0 and body.messages[last_user - 1].content == templates.slot_combinations["area"]:
                 area_answer = original
             original, question = customer_question(body.messages, clarifications)
+            if (
+                agent == Agent.CUSTOMER
+                and question == original
+                and last_user >= 2
+                and conversation.followup(original)
+            ):
+                movies = getattr(active.executor, "movie_catalogue", None)
+                branches = getattr(active.executor, "branch_catalogue", None)
+                if movies and branches:
+                    question = conversation.resolve(
+                        original, body.messages[: last_user + 1], movies(), branches()
+                    )
         if original != question:
             metrics.guard("context_stitch")
         extra = {"original_question": original} if original != question else {}

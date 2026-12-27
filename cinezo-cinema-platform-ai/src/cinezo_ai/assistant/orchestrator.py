@@ -13,7 +13,16 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel
 
-from cinezo_ai.assistant import business_routes, customer_reads, dialogue, metrics, prompt, routing
+from cinezo_ai.assistant import (
+    business_routes,
+    conversation,
+    customer_catalogue,
+    customer_reads,
+    dialogue,
+    metrics,
+    prompt,
+    routing,
+)
 from cinezo_ai.assistant.business_render import STATUSES, with_branch_name
 from cinezo_ai.assistant.business_render import render as render_extended
 from cinezo_ai.assistant.enums import Agent, Behavior, MovieStatus, PolicyStatus, Role, ToolError, ToolName
@@ -401,6 +410,14 @@ class Assistant:
             # The model learned single questions only: "rạp gần tôi" + "Đà Nẵng" still reads as no area.
             route = "cinema_area"
             extension_reply = self.cinemas_in(context.area_answer.strip(), context)
+        elif original_context.agent == Agent.CUSTOMER and not intent and extension_reply is None:
+            named_lookup = customer_catalogue.execute(
+                question, context, self.executor, now, self.templates.slot_combinations
+            )
+            if named_lookup is not None:
+                route = "customer_catalogue"
+                metrics.guard(route)
+                extension_reply = named_lookup
         if intent:
             metrics.guard("dialogue")
         if route == "staff_reports_denied":
@@ -411,6 +428,7 @@ class Assistant:
             "business_extension",
             "movie_listing",
             "cinema_area",
+            "customer_catalogue",
             ToolName.GET_ACTIVE_VOUCHERS,
             ToolName.GET_CONCESSION_MENU,
         }
@@ -645,6 +663,12 @@ class Assistant:
                         args["start_date"], args["end_date"] = exact
                         guard_events.append(dict(guard="period_corrected", **evidence))
                     call = ToolCallRequest(name=call.name, arguments=args)
+                title = call.arguments.get("title")
+                if call.name == ToolName.SEARCH_MOVIES and isinstance(title, str):
+                    source = conversation.source_title(title, question)
+                    if source and source != title:
+                        guard_events.append(dict(guard="source_title_spelling", **evidence))
+                        call = ToolCallRequest(name=call.name, arguments=call.arguments | {"title": source})
                 key = call.name + ":" + json.dumps(call.arguments, sort_keys=True, ensure_ascii=False)
                 if key in executed:
                     guard_events.append(dict(guard="repeated_call", **evidence))

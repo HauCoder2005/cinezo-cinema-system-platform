@@ -11,7 +11,7 @@ def search(api: ApiClient, call: ToolCallRequest, context: Context) -> ToolResul
     params = rename(call.arguments, paths.PARAMS)
     return attempt(
         call.name,
-        lambda: schemas.showtimes(api.get(paths.SEARCH, params, context.customer_token)),
+        lambda: schemas.showtimes(api.get(paths.SEARCH, params, context.customer_token), params["date"]),
         PUBLIC_ERRORS,
     )
 
