@@ -49,7 +49,7 @@ export default function HomePage({ initialData }: HomePageProps) {
         onQuickBookMovie={handleQuickBookById}
       />
 
-      <PageContainer className="py-12 sm:py-16">
+      <PageContainer className="py-7 sm:py-16">
         <MovieCatalogSection
           activeTab={catalog.activeTab}
           onTabChange={catalog.setActiveTab}

@@ -114,28 +114,28 @@ export default function NewsList({
   const hasFilters = Boolean(searchTerm.trim() || selectedCategory);
 
   return (
-    <main className="min-h-[calc(100vh-120px)] bg-[var(--cz-canvas)] py-8 sm:py-10">
+    <main className="min-h-[calc(100vh-120px)] bg-[var(--cz-canvas)] py-5 sm:py-10">
       <PageContainer>
         {/* Clean Editorial Page Header */}
-        <header className="mb-7 flex flex-col justify-between gap-5 border-b border-[var(--cz-border)] pb-6 lg:flex-row lg:items-end">
+        <header className="mb-4 flex flex-col justify-between gap-3.5 border-b border-[var(--cz-border)] pb-4 sm:mb-7 sm:gap-5 sm:pb-6 lg:flex-row lg:items-end">
           <div>
-            <div className="flex items-center gap-3">
-              <IconNews size={26} className="shrink-0 text-[var(--cz-text)]" />
-              <h1 className="font-heading text-2xl font-bold tracking-tight text-[var(--cz-text)] sm:text-3xl">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <IconNews size={22} className="shrink-0 text-[var(--cz-text)] sm:h-[26px] sm:w-[26px]" />
+              <h1 className="font-heading text-xl font-bold tracking-tight text-[var(--cz-text)] sm:text-3xl">
                 Tin Mới & Ưu Đãi
               </h1>
             </div>
-            <p className="mt-1.5 text-sm text-[var(--cz-text-muted)]">
+            <p className="mt-1.5 hidden text-sm text-[var(--cz-text-muted)] sm:block">
               Cập nhật tin điện ảnh nóng hổi, lịch sự kiện và khuyến mãi vé bắp nước độc quyền.
             </p>
           </div>
 
           {/* Search & Sort Controls */}
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <div className="relative w-full sm:w-64 lg:w-72">
+          <div className="flex flex-row items-center gap-2 sm:gap-2.5">
+            <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none lg:w-72">
               <IconSearch
                 size={15}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--cz-text-subtle)]"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--cz-text-subtle)] sm:left-3.5"
               />
               <input
                 type="search"
@@ -143,7 +143,7 @@ export default function NewsList({
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Tìm bài viết, ưu đãi..."
                 aria-label="Tìm kiếm bài viết"
-                className="h-10 w-full rounded-[8px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] pl-10 pr-9 text-sm font-medium text-[var(--cz-text)] placeholder:text-[var(--cz-text-subtle)] transition-colors focus:border-[var(--cz-brand-blue)] focus:outline-none"
+                className="h-9 w-full rounded-[8px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] pl-9 pr-8 text-sm font-medium text-[var(--cz-text)] placeholder:text-[var(--cz-text-subtle)] transition-colors focus:border-[var(--cz-brand-blue)] focus:outline-none sm:h-10 sm:pl-10 sm:pr-9"
               />
               {searchTerm && (
                 <button
@@ -157,28 +157,30 @@ export default function NewsList({
               )}
             </div>
 
-            <div className="inline-flex h-10 shrink-0 items-center rounded-[8px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] p-1">
+            <div className="inline-flex h-9 shrink-0 items-center rounded-[8px] border border-[var(--cz-border-strong)] bg-[var(--cz-window)] p-1 sm:h-10">
               <button
                 type="button"
                 onClick={() => setSortKey("newest")}
-                className={`h-full rounded-[5px] px-3 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`h-full rounded-[5px] px-2.5 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${
                   sortKey === "newest"
                     ? "bg-[var(--cz-brand-blue)] text-white"
                     : "text-[var(--cz-text-muted)] hover:text-[var(--cz-text)]"
                 }`}
               >
-                Mới nhất
+                <span className="sm:hidden">Mới</span>
+                <span className="hidden sm:inline">Mới nhất</span>
               </button>
               <button
                 type="button"
                 onClick={() => setSortKey("oldest")}
-                className={`h-full rounded-[5px] px-3 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`h-full rounded-[5px] px-2.5 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${
                   sortKey === "oldest"
                     ? "bg-[var(--cz-brand-blue)] text-white"
                     : "text-[var(--cz-text-muted)] hover:text-[var(--cz-text)]"
                 }`}
               >
-                Cũ nhất
+                <span className="sm:hidden">Cũ</span>
+                <span className="hidden sm:inline">Cũ nhất</span>
               </button>
             </div>
           </div>
@@ -186,17 +188,18 @@ export default function NewsList({
 
         {/* Minimal Category Filter Row */}
         {categories.length > 0 && (
-          <div className="mb-7 flex flex-wrap items-center gap-2">
+          <div className="cz-no-scrollbar mb-4 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:mb-7 sm:flex-wrap sm:overflow-visible sm:pb-0">
             <button
               type="button"
               onClick={() => setSelectedCategory("")}
-              className={`rounded-[8px] border px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:rounded-[8px] sm:px-3.5 sm:text-sm ${
                 selectedCategory === ""
                   ? "border-[var(--cz-brand-blue)] bg-[var(--cz-brand-blue)] text-white"
                   : "border-[var(--cz-border-strong)] bg-[var(--cz-window)] text-[var(--cz-text-muted)] hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-text)]"
               }`}
             >
-              Tất cả bài viết
+              <span className="sm:hidden">Tất cả</span>
+              <span className="hidden sm:inline">Tất cả bài viết</span>
             </button>
             {categories.map((cat) => {
               const active = selectedCategory === cat;
@@ -205,7 +208,7 @@ export default function NewsList({
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(active ? "" : cat)}
-                  className={`rounded-[8px] border px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:rounded-[8px] sm:px-3.5 sm:text-sm ${
                     active
                       ? "border-[var(--cz-brand-blue)] bg-[var(--cz-brand-blue)] text-white"
                       : "border-[var(--cz-border-strong)] bg-[var(--cz-window)] text-[var(--cz-text-muted)] hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-text)]"
@@ -271,7 +274,7 @@ export default function NewsList({
             )}
           </div>
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-4 sm:space-y-8">
             {/* Editorial Featured Spotlight */}
             {spotlightPost && (
               <Link
@@ -286,27 +289,27 @@ export default function NewsList({
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                 </div>
-                <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-5 lg:p-9">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="rounded-[5px] bg-[var(--cz-brand-blue-soft)] px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-[var(--cz-brand-blue)]">
+                <div className="flex flex-col justify-center p-4 sm:p-8 lg:col-span-5 lg:p-9">
+                  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                    <span className="rounded-[5px] bg-[var(--cz-brand-blue-soft)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--cz-brand-blue)] sm:px-2.5 sm:py-1 sm:text-xs">
                       {formatPostCategoryLabel(spotlightPost.category, "Nổi bật")}
                     </span>
                     {spotlightPost.publishedAt && (
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--cz-text-muted)]">
-                        <IconCalendar size={13} />
+                        <IconCalendar size={12} className="sm:h-[13px] sm:w-[13px]" />
                         {formatDateVi(spotlightPost.publishedAt)}
                       </span>
                     )}
                   </div>
-                  <h2 className="mt-4 font-heading text-2xl font-bold leading-snug text-[var(--cz-text)] transition-colors group-hover:text-[var(--cz-brand-blue)] sm:text-[26px]">
+                  <h2 className="mt-2.5 line-clamp-2 font-heading text-lg font-bold leading-snug text-[var(--cz-text)] transition-colors group-hover:text-[var(--cz-brand-blue)] sm:mt-4 sm:line-clamp-none sm:text-[26px]">
                     {spotlightPost.title}
                   </h2>
                   {spotlightPost.excerpt && (
-                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[var(--cz-text-muted)] sm:text-[15px]">
+                    <p className="mt-3 hidden line-clamp-3 text-sm leading-relaxed text-[var(--cz-text-muted)] sm:block sm:text-[15px]">
                       {spotlightPost.excerpt}
                     </p>
                   )}
-                  <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--cz-brand-blue)]">
+                  <span className="mt-6 hidden items-center gap-1.5 text-sm font-bold text-[var(--cz-brand-blue)] sm:inline-flex">
                     Đọc bài viết
                     <IconChevronRight
                       size={14}
@@ -317,45 +320,45 @@ export default function NewsList({
               </Link>
             )}
 
-            {/* 3-Column News Grid */}
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {/* Mobile Horizontal Media List -> Desktop 3-Column News Grid */}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
               {gridPosts.map((post) => (
                 <Link
                   key={post.id}
                   href={`/news/${post.id}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-[10px] border border-[var(--cz-border)] bg-[var(--cz-window)] shadow-[var(--cz-shadow-window)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--cz-border-strong)]"
+                  className="group flex h-full flex-row overflow-hidden rounded-[10px] border border-[var(--cz-border)] bg-[var(--cz-window)] shadow-[var(--cz-shadow-window)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--cz-border-strong)] md:flex-col"
                 >
-                  <div className="aspect-[16/9] w-full overflow-hidden bg-[var(--cz-subtle)]">
+                  <div className="min-h-[92px] w-28 shrink-0 overflow-hidden bg-[var(--cz-subtle)] sm:w-36 md:aspect-[16/9] md:min-h-0 md:w-full">
                     <ResilientImage
                       src={post.coverUrl}
                       alt={post.title}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </div>
-                  <div className="flex flex-1 flex-col p-5">
+                  <div className="flex min-w-0 flex-1 flex-col justify-center p-3 md:justify-start md:p-5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-[5px] bg-[var(--cz-brand-blue-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--cz-brand-blue)]">
+                      <span className="truncate rounded-[5px] bg-[var(--cz-brand-blue-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--cz-brand-blue)] md:px-2.5 md:text-xs">
                         {formatPostCategoryLabel(post.category, "Tin tức")}
                       </span>
                       {post.publishedAt && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--cz-text-muted)]">
-                          <IconCalendar size={12} />
+                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[var(--cz-text-muted)] md:text-xs">
+                          <IconCalendar size={11} className="md:h-3 md:w-3" />
                           {formatDateVi(post.publishedAt)}
                         </span>
                       )}
                     </div>
 
-                    <h3 className="mt-3 line-clamp-2 font-heading text-lg font-bold leading-snug text-[var(--cz-text)] transition-colors group-hover:text-[var(--cz-brand-blue)]">
+                    <h3 className="mt-1.5 line-clamp-2 font-heading text-[14.5px] font-bold leading-snug text-[var(--cz-text)] transition-colors group-hover:text-[var(--cz-brand-blue)] md:mt-3 md:text-lg">
                       {post.title}
                     </h3>
 
                     {post.excerpt && (
-                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--cz-text-muted)]">
+                      <p className="mt-2 hidden line-clamp-2 text-sm leading-relaxed text-[var(--cz-text-muted)] md:block">
                         {post.excerpt}
                       </p>
                     )}
 
-                    <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-[var(--cz-brand-blue)]">
+                    <span className="mt-auto hidden items-center gap-1 pt-4 text-sm font-semibold text-[var(--cz-brand-blue)] md:inline-flex">
                       Xem chi tiết
                       <IconChevronRight
                         size={13}

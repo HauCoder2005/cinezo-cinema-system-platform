@@ -73,15 +73,16 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
   const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   return (
-    <main className="min-h-[calc(100vh-120px)] bg-[var(--cz-canvas)] py-8 sm:py-10">
+    <main className="min-h-[calc(100vh-120px)] bg-[var(--cz-canvas)] py-5 sm:py-10">
       <PageContainer>
         {/* Clean Editorial Page Header */}
-        <header className="mb-8 flex flex-col justify-between gap-5 border-b border-[var(--cz-border)] pb-6 lg:flex-row lg:items-end">
+        <header className="mb-5 flex flex-col justify-between gap-3.5 border-b border-[var(--cz-border)] pb-4 sm:mb-8 sm:gap-5 sm:pb-6 lg:flex-row lg:items-end">
           <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <IconBuilding size={26} className="shrink-0 text-[var(--cz-text)]" />
-              <h1 className="font-heading text-2xl font-bold tracking-tight text-[var(--cz-text)] sm:text-3xl">
-                Hệ Thống Cụm Rạp
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <IconBuilding size={22} className="shrink-0 text-[var(--cz-text)] sm:h-[26px] sm:w-[26px]" />
+              <h1 className="font-heading text-xl font-bold tracking-tight text-[var(--cz-text)] sm:text-3xl">
+                <span className="sm:hidden">Cụm Rạp</span>
+                <span className="hidden sm:inline">Hệ Thống Cụm Rạp</span>
               </h1>
               {!isLoading && !isError && (
                 <span className="inline-flex items-center rounded-full border border-[var(--cz-border)] bg-[var(--cz-window)] px-2.5 py-0.5 text-xs font-semibold text-[var(--cz-text-muted)]">
@@ -89,7 +90,7 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                 </span>
               )}
             </div>
-            <p className="mt-1.5 text-sm text-[var(--cz-text-muted)]">
+            <p className="mt-1.5 hidden text-sm text-[var(--cz-text-muted)] sm:block">
               Tìm cụm rạp Cinezo gần bạn nhất — phòng chiếu 2D, 3D, IMAX cùng vào rạp bằng mã QR tức thì.
             </p>
           </div>
@@ -179,7 +180,7 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3.5 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
               {cinemas.map((cinema, idx) => {
                 const isHighlighted = highlightedId > 0 && cinema.id === highlightedId;
                 const fallbackImg = FALLBACK_CINEMA_IMAGES[idx % FALLBACK_CINEMA_IMAGES.length];
@@ -197,7 +198,7 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                     }`}
                   >
                     {/* Crisp 16:10 Cinema Photo */}
-                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--cz-subtle)]">
+                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--cz-subtle)] sm:aspect-[16/10]">
                       <ResilientImage
                         src={cinema.imageUrl}
                         fallback={fallbackImg}
@@ -223,18 +224,18 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                     </div>
 
                     {/* Cinema Details */}
-                    <div className="flex flex-1 flex-col p-5">
-                      <h2 className="font-heading text-lg font-bold text-[var(--cz-text)] transition-colors group-hover:text-[var(--cz-brand-blue)] sm:text-xl">
+                    <div className="flex flex-1 flex-col p-3.5 sm:p-5">
+                      <h2 className="font-heading text-base font-bold text-[var(--cz-text)] transition-colors group-hover:text-[var(--cz-brand-blue)] sm:text-xl">
                         {cinema.name}
                       </h2>
 
-                      <div className="mt-3 space-y-2 text-sm text-[var(--cz-text-muted)]">
+                      <div className="mt-2 space-y-1.5 text-xs text-[var(--cz-text-muted)] sm:mt-3 sm:space-y-2 sm:text-sm">
                         <p className="flex items-start gap-2">
                           <IconMapPin
-                            size={15}
-                            className="mt-0.5 shrink-0 text-[var(--cz-text-subtle)]"
+                            size={14}
+                            className="mt-0.5 shrink-0 text-[var(--cz-text-subtle)] sm:h-[15px] sm:w-[15px]"
                           />
-                          <span className="leading-snug">
+                          <span className="line-clamp-1 leading-snug sm:line-clamp-none">
                             {cinema.address || "Đang cập nhật địa chỉ"}
                           </span>
                         </p>
@@ -242,10 +243,10 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                         {cinema.phone && (
                           <p className="flex items-center gap-2">
                             <IconPhone
-                              size={14}
-                              className="shrink-0 text-[var(--cz-text-subtle)]"
+                              size={13}
+                              className="shrink-0 text-[var(--cz-text-subtle)] sm:h-[14px] sm:w-[14px]"
                             />
-                            <span className="font-mono text-[13px] font-medium text-[var(--cz-text)]">
+                            <span className="font-mono text-xs font-medium text-[var(--cz-text)] sm:text-[13px]">
                               {cinema.phone}
                             </span>
                           </p>
@@ -253,26 +254,27 @@ export default function CinemaFind({ initialData }: CinemaFindProps) {
                       </div>
 
                       {cinema.description && (
-                        <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-[var(--cz-text-muted)] sm:text-sm">
+                        <p className="mt-3 hidden line-clamp-2 text-xs leading-relaxed text-[var(--cz-text-muted)] sm:block sm:text-sm">
                           {cinema.description}
                         </p>
                       )}
 
                       {/* Actions */}
-                      <div className="mt-auto flex items-center gap-2.5 pt-5">
+                      <div className="mt-auto flex items-center gap-2 pt-3.5 sm:gap-2.5 sm:pt-5">
                         <Link
                           href="/movies"
-                          className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-[8px] bg-[var(--cz-accent)] px-4 text-sm font-bold text-white transition-colors hover:bg-[var(--cz-accent-hover)]"
+                          className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-[var(--cz-accent)] px-3.5 text-xs font-bold text-white transition-colors hover:bg-[var(--cz-accent-hover)] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
                         >
-                          <IconTicket size={15} />
-                          Xem lịch chiếu
+                          <IconTicket size={14} className="sm:h-[15px] sm:w-[15px]" />
+                          <span className="sm:hidden">Lịch chiếu</span>
+                          <span className="hidden sm:inline">Xem lịch chiếu</span>
                         </Link>
                         {cinema.address && (
                           <a
                             href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[8px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] px-3.5 text-sm font-semibold text-[var(--cz-text)] transition-colors hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-brand-blue)]"
+                            className="inline-flex h-9 items-center justify-center gap-1 rounded-[8px] border border-[var(--cz-border-strong)] bg-[var(--cz-elevated)] px-3 text-xs font-semibold text-[var(--cz-text)] transition-colors hover:border-[var(--cz-brand-blue)] hover:text-[var(--cz-brand-blue)] sm:h-10 sm:gap-1.5 sm:px-3.5 sm:text-sm"
                           >
                             Bản đồ
                             <IconArrowUpRight size={13} />
