@@ -176,7 +176,7 @@ export default function CinemaList({
   const hasActiveFilters = Boolean(selectedGenre || titleInput.trim());
 
   return (
-    <main className="min-h-[calc(100vh-120px)] bg-[var(--cz-canvas)] py-8 sm:py-10">
+    <main className="min-h-[calc(100vh-120px)] bg-[var(--cz-canvas)] py-5 sm:py-10">
       <PageContainer>
         <MovieStatusTabs
           activeTab={currentTab}
@@ -189,7 +189,7 @@ export default function CinemaList({
         />
 
         {/* Single Minimal Filter Row */}
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div className="flex flex-wrap items-center gap-3">
             {/* Compact Genre Dropdown */}
             <div className="relative">
@@ -243,9 +243,9 @@ export default function CinemaList({
         </div>
 
         {/* Movie Grid */}
-        <div className="mt-7">
+        <div className="mt-5 sm:mt-7">
           {isLoading ? (
-            <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-7">
+            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-7">
               {Array.from({ length: 8 }).map((_, idx) => (
                 <div
                   key={idx}
@@ -270,7 +270,7 @@ export default function CinemaList({
             />
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-x-5 gap-y-9 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-10">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-9 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-10">
                 {paginatedMovies.map((movie, idx) => (
                   <MovieCard
                     key={movie.id}

@@ -228,6 +228,15 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.cz-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cz-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Shared Sonner presentation for customer and management notifications. */
 [data-sonner-toast].cz-toast {
   width: min(380px, calc(100vw - 32px));

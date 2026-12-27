@@ -73,7 +73,7 @@ function MovieCatalogSectionInner({
           ariaLabel="Trạng thái phim"
         />
 
-        <div className="mt-7 flex w-full flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-4 flex w-full flex-col gap-3 sm:mt-7 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
           <ClientFilterChips
             options={availableGenres}
             value={selectedGenre}
@@ -96,7 +96,7 @@ function MovieCatalogSectionInner({
       </div>
 
       {/* Movie Grid States */}
-      <div className="mt-8">
+      <div className="mt-5 sm:mt-8">
         {isLoading ? (
           <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-7">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -124,7 +124,7 @@ function MovieCatalogSectionInner({
           />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-11">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-9 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-11">
               {movies.map((movie, idx) => (
                 <MovieCard
                   key={movie.id}
@@ -141,12 +141,13 @@ function MovieCatalogSectionInner({
               ))}
             </div>
 
-            <div className="mt-12 flex justify-center">
+            <div className="mt-8 flex justify-center sm:mt-12">
               <Link
                 href="/movies"
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-[6px] border-2 border-[var(--cz-brand-blue)] px-8 py-3 text-sm font-bold uppercase tracking-wide text-[var(--cz-brand-blue)] transition-colors hover:bg-[var(--cz-brand-blue-fill)] hover:border-[var(--cz-brand-blue-fill)] hover:text-white sm:text-[15px]"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-[6px] border-2 border-[var(--cz-brand-blue)] px-6 py-2.5 text-xs font-bold uppercase tracking-wide text-[var(--cz-brand-blue)] transition-colors hover:bg-[var(--cz-brand-blue-fill)] hover:border-[var(--cz-brand-blue-fill)] hover:text-white sm:min-h-[46px] sm:px-8 sm:py-3 sm:text-[15px]"
               >
-                Xem toàn bộ danh sách phim
+                <span className="sm:hidden">Xem tất cả phim</span>
+                <span className="hidden sm:inline">Xem toàn bộ danh sách phim</span>
                 <IconChevronRight size={17} />
               </Link>
             </div>

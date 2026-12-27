@@ -63,9 +63,9 @@ function HeroCarouselInner({
       className="relative w-full overflow-hidden bg-[#062447] dark:bg-[#09090B]"
     >
       {isLoading && totalSlides === 0 ? (
-        <div className="min-h-[600px] w-full animate-pulse bg-[var(--cz-subtle)] sm:min-h-[660px] lg:min-h-[max(720px,calc(100svh-118px))]" />
+        <div className="min-h-[440px] w-full animate-pulse bg-[var(--cz-subtle)] sm:min-h-[660px] lg:min-h-[max(720px,calc(100svh-118px))]" />
       ) : activeSlide ? (
-        <div className="relative flex min-h-[600px] w-full flex-col justify-between pt-10 pb-7 sm:min-h-[660px] sm:pt-12 sm:pb-8 lg:min-h-[max(720px,calc(100svh-118px))] lg:pt-14 lg:pb-8">
+        <div className="relative flex min-h-[440px] w-full flex-col justify-between pt-6 pb-5 sm:min-h-[660px] sm:pt-12 sm:pb-8 lg:min-h-[max(720px,calc(100svh-118px))] lg:pt-14 lg:pb-8">
           {activeSlide.isWideBanner ? (
             <>
               <ResilientImage
@@ -80,30 +80,31 @@ function HeroCarouselInner({
               <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-40 bg-gradient-to-t from-[#041D3D]/90 via-[#041D3D]/40 to-transparent dark:from-[#09090B] dark:via-[#09090B]/65 dark:to-transparent" />
 
               <div className="relative z-[3] flex flex-1 items-center">
-                <PageContainer className="px-6 sm:px-14 lg:px-16">
+                <PageContainer className="px-5 sm:px-14 lg:px-16">
                   <div className="max-w-2xl">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-[#FF4D5E] px-3.5 py-1 text-xs font-bold tracking-wide text-white shadow-sm">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-[#FF4D5E] px-3 py-1 text-[11px] font-bold tracking-wide text-white shadow-sm sm:px-3.5 sm:text-xs">
                       Cinezo Cinema
                     </span>
-                    <h1 className="mt-5 font-heading text-4xl font-bold leading-[1.08] text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.4)] sm:text-5xl lg:text-[58px]">
+                    <h1 className="mt-3 font-heading text-2xl font-bold leading-[1.12] text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.4)] sm:mt-5 sm:text-5xl sm:leading-[1.08] lg:text-[58px]">
                       {activeSlide.title}
                     </h1>
-                    <p className="mt-5 max-w-[54ch] text-base leading-relaxed text-white/88 sm:text-lg">
+                    <p className="mt-5 hidden max-w-[54ch] text-base leading-relaxed text-white/88 sm:block sm:text-lg">
                       {activeSlide.subtitle}
                     </p>
-                    <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                    <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-8 sm:gap-3.5">
                       <Link
                         href={activeSlide.href}
-                        className="inline-flex min-h-[52px] items-center gap-2.5 rounded-[12px] bg-[#FF4D5E] px-8 py-3 text-[15px] font-bold tracking-wide text-white shadow-[0_14px_32px_-6px_rgba(255,77,94,0.55)] transition-colors hover:bg-[#E6394B]"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-[#FF4D5E] px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-[0_14px_32px_-6px_rgba(255,77,94,0.55)] transition-colors hover:bg-[#E6394B] sm:min-h-[52px] sm:gap-2.5 sm:rounded-[12px] sm:px-8 sm:py-3 sm:text-[15px]"
                       >
-                        <IconTicket size={19} className="-rotate-12 text-[#FFE066]" />
+                        <IconTicket size={17} className="-rotate-12 text-[#FFE066] sm:h-[19px] sm:w-[19px]" />
                         {activeSlide.cta}
                       </Link>
                       <Link
                         href="/cinemas"
-                        className="inline-flex min-h-[52px] items-center gap-2 rounded-[12px] border border-white/20 bg-slate-950/45 px-6 py-3 text-[15px] font-bold tracking-wide text-white transition-colors hover:bg-slate-950/65"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-white/20 bg-slate-950/45 px-4 py-2.5 text-sm font-bold tracking-wide text-white transition-colors hover:bg-slate-950/65 sm:min-h-[52px] sm:rounded-[12px] sm:px-6 sm:py-3 sm:text-[15px]"
                       >
-                        Xem lịch chiếu
+                        <span className="sm:hidden">Lịch chiếu</span>
+                        <span className="hidden sm:inline">Xem lịch chiếu</span>
                       </Link>
                     </div>
                   </div>
@@ -134,69 +135,69 @@ function HeroCarouselInner({
               <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-44 bg-gradient-to-t from-[#041C3C]/95 via-[#041C3C]/45 to-transparent dark:from-[#09090B] dark:via-[#09090B]/70 dark:to-transparent" />
 
               {/* Main Stage Content */}
-              <div className="relative z-[3] flex flex-1 items-center py-4 lg:py-6">
+              <div className="relative z-[3] flex flex-1 items-center py-2 sm:py-4 lg:py-6">
                 <PageContainer className="px-5 sm:px-12 lg:px-14">
-                  <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12 lg:gap-12">
-                    {/* Left: Editorial Cinema Information Stack */}
-                    <div className="order-2 md:order-1 md:col-span-7">
+                  <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-12 md:gap-8 lg:gap-12">
+                    {/* Left: Editorial Cinema Information Stack (compact centered card on mobile) */}
+                    <div className="order-2 text-center md:order-1 md:col-span-7 md:text-left">
                       {/* Status & Format Row */}
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF4D5E] px-3.5 py-1 text-xs font-bold tracking-wide text-white shadow-sm">
+                      <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start md:gap-2.5">
+                        <span className="hidden items-center gap-1.5 rounded-full bg-[#FF4D5E] px-3.5 py-1 text-xs font-bold tracking-wide text-white shadow-sm md:inline-flex">
                           <IconFlame size={13} className="text-[#FFE066]" />
                           Phim hot trong tuần
                         </span>
                         {activeSlide.ageRating && (
-                          <span className="inline-flex items-center rounded-full bg-[#F6D04D] px-2.5 py-1 font-mono text-xs font-extrabold text-slate-900">
+                          <span className="inline-flex items-center rounded-full bg-[#F6D04D] px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-slate-900 md:py-1 md:text-xs">
                             {activeSlide.ageRating}
                           </span>
                         )}
                         {activeSlide.format && (
-                          <span className="inline-flex items-center rounded-full border border-white/15 bg-slate-950/45 px-3 py-1 font-mono text-xs font-bold text-white">
+                          <span className="inline-flex items-center rounded-full border border-white/15 bg-slate-950/45 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white md:px-3 md:py-1 md:text-xs">
                             {activeSlide.format}
                           </span>
                         )}
                         {activeSlide.language && (
-                          <span className="inline-flex items-center rounded-full border border-white/15 bg-slate-950/35 px-3 py-1 text-xs font-semibold text-white/90">
+                          <span className="hidden items-center rounded-full border border-white/15 bg-slate-950/35 px-3 py-1 text-xs font-semibold text-white/90 md:inline-flex">
                             {activeSlide.language}
                           </span>
                         )}
                       </div>
 
                       {/* Grand Movie Headline */}
-                      <h1 className="mt-5 font-heading text-4xl font-bold leading-[1.08] tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.4)] sm:text-5xl lg:text-[54px] xl:text-[60px]">
+                      <h1 className="mt-2.5 line-clamp-2 font-heading text-2xl font-bold leading-[1.14] tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.4)] sm:mt-4 sm:text-4xl md:mt-5 md:line-clamp-none md:text-5xl md:leading-[1.08] lg:text-[54px] xl:text-[60px]">
                         {activeSlide.title}
                       </h1>
 
                       {/* Key Movie Facts Row */}
-                      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/90 sm:text-[15px]">
+                      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs font-semibold text-white/85 sm:text-sm md:mt-4 md:justify-start md:gap-x-5 md:gap-y-2 md:text-[15px] md:text-white/90">
                         {activeSlide.genreLabel && (
                           <span className="inline-flex items-center gap-1.5">
-                            <IconFilm size={16} className="text-[#FF8FA3]" />
+                            <IconFilm size={14} className="text-[#FF8FA3] md:h-4 md:w-4" />
                             {activeSlide.genreLabel}
                           </span>
                         )}
                         {activeSlide.durationMinutes ? (
                           <span className="inline-flex items-center gap-1.5 tabular-nums">
-                            <IconClock size={16} className="text-[#FFD166]" />
+                            <IconClock size={14} className="text-[#FFD166] md:h-4 md:w-4" />
                             {activeSlide.durationMinutes} phút
                           </span>
                         ) : null}
                         {formattedRelease && (
-                          <span className="inline-flex items-center gap-1.5 tabular-nums">
+                          <span className="hidden items-center gap-1.5 tabular-nums md:inline-flex">
                             <IconCalendar size={16} className="text-[#7DD3FC]" />
                             Khởi chiếu {formattedRelease}
                           </span>
                         )}
                       </div>
 
-                      {/* Movie Synopsis */}
-                      <p className="mt-5 line-clamp-3 max-w-[54ch] text-[15px] leading-[1.7] text-white/84 sm:text-base lg:text-[17px]">
+                      {/* Movie Synopsis (Desktop & Tablet only to keep mobile hero crisp) */}
+                      <p className="mt-5 hidden line-clamp-3 max-w-[54ch] text-[15px] leading-[1.7] text-white/84 md:block md:text-base lg:text-[17px]">
                         {activeSlide.subtitle}
                       </p>
 
-                      {/* Real Movie Credits (Director & Cast when present) */}
+                      {/* Real Movie Credits (Desktop & Tablet only) */}
                       {(activeSlide.director || activeSlide.cast) && (
-                        <div className="mt-5 space-y-1.5 text-xs sm:text-sm">
+                        <div className="mt-5 hidden space-y-1.5 text-xs md:block md:text-sm">
                           {activeSlide.director && (
                             <p className="truncate text-white/85">
                               <span className="font-semibold text-white/55">Đạo diễn: </span>
@@ -213,22 +214,22 @@ function HeroCarouselInner({
                       )}
 
                       {/* Action Buttons: Clear Primary -> Secondary -> Tertiary Hierarchy */}
-                      <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                      <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 md:mt-8 md:justify-start md:gap-3.5">
                         {activeSlide.movieId && onQuickBookMovie ? (
                           <button
                             type="button"
                             onClick={() => onQuickBookMovie(activeSlide.movieId!)}
-                            className="inline-flex min-h-[52px] cursor-pointer items-center gap-2.5 rounded-[12px] bg-[#FF4D5E] px-8 py-3 text-[15px] font-bold tracking-wide text-white shadow-[0_14px_32px_-6px_rgba(255,77,94,0.58)] transition-colors hover:bg-[#E6394B] active:scale-[0.98]"
+                            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[10px] bg-[#FF4D5E] px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-[0_14px_32px_-6px_rgba(255,77,94,0.58)] transition-colors hover:bg-[#E6394B] active:scale-[0.98] md:min-h-[52px] md:gap-2.5 md:rounded-[12px] md:px-8 md:py-3 md:text-[15px]"
                           >
-                            <IconTicket size={19} className="-rotate-12 text-[#FFE066]" />
+                            <IconTicket size={17} className="-rotate-12 text-[#FFE066] md:h-[19px] md:w-[19px]" />
                             {activeSlide.cta}
                           </button>
                         ) : (
                           <Link
                             href={activeSlide.href}
-                            className="inline-flex min-h-[52px] items-center gap-2.5 rounded-[12px] bg-[#FF4D5E] px-8 py-3 text-[15px] font-bold tracking-wide text-white shadow-[0_14px_32px_-6px_rgba(255,77,94,0.58)] transition-colors hover:bg-[#E6394B]"
+                            className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-[#FF4D5E] px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-[0_14px_32px_-6px_rgba(255,77,94,0.58)] transition-colors hover:bg-[#E6394B] md:min-h-[52px] md:gap-2.5 md:rounded-[12px] md:px-8 md:py-3 md:text-[15px]"
                           >
-                            <IconTicket size={19} className="-rotate-12 text-[#FFE066]" />
+                            <IconTicket size={17} className="-rotate-12 text-[#FFE066] md:h-[19px] md:w-[19px]" />
                             {activeSlide.cta}
                           </Link>
                         )}
@@ -240,10 +241,11 @@ function HeroCarouselInner({
                               setTrailerTitle(activeSlide.title);
                               setTrailerUrlOpen(trailerEmbed);
                             }}
-                            className="inline-flex min-h-[52px] cursor-pointer items-center gap-2.5 rounded-[12px] border border-white/20 bg-slate-950/45 px-6 py-3 text-[15px] font-bold tracking-wide text-white transition-colors hover:bg-slate-950/65"
+                            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[10px] border border-white/20 bg-slate-950/45 px-4 py-2.5 text-sm font-bold tracking-wide text-white transition-colors hover:bg-slate-950/65 md:min-h-[52px] md:gap-2.5 md:rounded-[12px] md:px-6 md:py-3 md:text-[15px]"
                           >
-                            <IconPlay size={18} className="text-[#FFD166]" />
-                            Xem trailer
+                            <IconPlay size={16} className="text-[#FFD166] md:h-[18px] md:w-[18px]" />
+                            <span className="md:hidden">Trailer</span>
+                            <span className="hidden md:inline">Xem trailer</span>
                           </button>
                         )}
 
@@ -251,12 +253,13 @@ function HeroCarouselInner({
                           href={activeSlide.href}
                           className={
                             trailerEmbed
-                              ? "inline-flex min-h-[52px] items-center gap-1.5 rounded-[12px] px-3 py-3 text-sm font-bold text-white/82 transition-colors hover:text-white sm:text-[15px]"
-                              : "inline-flex min-h-[52px] items-center gap-2 rounded-[12px] border border-white/20 bg-slate-950/45 px-6 py-3 text-[15px] font-bold tracking-wide text-white transition-colors hover:bg-slate-950/65"
+                              ? "hidden min-h-[52px] items-center gap-1.5 rounded-[12px] px-3 py-3 text-sm font-bold text-white/82 transition-colors hover:text-white md:inline-flex md:text-[15px]"
+                              : "inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-white/20 bg-slate-950/45 px-4 py-2.5 text-sm font-bold tracking-wide text-white transition-colors hover:bg-slate-950/65 md:min-h-[52px] md:gap-2 md:rounded-[12px] md:px-6 md:py-3 md:text-[15px]"
                           }
                         >
-                          Chi tiết phim
-                          <IconChevronRight size={16} />
+                          <span className="md:hidden">Chi tiết</span>
+                          <span className="hidden md:inline">Chi tiết phim</span>
+                          <IconChevronRight size={15} className="md:h-4 md:w-4" />
                         </Link>
                       </div>
                     </div>
@@ -270,7 +273,7 @@ function HeroCarouselInner({
                         />
                         <Link
                           href={activeSlide.href}
-                          className="group relative block w-[240px] overflow-hidden rounded-[22px] bg-black/25 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.68)] transition-transform duration-300 hover:-translate-y-1.5 sm:w-[290px] lg:w-[340px] xl:w-[375px]"
+                          className="group relative block w-[168px] overflow-hidden rounded-[16px] bg-black/25 shadow-[0_20px_48px_-14px_rgba(0,0,0,0.68)] transition-transform duration-300 hover:-translate-y-1.5 sm:w-[240px] sm:rounded-[20px] md:w-[290px] md:rounded-[22px] lg:w-[340px] xl:w-[375px]"
                         >
                           <ResilientImage
                             key={`poster-${activeSlide.id}`}

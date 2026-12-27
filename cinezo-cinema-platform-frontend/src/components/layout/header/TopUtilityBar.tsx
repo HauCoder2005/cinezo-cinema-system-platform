@@ -16,22 +16,26 @@ export default function TopUtilityBar({
   isStaffOrAdmin,
   onAdminNav,
 }: TopUtilityBarProps) {
+  const hideOnMobile = isAuthenticated && !isStaffOrAdmin;
+
   return (
-    <div className="border-b border-white/10 bg-[var(--cz-topbar)] text-white dark:border-[var(--cz-border)]">
+    <div
+      className={`${hideOnMobile ? "hidden sm:block " : ""}border-b border-white/10 bg-[var(--cz-topbar)] text-white dark:border-[var(--cz-border)]`}
+    >
       <PageContainer>
-        <div className="flex h-9 items-center justify-between gap-4 text-xs sm:text-[13px]">
+        <div className="flex h-8 items-center justify-between gap-4 text-xs sm:h-9 sm:text-[13px]">
           <div className="flex min-w-0 flex-1 items-center gap-2.5 text-white/90">
-            <span className="hidden shrink-0 items-center gap-1.5 sm:inline-flex">
+            <span className="inline-flex shrink-0 items-center gap-1.5">
               <IconPhone size={13} className="text-[#7DD3FC]" />
               <span>
-                Tổng đài:{" "}
+                <span className="hidden sm:inline">Tổng đài: </span>
                 <strong className="font-mono font-bold tracking-tight text-white">
                   1900 1234
                 </strong>
               </span>
             </span>
             <span className="hidden text-white/30 sm:inline">|</span>
-            <span className="truncate font-medium text-white/85">
+            <span className="hidden truncate font-medium text-white/85 sm:inline">
               Cinezo — Đặt vé nhanh, trải nghiệm điện ảnh vui mỗi ngày
             </span>
           </div>
