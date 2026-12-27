@@ -36,7 +36,7 @@ import {
 } from "@/components/icons/CinezoIcons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStaffTicketSellingAccess } from "@/hooks/useStaffTicketSellingAccess";
-import ThemeToggle from "@/components/common/ThemeToggle";
+import { ThemeModeSwitch } from "@/components/common/ThemeToggle";
 import CinezoLogo from "@/components/common/CinezoLogo";
 import AdminNotificationBell from "@/components/layout/admin/AdminNotificationBell";
 
@@ -837,7 +837,6 @@ export default function DashboardShell({ children }: { children: React.ReactNode
               </IconButton>
             </Tooltip>
 
-            <ThemeToggle size="small" />
             <AdminNotificationBell role={user?.role} />
 
             <IconButton
@@ -875,7 +874,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                 elevation: 2,
                 sx: {
                   mt: 1,
-                  minWidth: 216,
+                  minWidth: 232,
                   borderRadius: "8px",
                   border: "1px solid var(--cz-border-strong)",
                   bgcolor: "background.paper",
@@ -910,6 +909,17 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                   Trang khách hàng
                 </Typography>
               </MenuItem>
+              <Box
+                sx={{
+                  my: 0.75,
+                  py: 0.5,
+                  borderTop: "1px solid",
+                  borderBottom: "1px solid",
+                  borderColor: "divider",
+                }}
+              >
+                <ThemeModeSwitch className="px-3 py-1" />
+              </Box>
               <MenuItem
                 onClick={handleLogout}
                 sx={{ gap: 1.5, color: "error.main", borderRadius: "6px", mx: 0.5 }}
